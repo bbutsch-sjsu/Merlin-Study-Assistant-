@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'self'; script-src 'unsafe-inline'; form-action 'none'; frame-src 'none'">
+  <title>Study Assistant</title>
+  <link rel="stylesheet" href="study-layout.css">
+</head>
+<body>
+  <div class="sheet">
+    <header>
+      <h1 class="brand">Study Assistant <img src="study-assistant-logo.png" width="34" height="34" alt=""></h1>
+      <nav class="contents" aria-label="Study Assistant">
+        <button class="text-link" type="button" data-page="session" aria-current="page" aria-controls="session">Session</button>
+        <button class="text-link" type="button" data-page="filters" aria-controls="filters">Browser filters</button>
+        <button class="text-link" type="button" data-page="controls" aria-controls="controls">App controls</button>
+        <button class="text-link" type="button" data-page="settings" aria-controls="settings">Settings</button>
+      </nav>
+    </header>
+    <main>
+      <section class="chapter" id="session" aria-labelledby="session-heading">
+        <h2 id="session-heading">Study session</h2>
+        <div class="session-grid">
+          <div>
+            <div class="clock" id="clock" role="timer">25:00</div>
+            <p class="caption" id="clock-caption">Session duration</p>
+          </div>
+          <div class="session-actions">
+            <div id="duration">
+              <label class="duration-label caption" for="minutes">Duration</label>
+              <div class="duration-field">
+                <input type="number" id="minutes" min="1" max="720" value="25" required aria-describedby="duration-unit">
+                <span id="duration-unit">min</span>
+              </div>
+            </div>
+            <button class="primary" id="start">Start session</button>
+            <button id="end" hidden>End session</button>
+            <button id="pause" hidden>Pause app controls to save</button>
+          </div>
+        </div>
+        <p id="phase" class="status" role="status"></p>
+        <div class="browser-access">
+          <button class="text-link" id="open" aria-describedby="browser-name">Open study browser</button>
+          <p id="browser-name" class="hint">Study browser</p>
+          <p id="browser-status" class="status" role="status"></p>
+          <details id="setup" hidden>
+            <summary>Set up browser filters</summary>
+            <p id="setup-help" class="hint"></p>
+            <input id="extension-path" readonly aria-label="Study filters path" onclick="this.select()">
+          </details>
+        </div>
+      </section>
+      <section class="chapter" id="filters" aria-labelledby="filters-heading" hidden>
+        <h2 id="filters-heading">Browser filters</h2>
+        <div class="settings-fields">
+          <label><input id="debloat" type="checkbox"> Hide distracting page elements</label>
+          <p class="hint">Use search and direct links without distraction feeds on YouTube, X and Reddit. Discord cleanup also runs during sessions. A blocked website takes precedence over cleanup.</p>
+          <label for="sites">Blocked websites</label>
+          <p class="hint" id="sites-help">Use one domain per line. Subdomains are included.</p>
+          <textarea id="sites" rows="4" aria-describedby="sites-help"></textarea>
+          <button class="primary" id="save-sites">Save websites</button>
+        </div>
+      </section>
+      <section class="chapter" id="controls" aria-labelledby="controls-heading" hidden>
+        <h2 id="controls-heading">Apps to minimize</h2>
+        <p class="hint">Choose windows to minimize during a session. Your work stays open. Selecting a browser minimizes its personal windows. The connected study-browser window stays available.</p>
+        <div class="apps" id="apps"></div>
+        <button id="scan">Find installed launchers and apps…</button>
+      </section>
+      <section class="chapter" id="settings" aria-labelledby="settings-heading" hidden>
+        <h2 id="settings-heading">Settings</h2>
+        <div class="settings-fields">
+          <label class="setting">Appearance
+            <select id="theme">
+              <option value="system">System</option>
+              <option value="light">Light</option>
+              <option value="dark">Dark</option>
+            </select>
+          </label>
+          <label class="setting">Study browser
+            <select id="study-browser" aria-describedby="browser-choice-help" disabled>
+              <option value="">Windows default</option>
+            </select>
+          </label>
+          <p id="browser-choice-help" class="hint"></p>
+        </div>
+      </section>
+    </main>
+    <footer class="colophon">
+      <p id="notice" role="status"></p>
+    </footer>
+  </div>
+  <dialog id="review" aria-labelledby="scan-title" aria-describedby="scan-help">
+    <h2 id="scan-title">Allow a local app scan?</h2>
+    <p id="scan-help" class="hint"></p>
+    <div id="results"></div>
+    <div class="row">
+      <button id="allow" class="primary">Allow scan</button>
+      <button id="apply" class="primary" hidden>Apply selection</button>
+      <button id="cancel">Cancel</button>
+    </div>
+  </dialog>
+  <script>
+const get=id=>document.getElementById(id);
+const pages=[...document.querySelectorAll("[data-page]")];
+for(const page of pages)page.onclick=()=>{
+  for(const item of pages){
+    const current=item===page;
+    get(item.dataset.page).hidden=!current;
+    if(current)item.setAttribute("aria-current","page");
+    else item.removeAttribute("aria-current");
+  }
+};
+const send=(type,fields={})=>window.ipc.postMessage(JSON.stringify({type,...fields}));
+const names={"chrome.exe":"Chrome","firefox.exe":"Firefox","msedge.exe":"Edge","brave.exe":"Brave","opera.exe":"Opera","discord.exe":"Discord","spotify.exe":"Spotify","steam.exe":"Steam"};
+let prefs={},isActive=false,seconds=0,scope="system",browserHelp="";
+const systemDark=matchMedia("(prefers-color-scheme: dark)");
+function appearance(){document.documentElement.dataset.theme=scope==="system"?(systemDark.matches?"dark":"light"):scope}
+systemDark.onchange=appearance;
+appearance();
+get("theme").onchange=()=>{scope=get("theme").value;appearance();send("theme",{theme:scope})};
+get("study-browser").onchange=()=>send("browser",{browser:get("study-browser").value||null});
+function browserChoiceState(){
+  get("study-browser").disabled=isActive||get("study-browser").options.length<2;
+  get("browser-choice-help").textContent=isActive?"End the session to change the study browser.":browserHelp;
+}
+function clock(){const s=isActive?seconds:Math.max(0,Number(get("minutes").value)||0)*60;get("clock").textContent=Math.floor(s/60)+":"+String(s%60).padStart(2,"0")}
+function choice(id,name,checked){const label=document.createElement("label"),box=document.createElement("input");box.type="checkbox";box.value=id;box.checked=checked;label.append(box,name);return label}
+window.restoreSettings=settings=>{
+  prefs=settings;get("minutes").value=settings.minutes;get("sites").value=settings.sites.join("\n");get("debloat").checked=settings.debloat;
+  scope=settings.theme;get("theme").value=scope;appearance();get("apps").replaceChildren();
+  for(const [id,name] of [...Object.entries(names),...prefs.programs.map(p=>[p.id,p.name])])get("apps").append(choice(id,name,prefs.apps.includes(id)));
+  clock();
+};
+window.restoreBrowserSettings=(preferred,windowsDefault,installed,browser,folder)=>{
+  const select=get("study-browser");
+  const available=installed.some(([id])=>id===preferred);
+  select.replaceChildren(new Option(windowsDefault?"Windows default ("+windowsDefault+")":"Windows default",""));
+  for(const [id,name] of installed)select.add(new Option(name,id));
+  select.value=available?preferred:"";
+  browserHelp=preferred&&!available
+    ? "Your saved browser is unavailable. "+(browser?"Using "+browser+".":"Choose an installed browser.")
+    : !installed.length ? "Install LibreWolf, Firefox, Chrome, Edge, or Brave to use a study browser."
+    : !windowsDefault && !preferred ? "Choose an installed browser to open a study profile." : "";
+  browserChoiceState();
+  get("browser-name").textContent=browser?browser+" study profile":"Study browser";get("open").disabled=!browser;
+  get("setup").hidden=!folder;get("extension-path").value=folder||"";
+  get("setup-help").textContent=folder?.endsWith(".json")?"Filters normally load automatically. For manual setup, open about:debugging#/runtime/this-firefox in the study profile, choose Load Temporary Add-on, and select this file.":"In the study browser, enable Developer mode, choose Load unpacked, and select this folder once.";
+};
+window.browserStatus=(connected,started)=>{
+  get("browser-status").textContent=connected?"Study filters connected.":started?"Waiting for study filters. Website blocking starts when connected.":"Open the study profile to connect its filters.";
+  if(started&&!connected)get("setup").open=true;
+  if(connected)get("setup").open=false;
+  get("open").textContent=connected?"Show study browser":"Open study browser";
+};
+window.sessionState=(s,paused,note)=>{seconds=s;isActive=s>0;get("duration").hidden=isActive;get("start").hidden=isActive;get("end").hidden=!isActive;get("pause").hidden=!isActive||!prefs.apps?.length;get("pause").textContent=paused?"Resume app controls":"Pause app controls to save";get("phase").textContent=note;get("clock-caption").textContent=isActive?"Time remaining":"Session duration";browserChoiceState();clock()};
+window.notice=text=>{get("notice").textContent=text;clearTimeout(window.flash);window.flash=setTimeout(()=>get("notice").textContent="",5500)};
+get("minutes").oninput=clock;get("start").onclick=()=>{if(get("minutes").reportValidity())send("start",{minutes:get("minutes").valueAsNumber})};
+get("open").onclick=()=>send("open");get("end").onclick=()=>send("end");get("pause").onclick=()=>send("pause");
+get("debloat").onchange=()=>send("debloat",{enabled:get("debloat").checked});
+get("apps").onchange=()=>{prefs.apps=[...get("apps").querySelectorAll(":checked")].map(b=>b.value);send("apps",{apps:prefs.apps})};
+get("save-sites").onclick=()=>send("sites",{sites:get("sites").value.split(/\n/).map(s=>s.trim()).filter(Boolean)});
+get("scan").onclick=()=>{get("results").replaceChildren();get("scan-title").textContent="Allow a local app scan?";get("scan-help").textContent="Read this PC’s Start menu shortcuts and registered desktop apps once. Review suggested apps before adding them to your session settings.";get("allow").hidden=false;get("apply").hidden=true;get("review").showModal()};
+get("allow").onclick=()=>{get("allow").hidden=true;get("scan-title").textContent="Finding installed apps…";get("scan-help").textContent="Reading Windows app records on this PC.";send("scan")};
+function dismiss(){send("cancelscan");get("review").close()}
+get("cancel").onclick=dismiss;get("review").oncancel=e=>{e.preventDefault();dismiss()};
+window.reviewApps=(records,error)=>{const result=get("results");result.replaceChildren();get("scan-title").textContent="Review installed apps";
+  get("scan-help").textContent=error||(!records.length?"No catalog matches found.":"Known browsers, game launchers, social and media apps are suggested. Uncheck anything you use for study.");
+  for(const p of records.slice().sort((a,b)=>a.name.localeCompare(b.name))){
+    const checked=prefs.apps.includes(p.id)||!prefs.reviewed.includes(p.id);
+    const label=choice(p.id,p.name,checked);label.title=p.path;
+    const info=document.createElement("small");info.textContent=p.category;label.append(info);result.append(label);
+  }
+  get("apply").hidden=!!error||!records.length;
+};
+get("apply").onclick=()=>{send("applyscan",{selected:[...get("results").querySelectorAll(":checked")].map(b=>b.value)});get("review").close()};
+send("ready");
+</script></body></html>

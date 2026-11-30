@@ -1,0 +1,26 @@
+Steam|Game launcher|steam.exe,steamwebhelper.exe
+Epic Games Launcher|Game launcher|epicgameslauncher.exe
+Battle.net|Game launcher|battle.net.exe,battle.net launcher.exe
+Riot Client (VALORANT and League of Legends)|Game launcher|riotclientservices.exe,riotclientux.exe,leagueclient.exe,leagueclientux.exe
+EA app|Game launcher|eadesktop.exe,ealauncher.exe
+Origin|Game launcher|origin.exe
+Minecraft Launcher|Game launcher|minecraftlauncher.exe
+Roblox|Game platform|robloxplayerbeta.exe,robloxplayerlauncher.exe
+GOG Galaxy|Game launcher|galaxyclient.exe
+Ubisoft Connect|Game launcher|ubisoftconnect.exe,upc.exe
+Chrome|Browser|chrome.exe
+Firefox|Browser|firefox.exe
+Edge|Browser|msedge.exe
+Brave|Browser|brave.exe
+Opera|Browser|opera.exe
+LibreWolf|Browser|librewolf.exe
+Vivaldi|Browser|vivaldi.exe
+Discord|Messaging|discord.exe,discordptb.exe,discordcanary.exe
+Telegram|Messaging|telegram.exe
+Signal|Messaging|signal.exe
+WhatsApp|Messaging|whatsapp.exe
+Spotify|Media|spotify.exe
+TIDAL|Media|tidal.exe
+Plex|Media|plex.exe,plexamp.exe
+Claude|AI assistant|claude.exe
+ChatGPT (OpenAI)|AI assistant|chatgpt.exe

@@ -1,0 +1,220 @@
+:root {
+  color-scheme: dark;
+  --desk: #171411;
+  --paper: #211e1b;
+  --field: #151310;
+  --ink: #f0e6d5;
+  --quiet: #c1b7a8;
+  --edge: #95816d;
+  --link: #c9b8ff;
+  --yellow: #e4c76c;
+  --yellow-hover: #f2d988;
+  --button-ink: #221b10;
+  --shadow: #0c0a09;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --desk: #e7ded1;
+  --paper: #f9f1e4;
+  --field: #fff9ef;
+  --ink: #30251e;
+  --quiet: #65574d;
+  --edge: #8f7b68;
+  --link: #503a88;
+  --yellow: #e4c76c;
+  --yellow-hover: #f2d988;
+  --shadow: #a69481;
+}
+
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+
+body {
+  margin: 0;
+  padding: clamp(12px, 4vw, 24px);
+  background: var(--desk);
+  color: var(--ink);
+  font: 15px/1.5 "Trebuchet MS", "Segoe UI", sans-serif;
+}
+
+.sheet {
+  max-width: 22rem;
+  margin-inline: auto;
+  padding: clamp(15px, 4vw, 21px);
+  background: var(--paper);
+  border: 1px solid var(--edge);
+  box-shadow: 3px 3px var(--shadow);
+}
+
+h1, h2, p { margin: 0 }
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 38px;
+  font-size: 1.8rem;
+  line-height: 1.12;
+  letter-spacing: -.035em;
+}
+
+.brand img, .blocked-note img { display: block; flex: none }
+
+.contents {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 .6rem;
+  margin-top: .55rem;
+  font-size: .925em;
+}
+
+button, input, select, textarea { font: inherit; color: inherit }
+
+button, select, textarea, input:not([type="checkbox"]) {
+  background: var(--field);
+  border: 1px solid var(--edge);
+  border-radius: 2px;
+  padding: 4px 7px;
+}
+
+button, summary { cursor: pointer }
+button:disabled { cursor: default; opacity: .65 }
+button:focus-visible, input:focus-visible, select:focus-visible,
+textarea:focus-visible, summary:focus-visible, h2:focus-visible {
+  outline: 2px solid var(--link);
+  outline-offset: 2px;
+}
+
+.text-link {
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: var(--link);
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: .14em;
+}
+
+.contents button[aria-current="page"] {
+  color: var(--ink);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.chapter { margin-top: 1.45rem }
+
+.chapter h2, dialog h2 {
+  margin-bottom: .65rem;
+  font-size: 1.3rem;
+  line-height: 1.16;
+  letter-spacing: -.025em;
+}
+
+.chapter p { max-width: 38ch }
+
+.session-grid {
+  display: grid;
+  width: max-content;
+  max-width: 100%;
+  grid-template-columns: minmax(0, auto) minmax(0, 8.1rem);
+  gap: .9rem;
+  align-items: center;
+}
+
+.clock {
+  font-size: clamp(2.1rem, 11vw, 3rem);
+  font-weight: 700;
+  line-height: 1.08;
+  font-variant-numeric: tabular-nums lining-nums;
+  letter-spacing: -.06em;
+  white-space: nowrap;
+}
+
+.caption, .status, .hint, small {
+  color: var(--quiet);
+  font-size: .88rem;
+}
+
+.caption, .status { margin-top: .3rem }
+.status:empty, #notice:empty { display: none }
+
+.session-actions { display: grid; gap: .35rem; min-width: 0 }
+.duration-label, .duration-field { display: grid }
+.duration-field {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  padding-inline: 5px 7px;
+  color: var(--quiet);
+  background: var(--field);
+  border: 1px solid var(--edge);
+  border-radius: 2px;
+}
+
+.duration-field input[type="number"] {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  padding: 3px 2px;
+  background: transparent;
+}
+
+.primary {
+  color: var(--button-ink);
+  background: var(--yellow);
+  border-color: var(--yellow);
+  box-shadow: 1px 2px var(--shadow);
+  font-weight: 700;
+}
+
+.primary:not(:disabled):hover { background: var(--yellow-hover) }
+.primary:focus-visible { outline-color: var(--button-ink); outline-offset: -3px }
+
+.browser-access { margin-top: .95rem }
+.browser-access summary { margin-top: .65rem }
+.browser-access input { width: 100%; margin-top: .35rem }
+
+.settings-fields { display: grid; gap: .45rem }
+.settings-fields button { justify-self: start }
+.setting { display: grid; gap: .2rem; margin-bottom: .45rem }
+.setting select { width: 100%; min-width: 0 }
+#browser-choice-help:empty { display: none }
+textarea { display: block; width: 100%; resize: vertical }
+input[type="checkbox"] { accent-color: var(--yellow) }
+
+.apps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .35rem .7rem; margin-block: .65rem }
+.apps label, #results label { overflow-wrap: anywhere }
+.apps input, #results input { margin-inline: 0 .4rem }
+
+dialog {
+  width: min(25rem, calc(100% - 32px));
+  max-height: 85vh;
+  padding: 1rem;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--edge);
+  box-shadow: 3px 3px var(--shadow);
+}
+
+dialog::backdrop { background: #0009 }
+#results { max-height: 42vh; overflow: auto; margin-top: .5rem }
+#results label { display: flex; align-items: baseline; padding-block: .2rem }
+#results small { margin-left: auto; padding-inline: .5rem }
+.row { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .7rem }
+
+.colophon { margin-top: .95rem; color: var(--quiet); font-size: .88rem }
+#notice { margin-top: .35rem; color: var(--ink) }
+
+.blocked-note {
+  display: flex;
+  align-items: flex-start;
+  gap: .65rem;
+}
+
+.blocked-note img { width: clamp(62px, 23vw, 84px); height: auto }
+.blocked-note strong { overflow-wrap: anywhere }
+.blocked-note button { margin-top: .35rem }
+
+@media (max-width: 299px) {
+  .session-grid, .apps { grid-template-columns: 1fr }
+}

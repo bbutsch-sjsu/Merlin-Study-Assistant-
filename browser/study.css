@@ -1,0 +1,6 @@
+html[data-study-landing] > body { display:none!important }
+html[data-study-landing] {background:#14241e!important}
+#study-assistant-landing {position:fixed!important;inset:0!important;z-index:2147483647!important;display:grid!important;align-content:center!important;justify-content:center!important;gap:12px!important;padding:24px!important;background:#14241e!important;color:#f2f6ef!important;font:18px/1.5 system-ui!important}
+#study-assistant-landing h1{font:36px Georgia!important;color:inherit!important;margin:0!important}
+#study-assistant-landing form{display:flex!important;gap:8px!important}
+#study-assistant-landing input,#study-assistant-landing button{font:18px system-ui!important;padding:10px!important;border-radius:8px!important;background:white!important;color:#15291e!important}

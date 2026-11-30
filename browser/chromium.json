@@ -1,0 +1,45 @@
+{
+  "name": "Study Assistant filters",
+  "version": "0.2.0",
+  "manifest_version": 3,
+  "permissions": [
+    "nativeMessaging",
+    "storage",
+    "alarms",
+    "declarativeNetRequest"
+  ],
+  "host_permissions": [
+    "http://*/*",
+    "https://*/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "http://*/*",
+        "https://*/*"
+      ],
+      "js": [
+        "debloat-rules.js",
+        "content.js"
+      ],
+      "run_at": "document_start",
+      "css": [
+        "study.css"
+      ]
+    }
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEArSK8i9Ga/eeG8c1YgEWRsrDRI1YuqnMU1uwdLdIUla3xday9GtTPP5WND6OcT13cvvVqJXUTiKaHIBBgTx7cWq+5uU3bJyUJEDDvJhKZu+DlVgOn+OsmtZwhqoD0GlqEMllPVpXuwO6naGfChKn7Hrha1oxCpWROdbS0ChfVy33yUg6I5cP7oPicqqBqLzk0WC+EA6nZS+P9azLH0WpVPxq9O/Qx8w2yy3CPyYgy7kidzNCfF8YHF4pN5ZALLIqIR+gu1qS+d+XdoDDdy8TWa1SvIM2VXgkUyDAqCoh80sHhS33UbVPQtg/InRzSWDhsLJEsSGOqm8/ZZF6H50EG7QIDAQAB",
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "blocked.html"
+      ],
+      "matches": [
+        "<all_urls>"
+      ]
+    }
+  ]
+}

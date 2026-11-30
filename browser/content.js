@@ -1,0 +1,87 @@
+(() => {
+  const api = globalThis.browser || chrome;
+  let policy = {}, style, expiry;
+  let panel, landingSite, landingTarget;
+  function studyLanding(site, target) {
+    landingSite=site;landingTarget=target;
+    if (!target) {
+      document.documentElement?.removeAttribute("data-study-landing");
+      panel?.remove();panel=undefined;return;
+    }
+    if (!document.documentElement) return;
+    document.documentElement.setAttribute("data-study-landing","");
+    if (panel?.isConnected) return;
+    panel=document.createElement("section");
+    panel.id="study-assistant-landing";panel.setAttribute("aria-label","Study search");
+    const heading=document.createElement("h1");heading.textContent=site+" study search";
+    const description=document.createElement("p");description.textContent="The feed is hidden during your study session.";
+    const form=document.createElement("form"),input=document.createElement("input"),button=document.createElement("button");
+    input.type="search";input.required=true;input.placeholder="Search "+site;input.setAttribute("aria-label",input.placeholder);
+    button.textContent="Search";form.append(input,button);
+    form.addEventListener("submit",event=>{event.preventDefault();if(input.value.trim())location.assign(target+encodeURIComponent(input.value.trim()))});
+    panel.append(heading,description,form);document.documentElement.append(panel);
+  }
+  function apply() {
+    clearTimeout(expiry);
+    const remaining = policy.end * 1000 - Date.now();
+    const host = location.hostname.toLowerCase().replace(/\.$/, "");
+    let css = "", site="", target="";
+    if (remaining > 0) {
+      expiry = setTimeout(apply, remaining + 50);
+      if ((policy.sites || []).some(s => host === s || host.endsWith("." + s))) {
+        css = 'body {visibility:hidden!important} html::after {content:"Website blocked for this study session. You added this domain to your blocked websites.";position:fixed;inset:0;display:grid;place-items:center;background:#19241f;color:#f3f5ef;font:20px system-ui;z-index:2147483647}';
+      } else if (policy.debloat) {
+        const path=location.pathname;
+        if (["www.youtube.com","youtube.com","m.youtube.com"].includes(host)){
+          site="YouTube";
+          if (/^\/(?:$|shorts(?:\/|$)|feed\/(?:shorts|trending|explore)(?:\/|$))/.test(path)) target="https://www.youtube.com/results?search_query=";
+        } else if (["x.com","www.x.com","twitter.com","www.twitter.com","mobile.twitter.com"].includes(host)){
+          site="X";if (/^\/(?:$|home\/?$|explore(?:\/|$))/.test(path))target="https://x.com/search?q=";
+        } else if (/(^|\.)reddit\.com$/.test(host)){
+          site="Reddit";if (/^\/(?:$|(?:best|hot|new|top|rising|explore)\/?$|r\/(?:all|popular)(?:\/|$))/.test(path))target="https://www.reddit.com/search/?q=";
+        }
+        const profile = DEBLOAT_PROFILES.find(p => p.hosts.includes(host));
+        const rules = profile?.rules.flatMap(r => r.selectors || []) || [];
+        if (profile?.site === "reddit.com" && /^\/(?:|r\/(?:popular|all))\/?$/.test(location.pathname))
+          rules.push("shreddit-feed", "#siteTable");
+        if(site==="YouTube")rules.push('a[href^="/shorts"]','ytd-guide-section-renderer:has(a[href*="youtube.com/premium"])','ytd-guide-section-renderer:has(a[href*="music.youtube.com"])','ytd-rich-item-renderer:has(a[href^="/shorts/"])','yt-chip-cloud-chip-renderer:has([title="Shorts"])','yt-chip-cloud-chip-renderer[title="Shorts"]','[role="tab"][aria-label="Shorts"]','yt-tab-shape[tab-title="Shorts"]','[data-study-yt-hide]');
+        if(site==="Reddit")rules.push('popular-communities-sidebar','community-recommendation-unit','[aria-label="Popular Communities"]','shreddit-async-loader[bundlename*="popular-communities"]');
+        if(site==="X")rules.push('[data-testid="trend"]','[aria-label*="Trending"]','[aria-label*="Who to follow"]','a[data-testid="AppTabBar_Explore_Link"]');
+        css = rules.map(selector => selector + "{display:none!important}").join("\n");
+      }
+    }
+    studyLanding(site,target);
+    if (!css) {style?.remove();style = undefined;return;}
+    if (!document.documentElement) return;
+    if (!style) style = document.createElement("style");
+    style.textContent = css;
+    if (!style.isConnected) document.documentElement.append(style);
+  }
+  // YouTube recycles chip and navigation nodes during client-side navigation.
+  if (["youtube.com","www.youtube.com","m.youtube.com"].includes(location.hostname)){
+    let pending=false;
+    function mark(){
+      pending=false;
+      for(const e of document.querySelectorAll('yt-chip-cloud-chip-renderer,yt-chip-cloud-chip-renderer-view-model,yt-tab-shape,[role="tab"],ytd-guide-section-renderer #guide-section-title')){
+        const label=(e.getAttribute("aria-label")||e.textContent).trim();
+        const section=e.id==="guide-section-title";
+        const el=section?e.closest("ytd-guide-section-renderer"):e;
+        el?.toggleAttribute("data-study-yt-hide",section?/^more from youtube$/i.test(label):/^shorts$/i.test(label));
+      }
+    }
+    new MutationObserver(()=>{if(policy.debloat && policy.end>Date.now()/1000 && !pending){pending=true;setTimeout(mark,150)}}).observe(document,{subtree:true,childList:true,characterData:true});
+  }
+  // Also catch pushState transitions in browsers without the Navigation API.
+  let lastURL=location.href;
+  setInterval(()=>{if(location.href!==lastURL){lastURL=location.href;apply()}},350);
+  new MutationObserver(()=>{if(landingTarget && (!panel?.isConnected || !document.documentElement?.hasAttribute("data-study-landing")))studyLanding(landingSite,landingTarget)}).observe(document,{childList:true,subtree:true});
+  api.storage.onChanged.addListener((changes, area) => {
+    if (area === "local" && changes.studyPolicy) {policy = changes.studyPolicy.newValue || {};apply();}
+  });
+  api.storage.local.get("studyPolicy").then(value => {policy = value.studyPolicy || {};apply();});
+  document.addEventListener("DOMContentLoaded", apply, {once:true});
+  document.addEventListener("yt-navigate-finish", apply);
+  window.addEventListener("popstate", apply);
+  if (window.navigation) navigation.addEventListener("navigatesuccess", apply);
+})();
+
