@@ -39,6 +39,8 @@ To build the same ZIP locally, run `.\install.ps1 -PackageOnly`. It writes `dist
 
 The first launch copies supported toolbar preferences into the study profile. Firefox and LibreWolf can reuse toolbar placement, density and vertical-tab preferences. Chromium browsers can reuse bookmark-bar and Home-button visibility. Sign in to study sites separately in this profile. Tabs stay open when the timer ends.
 
+If Firefox is missing, choose **Settings → Install Firefox for study**. On macOS, Study Assistant installs Mozilla’s Firefox in your user Applications folder. On Windows, follow the prompts in Mozilla’s Firefox installer when it opens. Study Assistant selects Firefox after setup. If Firefox is already installed, select it from the **Study browser** list.
+
 Firefox and LibreWolf load the bundled temporary filter extension automatically at browser startup. A separate Rust helper connects to a loopback setup port within the new study profile, closes the listener, loads the extension and disconnects. Chrome, Edge and Brave show their extensions page for first-time setup. Enable Developer mode and load the folder shown in the timer. The dashboard confirms when the extension acknowledges the current settings.
 
 During a session, the extension blocks configured website domains and their subdomains, including new tabs. Already-open blocked pages are covered in place. Page cleanup can hide recommendations, Shorts and other selected elements on supported sites. Ending the session releases the site rules and restores hidden content. Page cleanup depends on the site's current layout. Dark mode applies to the timer.

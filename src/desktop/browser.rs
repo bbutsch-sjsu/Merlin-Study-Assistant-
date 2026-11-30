@@ -25,6 +25,9 @@ use windows_sys::Win32::{
 #[path = "gecko_setup.rs"]
 mod gecko_setup;
 pub use gecko_setup::load as load_filters;
+#[cfg(target_os = "macos")]
+#[path = "firefox_install.rs"]
+mod firefox_install;
 #[path = "layout.rs"]
 mod layout;
 
@@ -183,6 +186,14 @@ impl BrowserKind {
     }
     #[cfg(target_os = "macos")]
     fn installed_path(self) -> Option<PathBuf> {
+        if self == Self::Firefox
+            && let Ok(applications) = firefox_applications()
+        {
+            let path = applications.join("Firefox.app/Contents/MacOS/firefox");
+            if path.is_file() {
+                return Some(path);
+            }
+        }
         crate::macos::CATALOG
             .iter()
             .find(|(_, id)| *id == self.details().1)
@@ -236,7 +247,53 @@ impl BrowserKind {
     }
 }
 
+#[cfg(target_os = "macos")]
+fn firefox_applications() -> io::Result<PathBuf> {
+    env::var_os("HOME")
+        .map(|home| PathBuf::from(home).join("Applications"))
+        .ok_or_else(|| io::Error::other("Home directory unavailable"))
+}
+
 impl Browser {
+    pub fn install_firefox() -> io::Result<Self> {
+        let kind = BrowserKind::Firefox;
+        let path = match kind.installed_path() {
+            Some(path) => path,
+            #[cfg(target_os = "macos")]
+            None => firefox_install::install(&firefox_applications()?)?,
+            #[cfg(windows)]
+            None => {
+                install_windows_firefox()?;
+                kind.installed_path().ok_or_else(|| {
+                    io::Error::other(
+                        "Firefox was not found after setup. Complete the installer and try again.",
+                    )
+                })?
+            }
+        };
+        Ok(Self { path, kind })
+    }
+
+    fn profile(&self, root: &Path) -> PathBuf {
+        root.join("Profiles").join(self.kind.name())
+    }
+
+    fn chromium_profile_argument(&self, root: &Path) -> std::ffi::OsString {
+        let mut argument = std::ffi::OsString::from("--user-data-dir=");
+        argument.push(self.profile(root));
+        argument
+    }
+
+    #[cfg(target_os = "macos")]
+    pub fn running_chromium_pid(&self, root: &Path) -> Option<u32> {
+        if self.kind.gecko() {
+            return None;
+        }
+        let (_, exe, _) = self.kind.details();
+        let (bundle, _) = crate::macos::CATALOG.iter().find(|(_, id)| *id == exe)?;
+        crate::macos::profile_pid(bundle, &self.chromium_profile_argument(root))
+    }
+
     #[cfg(target_os = "macos")]
     pub fn system_default() -> Option<Self> {
         let kind = BrowserKind::from_bundle(&crate::macos::default_browser()?)?;
@@ -289,20 +346,26 @@ impl Browser {
     }
 
     pub fn launch(&self, root: &Path) -> io::Result<u32> {
-        if let Some(p) = presence(root, self.kind) {
-            if show(p.pid) {
-                return Ok(p.pid);
-            }
+        #[cfg(target_os = "macos")]
+        self.register_host()?;
+        #[cfg(target_os = "macos")]
+        let running = if self.kind.gecko() {
+            presence(root, self.kind).map(|p| p.pid)
+        } else {
+            self.running_chromium_pid(root)
+        };
+        #[cfg(windows)]
+        let running = presence(root, self.kind).map(|p| p.pid);
+        if let Some(pid) = running.filter(|&pid| show(pid)) {
+            return Ok(pid);
         }
         let name = self.kind.name();
         let gecko = self.kind.gecko();
-        let profile = root.join("Profiles").join(name);
+        let profile = self.profile(root);
         if !profile.exists() {
             fs::create_dir_all(&profile)?;
             layout::seed(&profile, name, gecko);
         }
-        #[cfg(target_os = "macos")]
-        self.register_host()?;
         let mut c = Command::new(&self.path);
         let since = SystemTime::now();
         if gecko {
@@ -315,7 +378,7 @@ impl Browser {
                 .arg(&profile)
                 .arg("about:newtab");
         } else {
-            c.arg(format!("--user-data-dir={}", profile.display()))
+            c.arg(self.chromium_profile_argument(root))
                 .args(["--no-first-run", "--no-default-browser-check"]);
             let scheme = if self.kind == BrowserKind::Edge {
                 "edge"
@@ -357,6 +420,35 @@ impl Browser {
         }
         Ok(child.id())
     }
+}
+
+#[cfg(windows)]
+fn install_windows_firefox() -> io::Result<()> {
+    let system_root = env::var_os("SystemRoot")
+        .map(PathBuf::from)
+        .ok_or_else(|| io::Error::other("Windows could not locate PowerShell."))?;
+    let output = Command::new(system_root.join("System32/WindowsPowerShell/v1.0/powershell.exe"))
+        .args([
+            "-NoLogo",
+            "-NoProfile",
+            "-NonInteractive",
+            "-Command",
+            include_str!("firefox_install_windows.ps1"),
+        ])
+        .creation_flags(0x08000000)
+        .stdin(Stdio::null())
+        .output()
+        .map_err(|_| io::Error::other("Windows could not start the Firefox setup helper."))?;
+    if output.status.success() {
+        return Ok(());
+    }
+    let error = String::from_utf8_lossy(&output.stderr);
+    let message = error.trim();
+    Err(io::Error::other(if message.is_empty() {
+        "Windows could not complete Firefox setup."
+    } else {
+        message
+    }))
 }
 
 #[cfg(target_os = "macos")]
