@@ -1,12 +1,15 @@
 use serde::{Deserialize, Serialize};
+#[cfg(windows)]
+use std::os::windows::{ffi::OsStringExt, process::CommandExt};
 use std::{
     env, fs, io,
-    os::windows::{ffi::OsStringExt, process::CommandExt},
     path::{Path, PathBuf},
     process::{Command, Stdio},
     time::{SystemTime, UNIX_EPOCH},
 };
+#[cfg(windows)]
 use windows_sys::Win32::UI::Shell::{ASSOCSTR_EXECUTABLE, AssocQueryStringW};
+#[cfg(windows)]
 use windows_sys::Win32::{
     Foundation::{BOOL, HWND, LPARAM},
     System::Registry::{
@@ -61,11 +64,16 @@ pub fn presence(root: &Path, browser: BrowserKind) -> Option<Presence> {
         if p.pid == 0 || epoch().abs_diff(p.at) >= 8 {
             return None;
         }
-        let path = crate::executable(p.pid)?;
+        #[cfg(target_os = "macos")]
+        let running = BrowserKind::from_bundle(&crate::macos::identity(p.pid)?)?;
+        #[cfg(windows)]
+        let path = crate::windows_guard::executable(p.pid)?;
+        #[cfg(windows)]
         let running = BrowserKind::from_exe(Path::new(&path).file_name()?.to_str()?)?;
         (running == browser).then_some(p)
     })
 }
+#[cfg(windows)]
 unsafe extern "system" fn activate(hwnd: HWND, target: LPARAM) -> BOOL {
     let mut pid = 0;
     unsafe {
@@ -81,8 +89,25 @@ unsafe extern "system" fn activate(hwnd: HWND, target: LPARAM) -> BOOL {
     1
 }
 
+#[cfg(windows)]
 pub fn show(pid: u32) -> bool {
     pid != 0 && unsafe { EnumWindows(Some(activate), pid as isize) == 0 }
+}
+
+#[cfg(target_os = "macos")]
+pub fn show(pid: u32) -> bool {
+    crate::macos::activate(pid)
+}
+
+pub fn assets() -> io::Result<PathBuf> {
+    let exe = env::current_exe()?;
+    let dir = exe
+        .parent()
+        .ok_or_else(|| io::Error::other("Missing executable directory"))?;
+    #[cfg(target_os = "macos")]
+    return Ok(dir.join("../Resources/browser"));
+    #[cfg(windows)]
+    return Ok(dir.join("browser"));
 }
 
 pub struct Browser {
@@ -152,6 +177,18 @@ impl BrowserKind {
         ))
     }
 
+    #[cfg(target_os = "macos")]
+    pub fn from_bundle(bundle: &str) -> Option<Self> {
+        Self::from_exe(crate::macos::catalog_id(bundle)?)
+    }
+    #[cfg(target_os = "macos")]
+    fn installed_path(self) -> Option<PathBuf> {
+        crate::macos::CATALOG
+            .iter()
+            .find(|(_, id)| *id == self.details().1)
+            .and_then(|(bundle, _)| crate::macos::app(bundle))
+    }
+    #[cfg(windows)]
     fn installed_path(self) -> Option<PathBuf> {
         let (_, exe, relative) = self.details();
         let key: Vec<u16> =
@@ -200,7 +237,16 @@ impl BrowserKind {
 }
 
 impl Browser {
-    pub fn windows_default() -> Option<Self> {
+    #[cfg(target_os = "macos")]
+    pub fn system_default() -> Option<Self> {
+        let kind = BrowserKind::from_bundle(&crate::macos::default_browser()?)?;
+        Some(Self {
+            path: kind.installed_path()?,
+            kind,
+        })
+    }
+    #[cfg(windows)]
+    pub fn system_default() -> Option<Self> {
         let protocol: Vec<u16> = "https\0".encode_utf16().collect();
         let mut len = 32768;
         let mut buf = vec![0u16; len as usize];
@@ -255,6 +301,8 @@ impl Browser {
             fs::create_dir_all(&profile)?;
             layout::seed(&profile, name, gecko);
         }
+        #[cfg(target_os = "macos")]
+        self.register_host()?;
         let mut c = Command::new(&self.path);
         let since = SystemTime::now();
         if gecko {
@@ -276,20 +324,22 @@ impl Browser {
             };
             c.arg(format!("{scheme}://extensions/"));
         }
+        #[cfg(windows)]
+        c.creation_flags(0x08000000);
         let child = c
             .env("STUDY_ASSISTANT_DATA", root)
             .stdin(Stdio::null())
             .stdout(Stdio::null())
             .stderr(Stdio::null())
-            .creation_flags(0x08000000)
             .spawn()?;
         if gecko {
-            let ext = std::env::current_exe()?
-                .parent()
-                .unwrap()
-                .join("browser/gecko");
-            let helper = std::env::current_exe()?.with_file_name("study-browser-link.exe");
-            Command::new(helper)
+            let ext = assets()?.join("gecko");
+            let helper = env::current_exe()?
+                .with_file_name(format!("study-browser-link{}", env::consts::EXE_SUFFIX));
+            let mut setup = Command::new(helper);
+            #[cfg(windows)]
+            setup.creation_flags(0x08000000);
+            setup
                 .arg("--setup")
                 .arg(profile)
                 .arg(ext)
@@ -300,12 +350,40 @@ impl Browser {
                         .as_millis()
                         .to_string(),
                 )
-                .creation_flags(0x08000000)
                 .stdin(Stdio::null())
                 .stdout(Stdio::null())
                 .stderr(Stdio::null())
                 .spawn()?;
         }
         Ok(child.id())
+    }
+}
+
+#[cfg(target_os = "macos")]
+impl Browser {
+    fn register_host(&self) -> io::Result<()> {
+        let vendor = match self.kind {
+            BrowserKind::Firefox => "Mozilla",
+            BrowserKind::LibreWolf => "LibreWolf",
+            BrowserKind::Chrome => "Google/Chrome",
+            BrowserKind::Brave => "BraveSoftware/Brave-Browser",
+            BrowserKind::Edge => "Microsoft Edge",
+        };
+        let dir = crate::macos::support()?
+            .join(vendor)
+            .join("NativeMessagingHosts");
+        fs::create_dir_all(&dir)?;
+        let mut manifest = serde_json::json!({"name":"study_assistant.policy","description":"Study Assistant session rules","path":env::current_exe()?.with_file_name("study-browser-link"),"type":"stdio"});
+        if self.kind.gecko() {
+            manifest["allowed_extensions"] =
+                serde_json::json!(["study-filters@study-assistant.local"]);
+        } else {
+            manifest["allowed_origins"] =
+                serde_json::json!(["chrome-extension://hgnjpfhffagonejlfojhpimoabjdppfe/"]);
+        }
+        atomic(
+            &dir.join("study_assistant.policy.json"),
+            &serde_json::to_vec(&manifest)?,
+        )
     }
 }

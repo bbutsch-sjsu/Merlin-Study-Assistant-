@@ -4,6 +4,7 @@ mod discovery;
 use discovery::Program;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
+#[cfg(windows)]
 use std::os::windows::fs::OpenOptionsExt;
 use std::{
     cell::RefCell,
@@ -17,6 +18,7 @@ use std::{
 use study_window_host::study_browser::{self, Browser, BrowserKind, Policy};
 use study_window_host::{APPS, ForegroundGuard};
 use tao::event_loop::EventLoopProxy;
+#[cfg(windows)]
 use tao::platform::windows::WindowBuilderExtWindows;
 use tao::window::Theme;
 use tao::{
@@ -26,6 +28,7 @@ use tao::{
     window::{Icon, Window, WindowBuilder},
 };
 use url::Url;
+#[cfg(windows)]
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     FindWindowW, IsIconic, MB_ICONERROR, MessageBoxW, SW_RESTORE, SetForegroundWindow, ShowWindow,
 };
@@ -235,11 +238,11 @@ impl App {
     fn browser_ui(&self) {
         let browser = self.browser();
         let folder = browser.and_then(|b| {
-            let exe = env::current_exe().ok()?;
-            Some(exe.parent()?.join(if b.kind.gecko() {
-                "browser/gecko/manifest.json"
+            let base = study_browser::assets().ok()?;
+            Some(base.join(if b.kind.gecko() {
+                "gecko/manifest.json"
             } else {
-                "browser/chromium"
+                "chromium"
             }))
         });
         let installed: Vec<_> = self
@@ -436,7 +439,7 @@ impl App {
                     },
                     || s.left() > 0,
                 ) {
-                    self.notice("Windows could not minimize that window.")
+                    self.notice(if cfg!(target_os="macos") {"Allow Study Assistant in System Settings > Privacy & Security > Accessibility to minimize selected windows."} else {"Windows could not minimize that window."})
                 }
             }
         }
@@ -456,10 +459,34 @@ fn theme_value(theme: &str) -> Option<Theme> {
     }
 }
 fn run() -> Result<(), Box<dyn Error>> {
+    #[cfg(target_os = "macos")]
+    let smoke_test = env::args_os().any(|arg| arg == "--smoke-test");
+    #[cfg(target_os = "macos")]
+    let root = if smoke_test {
+        env::temp_dir().join(format!("study-smoke-{}", std::process::id()))
+    } else {
+        study_window_host::macos::support()?.join("Study Assistant")
+    };
+    #[cfg(windows)]
     let root =
         PathBuf::from(env::var_os("LOCALAPPDATA").ok_or("Windows user directory unavailable")?)
             .join("StudyAssistantPrototype/Desktop");
     fs::create_dir_all(&root)?;
+    #[cfg(target_os = "macos")]
+    let instance_lock = {
+        let f = fs::OpenOptions::new()
+            .read(true)
+            .write(true)
+            .create(true)
+            .truncate(false)
+            .open(root.join("study-profile-session.lock"))?;
+        match f.try_lock() {
+            Ok(()) => f,
+            Err(fs::TryLockError::WouldBlock) => return Ok(()),
+            Err(fs::TryLockError::Error(e)) => return Err(e.into()),
+        }
+    };
+    #[cfg(windows)]
     let lock = fs::OpenOptions::new()
         .read(true)
         .write(true)
@@ -467,6 +494,7 @@ fn run() -> Result<(), Box<dyn Error>> {
         .truncate(false)
         .share_mode(0)
         .open(root.join("study-profile-session.lock"));
+    #[cfg(windows)]
     let instance_lock = match lock {
         Ok(file) => file,
         Err(error) if error.raw_os_error() == Some(32) => {
@@ -503,11 +531,14 @@ fn run() -> Result<(), Box<dyn Error>> {
     migrate(&mut settings.apps);
     migrate(&mut settings.reviewed);
     settings.programs.retain_mut(|p| {
-        let Some((name, category, id)) = std::path::Path::new(&p.path)
+        #[cfg(target_os = "macos")]
+        let identity = study_window_host::product(&p.id);
+        #[cfg(windows)]
+        let identity = std::path::Path::new(&p.path)
             .file_name()
             .and_then(|e| e.to_str())
-            .and_then(study_window_host::product)
-        else {
+            .and_then(study_window_host::product);
+        let Some((name, category, id)) = identity else {
             return false;
         };
         p.name = name.into();
@@ -533,13 +564,20 @@ fn run() -> Result<(), Box<dyn Error>> {
     let window = WindowBuilder::new()
         .with_title("Study Assistant — Focus timer")
         .with_theme(theme)
-        .with_window_icon(Some(icon.clone()))
-        .with_taskbar_icon(Some(icon))
+        .with_window_icon(Some(icon.clone()));
+    #[cfg(windows)]
+    let window = window.with_taskbar_icon(Some(icon));
+    let window = window
         .with_inner_size(LogicalSize::new(410, 480))
         .with_min_inner_size(LogicalSize::new(340, 360))
         .build(&events)?;
     let mut ctx = WebContext::new(Some(root.join("WebView2")));
     let bridge = events.create_proxy();
+    let dashboard = if cfg!(windows) {
+        "http://study.localhost/"
+    } else {
+        "study://localhost/"
+    };
     let ui = WebViewBuilder::new_with_web_context(&mut ctx)
         .with_custom_protocol("study".into(), |_, request| {
             let response = wry::http::Response::builder();
@@ -560,8 +598,8 @@ fn run() -> Result<(), Box<dyn Error>> {
             };
             response.body(std::borrow::Cow::Borrowed(body)).unwrap()
         })
-        .with_url("http://study.localhost/")
-        .with_navigation_handler(|url| url == "http://study.localhost/")
+        .with_url(dashboard)
+        .with_navigation_handler(move |url| url == dashboard)
         .with_new_window_req_handler(|_, _| NewWindowResponse::Deny)
         .with_ipc_handler(move |r| {
             if let Ok(cmd) = serde_json::from_str(r.body()) {
@@ -569,7 +607,7 @@ fn run() -> Result<(), Box<dyn Error>> {
             }
         })
         .build(&window)?;
-    let default = Browser::windows_default();
+    let default = Browser::system_default();
     let windows_browser = default.as_ref().map(|b| b.kind);
     let mut app = App {
         _instance_lock: instance_lock,
@@ -597,6 +635,11 @@ fn run() -> Result<(), Box<dyn Error>> {
                 event: WindowEvent::CloseRequested,
                 ..
             } => {
+                *flow = ControlFlow::Exit;
+                return;
+            }
+            #[cfg(target_os = "macos")]
+            Event::UserEvent(UiEvent::Command(Action::Ready)) if smoke_test => {
                 *flow = ControlFlow::Exit;
                 return;
             }
@@ -634,17 +677,22 @@ fn run() -> Result<(), Box<dyn Error>> {
 }
 fn main() {
     if let Err(error) = run() {
-        let message: Vec<u16> = format!("Could not open Study Assistant. {error}\0")
-            .encode_utf16()
-            .collect();
-        let title: Vec<u16> = "Study Assistant\0".encode_utf16().collect();
-        unsafe {
-            MessageBoxW(
-                std::ptr::null_mut(),
-                message.as_ptr(),
-                title.as_ptr(),
-                MB_ICONERROR,
-            );
+        #[cfg(target_os = "macos")]
+        eprintln!("Could not open Study Assistant: {error}");
+        #[cfg(windows)]
+        {
+            let message: Vec<u16> = format!("Could not open Study Assistant. {error}\0")
+                .encode_utf16()
+                .collect();
+            let title: Vec<u16> = "Study Assistant\0".encode_utf16().collect();
+            unsafe {
+                MessageBoxW(
+                    std::ptr::null_mut(),
+                    message.as_ptr(),
+                    title.as_ptr(),
+                    MB_ICONERROR,
+                );
+            }
         }
     }
 }

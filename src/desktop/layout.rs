@@ -1,21 +1,30 @@
 use serde_json::{Value, json};
 use std::{
     collections::BTreeMap,
-    env, fs,
+    fs,
     path::{Path, PathBuf},
 };
 
 // Seed appearance once. Each profile owns its settings after its first launch.
 pub(super) fn seed(profile: &Path, browser: &str, gecko: bool) {
     if gecko {
-        let Some(roaming) = env::var_os("APPDATA") else {
-            return;
-        };
-        let base = PathBuf::from(roaming).join(if browser == "LibreWolf" {
-            "librewolf"
-        } else {
-            "Mozilla/Firefox"
+        #[cfg(windows)]
+        let base = std::env::var_os("APPDATA").map(PathBuf::from).map(|p| {
+            p.join(if browser == "LibreWolf" {
+                "librewolf"
+            } else {
+                "Mozilla/Firefox"
+            })
         });
+        #[cfg(target_os = "macos")]
+        let base = crate::macos::support().ok().map(|p| {
+            p.join(if browser == "LibreWolf" {
+                "LibreWolf"
+            } else {
+                "Firefox"
+            })
+        });
+        let Some(base) = base else { return };
         let Ok(ini) = fs::read_to_string(base.join("profiles.ini")) else {
             return;
         };
@@ -26,15 +35,24 @@ pub(super) fn seed(profile: &Path, browser: &str, gecko: bool) {
             let _ = fs::write(profile.join("prefs.js"), appearance(&prefs));
         }
     } else {
-        let Some(local) = env::var_os("LOCALAPPDATA") else {
-            return;
-        };
         let vendor = match browser {
-            "Edge" => "Microsoft/Edge",
+            "Edge" => {
+                if cfg!(windows) {
+                    "Microsoft/Edge"
+                } else {
+                    "Microsoft Edge"
+                }
+            }
             "Brave" => "BraveSoftware/Brave-Browser",
             _ => "Google/Chrome",
         };
-        let base = PathBuf::from(local).join(vendor).join("User Data");
+        #[cfg(windows)]
+        let base = std::env::var_os("LOCALAPPDATA")
+            .map(PathBuf::from)
+            .map(|p| p.join(vendor).join("User Data"));
+        #[cfg(target_os = "macos")]
+        let base = crate::macos::support().ok().map(|p| p.join(vendor));
+        let Some(base) = base else { return };
         let read = |file| {
             fs::read(file)
                 .ok()

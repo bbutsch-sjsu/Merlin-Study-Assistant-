@@ -1,0 +1,31 @@
+name: macOS release
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+jobs:
+  package:
+    name: Package macOS (${{ matrix.arch }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15
+            arch: arm64
+          - runner: macos-15-intel
+            arch: x86_64
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install stable --profile minimal
+      - name: Build and exercise app bundle
+        env:
+          RUSTUP_TOOLCHAIN: stable
+        run: bash macos/build-release.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Study-Assistant-macOS-${{ matrix.arch }}
+          path: dist/Study-Assistant-macOS-${{ matrix.arch }}.zip
+          if-no-files-found: error

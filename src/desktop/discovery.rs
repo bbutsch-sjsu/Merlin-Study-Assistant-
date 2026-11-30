@@ -1,5 +1,7 @@
 use serde::{Deserialize, Serialize};
-use std::{io, os::windows::process::CommandExt, path::Path, process::Command};
+use std::io;
+#[cfg(windows)]
+use std::{os::windows::process::CommandExt, path::Path, process::Command};
 use study_window_host::product;
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -9,10 +11,12 @@ pub struct Program {
     pub id: String,
     pub category: String,
 }
+#[cfg(windows)]
 #[derive(Deserialize)]
 struct Record {
     path: String,
 }
+#[cfg(windows)]
 fn classify(records: Vec<Record>) -> Vec<Program> {
     let mut result = Vec::new();
     for r in records {
@@ -37,6 +41,7 @@ fn classify(records: Vec<Record>) -> Vec<Program> {
     }
     result
 }
+#[cfg(windows)]
 pub fn scan() -> io::Result<Vec<Program>> {
     let out = Command::new("powershell.exe")
         .args([
@@ -55,7 +60,7 @@ pub fn scan() -> io::Result<Vec<Program>> {
     }
     Ok(classify(serde_json::from_slice(&out.stdout)?))
 }
-#[cfg(test)]
+#[cfg(all(test, windows))]
 mod tests {
     use super::*;
     #[test]
@@ -80,4 +85,22 @@ mod tests {
         assert_eq!(r[0].id, "steam.exe");
         assert_eq!(r[1].id, "riotclientservices.exe");
     }
+}
+
+#[cfg(target_os = "macos")]
+pub fn scan() -> io::Result<Vec<Program>> {
+    use study_window_host::macos::{CATALOG, app};
+    Ok(CATALOG
+        .iter()
+        .filter_map(|(bundle, id)| {
+            let path = app(bundle)?;
+            let (name, category, id) = product(id)?;
+            Some(Program {
+                name: name.into(),
+                category: category.into(),
+                id: id.into(),
+                path: path.to_string_lossy().into_owned(),
+            })
+        })
+        .collect())
 }

@@ -80,7 +80,7 @@
           </label>
           <label class="setting">Study browser
             <select id="study-browser" aria-describedby="browser-choice-help" disabled>
-              <option value="">Windows default</option>
+              <option value="">System default</option>
             </select>
           </label>
           <p id="browser-choice-help" class="hint"></p>
@@ -136,7 +136,7 @@ window.restoreSettings=settings=>{
 window.restoreBrowserSettings=(preferred,windowsDefault,installed,browser,folder)=>{
   const select=get("study-browser");
   const available=installed.some(([id])=>id===preferred);
-  select.replaceChildren(new Option(windowsDefault?"Windows default ("+windowsDefault+")":"Windows default",""));
+  select.replaceChildren(new Option(windowsDefault?"System default ("+windowsDefault+")":"System default",""));
   for(const [id,name] of installed)select.add(new Option(name,id));
   select.value=available?preferred:"";
   browserHelp=preferred&&!available
@@ -161,8 +161,8 @@ get("open").onclick=()=>send("open");get("end").onclick=()=>send("end");get("pau
 get("debloat").onchange=()=>send("debloat",{enabled:get("debloat").checked});
 get("apps").onchange=()=>{prefs.apps=[...get("apps").querySelectorAll(":checked")].map(b=>b.value);send("apps",{apps:prefs.apps})};
 get("save-sites").onclick=()=>send("sites",{sites:get("sites").value.split(/\n/).map(s=>s.trim()).filter(Boolean)});
-get("scan").onclick=()=>{get("results").replaceChildren();get("scan-title").textContent="Allow a local app scan?";get("scan-help").textContent="Read this PC’s Start menu shortcuts and registered desktop apps once. Review suggested apps before adding them to your session settings.";get("allow").hidden=false;get("apply").hidden=true;get("review").showModal()};
-get("allow").onclick=()=>{get("allow").hidden=true;get("scan-title").textContent="Finding installed apps…";get("scan-help").textContent="Reading Windows app records on this PC.";send("scan")};
+get("scan").onclick=()=>{get("results").replaceChildren();get("scan-title").textContent="Allow a local app scan?";get("scan-help").textContent="Check this computer for installed catalog apps once. Review suggested apps before adding them to your session settings.";get("allow").hidden=false;get("apply").hidden=true;get("review").showModal()};
+get("allow").onclick=()=>{get("allow").hidden=true;get("scan-title").textContent="Finding installed apps…";get("scan-help").textContent="Checking installed applications.";send("scan")};
 function dismiss(){send("cancelscan");get("review").close()}
 get("cancel").onclick=dismiss;get("review").oncancel=e=>{e.preventDefault();dismiss()};
 window.reviewApps=(records,error)=>{const result=get("results");result.replaceChildren();get("scan-title").textContent="Review installed apps";

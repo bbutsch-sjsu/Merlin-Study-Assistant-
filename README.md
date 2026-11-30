@@ -2,6 +2,14 @@
 
 Open **Study Assistant - Rust Prototype** on the desktop. **Start session** opens a dedicated study profile in the default Windows browser. The standalone Rust timer has dark, light and system appearance options.
 
+## macOS release
+
+In GitHub Actions, run **macOS release** from the default branch, or push a version tag beginning with `v`. Two native runners build and test the same Rust sources. Each successful job uploads an artifact containing a release zip. Choose **arm64** for an Apple Silicon Mac or **x86_64** for an Intel Mac. Extract the inner zip and move **Study Assistant.app** to Applications before launching it. The bundles are ad-hoc signed for development. Public distribution through Gatekeeper requires Developer ID signing and notarization.
+
+To build locally on a Mac with current stable Rust, Xcode Command Line Tools and Python 3, run `bash macos/build-release.sh`. The zip is written to `dist/` only after Rust tests, bundle checks, a dashboard startup test and a native messaging smoke test pass. The script builds for the architecture of the current shell.
+
+On first launch, choose an installed supported browser in Settings if your default is Safari. Firefox, LibreWolf, Chrome, Edge and Brave use a separate study profile. Opening the profile registers the browser's native messaging manifest in your user Library. Move the app to its final location before granting **System Settings → Privacy & Security → Accessibility** if you want it to minimize other applications. The timer and browser filters do not require that permission. App discovery looks up known Mac bundle identities after consent. Windows-only catalog entries are skipped. Preferences and study profiles live under `~/Library/Application Support/Study Assistant`.
+
 ## Run the Windows x64 release
 
 Extract the entire 7-Zip archive to a permanent folder on your PC. Right-click `setup-release.ps1` in that folder and choose **Run with PowerShell**. Setup registers the browser connection for your Windows account and creates the **Study Assistant - Rust Prototype** desktop shortcut. Launch it from that shortcut. Keep the extracted folder in place. Requires the Microsoft Edge WebView2 Evergreen Runtime and a supported browser. Rust is only needed to build from source.

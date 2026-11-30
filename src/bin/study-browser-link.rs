@@ -1,18 +1,21 @@
 use serde_json::json;
+#[cfg(windows)]
+use std::os::windows::fs::OpenOptionsExt;
 use std::{
     env, fs,
     io::{self, Read, Write},
-    os::windows::fs::OpenOptionsExt,
     path::PathBuf,
     time::Duration,
 };
 use study_window_host::study_browser::{BrowserKind, Policy, Presence, atomic, epoch};
+#[cfg(windows)]
 use windows_sys::Win32::{
     Foundation::{CloseHandle, INVALID_HANDLE_VALUE},
     System::Diagnostics::ToolHelp::*,
 };
 
 // Only the launching browser's ancestry identifies the window exempt from app rules.
+#[cfg(windows)]
 fn browser_process() -> Option<(u32, BrowserKind)> {
     let mut processes = std::collections::HashMap::new();
     unsafe {
@@ -52,6 +55,27 @@ fn browser_process() -> Option<(u32, BrowserKind)> {
     }
     None
 }
+#[cfg(target_os = "macos")]
+fn browser_process() -> Option<(u32, BrowserKind)> {
+    let mut pid = std::process::id();
+    for _ in 0..12 {
+        if let Some(kind) = study_window_host::macos::identity(pid)
+            .as_deref()
+            .and_then(BrowserKind::from_bundle)
+        {
+            return Some((pid, kind));
+        }
+        let out = std::process::Command::new("/bin/ps")
+            .args(["-o", "ppid=", "-p", &pid.to_string()])
+            .output()
+            .ok()?;
+        pid = std::str::from_utf8(&out.stdout).ok()?.trim().parse().ok()?;
+        if pid <= 1 {
+            break;
+        }
+    }
+    None
+}
 fn main() -> io::Result<()> {
     if env::args_os().nth(1).as_deref() == Some(std::ffi::OsStr::new("--setup")) {
         let args: Vec<_> = env::args_os().skip(2).collect();
@@ -73,6 +97,11 @@ fn main() -> io::Result<()> {
     let root = env::var_os("STUDY_ASSISTANT_DATA")
         .map(PathBuf::from)
         .unwrap_or_else(|| {
+            #[cfg(target_os = "macos")]
+            return study_window_host::macos::support()
+                .unwrap_or_default()
+                .join("Study Assistant");
+            #[cfg(windows)]
             PathBuf::from(env::var_os("LOCALAPPDATA").unwrap_or_default())
                 .join("StudyAssistantPrototype/Desktop")
         });
@@ -114,6 +143,10 @@ fn main() -> io::Result<()> {
             Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => break,
             _ => {}
         }
+        #[cfg(target_os = "macos")]
+        let alive = fs::File::open(root.join("study-profile-session.lock"))
+            .is_ok_and(|f| matches!(f.try_lock(), Err(std::fs::TryLockError::WouldBlock)));
+        #[cfg(windows)]
         let alive = fs::OpenOptions::new()
             .read(true)
             .share_mode(0)
