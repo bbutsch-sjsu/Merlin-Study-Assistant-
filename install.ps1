@@ -1,3 +1,5 @@
+param([switch]$PackageOnly)
+
 $ErrorActionPreference = 'Stop'
 Push-Location $PSScriptRoot
 try {
@@ -32,8 +34,6 @@ try {
     Install-File 'target/release/study-assistant.exe' "$release/study-assistant.exe"
     Install-File 'desktop/study-assistant.ico' "$release/study-assistant.ico"
     Install-File 'target/release/study-browser-link.exe' "$release/study-browser-link.exe"
-    $hostExe = (Resolve-Path "$release/study-browser-link.exe").Path
-    $utf8 = [System.Text.UTF8Encoding]::new($false)
     foreach ($family in 'gecko','chromium') {
         $out = New-Item -ItemType Directory -Force -Path "$release/browser/$family"
         Copy-Item -LiteralPath "browser/$family.json" -Destination "$out/manifest.json" -Force
@@ -45,6 +45,12 @@ try {
         }
     }
     Copy-Item -LiteralPath 'setup-release.ps1' -Destination "$release/setup-release.ps1" -Force
+    if ($PackageOnly) {
+        $files = 'study-assistant.exe','study-browser-link.exe','WebView2Loader.dll','study-assistant.ico','setup-release.ps1','browser'
+        $paths = $files | ForEach-Object { Join-Path $release $_ }
+        Compress-Archive -LiteralPath $paths -DestinationPath 'dist/Study-Assistant-Windows-x64.zip' -Force
+        return
+    }
     & "$release/setup-release.ps1"
     $shortcutPath = Join-Path ([Environment]::GetFolderPath('Desktop')) 'Study Assistant - Rust Prototype.lnk'
     $shortcut = (New-Object -ComObject WScript.Shell).CreateShortcut($shortcutPath)

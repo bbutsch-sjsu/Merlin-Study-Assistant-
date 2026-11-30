@@ -1,4 +1,4 @@
-name: macOS release
+name: Desktop release
 on:
   workflow_dispatch:
   push:
@@ -6,7 +6,7 @@ on:
 permissions:
   contents: read
 jobs:
-  package:
+  package-macos:
     name: Package macOS (${{ matrix.arch }})
     strategy:
       fail-fast: false
@@ -28,4 +28,20 @@ jobs:
         with:
           name: Study-Assistant-macOS-${{ matrix.arch }}
           path: dist/Study-Assistant-macOS-${{ matrix.arch }}.zip
+          if-no-files-found: error
+  package-windows:
+    name: Package Windows (x64)
+    runs-on: windows-2022
+    env:
+      RUSTUP_TOOLCHAIN: stable-x86_64-pc-windows-msvc
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install stable-x86_64-pc-windows-msvc --profile minimal
+      - run: cargo test --release --locked
+      - name: Build Windows ZIP
+        run: ./install.ps1 -PackageOnly
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Study-Assistant-Windows-x64
+          path: dist/Study-Assistant-Windows-x64.zip
           if-no-files-found: error
