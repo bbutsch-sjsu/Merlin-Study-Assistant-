@@ -19,7 +19,7 @@ mkdir -p "$bin" "$assets"
 cp macos/Info.plist "$app/Contents/"
 for exe in study-assistant study-browser-link; do
   cp "target/$target/release/$exe" "$bin/"
-  lipo -verify_arch "$arch" "$bin/$exe"
+  lipo "$bin/$exe" -verify_arch "$arch"
 done
 for family in gecko chromium; do
   folder="$assets/$family"
