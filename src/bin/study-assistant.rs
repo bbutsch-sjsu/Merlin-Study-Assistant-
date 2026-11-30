@@ -678,7 +678,10 @@ fn run() -> Result<(), Box<dyn Error>> {
 fn main() {
     if let Err(error) = run() {
         #[cfg(target_os = "macos")]
-        eprintln!("Could not open Study Assistant: {error}");
+        {
+            eprintln!("Could not open Study Assistant: {error}");
+            std::process::exit(1);
+        }
         #[cfg(windows)]
         {
             let message: Vec<u16> = format!("Could not open Study Assistant. {error}\0")
