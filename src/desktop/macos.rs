@@ -8,7 +8,10 @@ unsafe extern "C" {
     fn studyAppPath(bundle: *const c_char, out: *mut c_char, size: usize) -> i32;
     fn studyDefault(out: *mut c_char, size: usize) -> i32;
     fn studyIdentity(pid: i32, out: *mut c_char, size: usize) -> i32;
+    fn studyProfilePid(bundle: *const c_char, profile_argument: *const c_char) -> i32;
     fn studyFront() -> i32;
+    fn studyAccessibilityAllowed() -> i32;
+    fn studyOpenAccessibilitySettings() -> i32;
     fn studyActivate(pid: i32) -> i32;
     fn studyMinimize(pid: i32) -> i32;
 }
@@ -35,8 +38,20 @@ pub fn default_browser() -> Option<String> {
 pub fn identity(pid: u32) -> Option<String> {
     read(|p, n| unsafe { studyIdentity(pid as i32, p, n) })
 }
+pub fn profile_pid(bundle: &str, profile_argument: &std::ffi::OsStr) -> Option<u32> {
+    let bundle = CString::new(bundle).ok()?;
+    let argument = CString::new(profile_argument.as_encoded_bytes()).ok()?;
+    let pid = unsafe { studyProfilePid(bundle.as_ptr(), argument.as_ptr()) };
+    (pid > 0).then_some(pid as u32)
+}
 pub fn activate(pid: u32) -> bool {
     pid != 0 && unsafe { studyActivate(pid as i32) } != 0
+}
+pub fn accessibility_allowed() -> bool {
+    unsafe { studyAccessibilityAllowed() != 0 }
+}
+pub fn open_accessibility_settings() -> bool {
+    unsafe { studyOpenAccessibilitySettings() != 0 }
 }
 pub const CATALOG: &[(&str, &str)] = &[
     ("com.google.Chrome", "chrome.exe"),

@@ -94,7 +94,7 @@
       </section>
       <section class="chapter" id="controls" aria-labelledby="controls-heading" hidden>
         <h2 id="controls-heading">Apps to minimize</h2>
-        <p class="hint">Choose windows to minimize during a session. Your work stays open. Selecting a browser minimizes its personal windows. The connected study-browser window stays available.</p>
+        <p class="hint">Choose windows to minimize during a session. Your work stays open. Selecting a browser minimizes its personal windows. The study profile stays available.</p>
         <div class="apps" id="apps"></div>
         <button id="scan">Find installed launchers and apps…</button>
       </section>
@@ -128,6 +128,7 @@
             </select>
           </label>
           <p id="browser-choice-help" class="hint"></p>
+          <button type="button" id="install-firefox" hidden>Install Firefox for study</button>
           <button class="text-link" type="button" id="about-open" aria-controls="about">About →</button>
         </div>
         <section id="about" aria-labelledby="about-heading" hidden>
@@ -147,6 +148,10 @@
       </section>
     </main>
     <footer class="colophon">
+      <div id="app-controls-permission" hidden>
+        <p class="status" role="status">App controls need Accessibility permission for this copy of Study Assistant.</p>
+        <button id="accessibility-settings" type="button">Open Accessibility settings</button>
+      </div>
       <p id="notice" role="status"></p>
     </footer>
   </div>
@@ -245,11 +250,13 @@ get("window-drag").onmousedown=event=>{
 };
 get("window-drag").ondblclick=()=>send("maximize");
 const names={"chrome.exe":"Chrome","firefox.exe":"Firefox","msedge.exe":"Edge","brave.exe":"Brave","opera.exe":"Opera","discord.exe":"Discord","spotify.exe":"Spotify","steam.exe":"Steam"};
-let prefs={},isActive=false,seconds=0,browserHelp="";
+let prefs={},isActive=false,seconds=0,browserHelp="",installingFirefox=false;
 get("theme").onchange=()=>{scope=get("theme").value;appearance();send("theme",{theme:scope})};
 get("study-browser").onchange=()=>send("browser",{browser:get("study-browser").value||null});
+get("install-firefox").onclick=()=>send("installfirefox");
 function browserChoiceState(){
-  get("study-browser").disabled=isActive||get("study-browser").options.length<2;
+  get("study-browser").disabled=isActive||installingFirefox||get("study-browser").options.length<2;
+  get("install-firefox").disabled=isActive||installingFirefox;
   get("browser-choice-help").textContent=isActive?"End the session to change the study browser.":browserHelp;
 }
 function clock(){
@@ -270,16 +277,20 @@ window.restoreSettings=settings=>{
   for(const [id,name] of [...Object.entries(names),...prefs.programs.map(p=>[p.id,p.name])])get("apps").append(choice(id,name,prefs.apps.includes(id)));
   clock();
 };
-window.restoreBrowserSettings=(preferred,windowsDefault,installed,browser,folder)=>{
+window.restoreBrowserSettings=(preferred,windowsDefault,installed,browser,folder,canInstallFirefox,installing,installHelp)=>{
   const select=get("study-browser");
   const available=installed.some(([id])=>id===preferred);
   select.replaceChildren(new Option(windowsDefault?"System default ("+windowsDefault+")":"System default",""));
   for(const [id,name] of installed)select.add(new Option(name,id));
   select.value=available?preferred:"";
-  browserHelp=preferred&&!available
+  browserHelp=installing?installHelp:preferred&&!available
     ? "Your saved browser is unavailable. "+(browser?"Using "+browser+".":"Choose an installed browser.")
     : !installed.length ? "Install LibreWolf, Firefox, Chrome, Edge, or Brave to use a study browser."
     : !windowsDefault && !preferred ? "Choose an installed browser to open a study profile." : "";
+  installingFirefox=installing;
+  const install=get("install-firefox");
+  install.hidden=!canInstallFirefox;
+  install.textContent=installing?"Installing Firefox…":"Install Firefox for study";
   browserChoiceState();
   get("browser-name").textContent=browser?browser+" study profile":"Study browser";get("open").disabled=!browser;
   get("setup").hidden=!folder;get("extension-path").value=folder||"";
@@ -306,6 +317,8 @@ get("dismiss-completion").onclick=()=>send("dismisscompletion");
 get("completion").oncancel=event=>{event.preventDefault();send("dismisscompletion")};
 window.sessionState=(s,paused,note,completed)=>{seconds=s;isActive=s>0;sound.session(isActive);get("duration").hidden=isActive;get("start").hidden=isActive;get("end").hidden=!isActive;get("pause").hidden=!isActive||!prefs.apps?.length;get("pause").textContent=paused?"Resume app controls":"Pause app controls to save";get("phase").textContent=note;get("clock-caption").textContent=isActive?"Time remaining":"Session duration";browserChoiceState();clock();showCompletion(completed)};
 window.notice=text=>{get("notice").textContent=text;clearTimeout(window.flash);window.flash=setTimeout(()=>get("notice").textContent="",5500)};
+window.appControlsPermission=allowed=>{get("app-controls-permission").hidden=allowed};
+get("accessibility-settings").onclick=()=>send("accessibilitysettings");
 get("minutes").oninput=clock;get("start").onclick=()=>{if(get("minutes").reportValidity())send("start",{minutes:get("minutes").valueAsNumber})};
 get("open").onclick=()=>send("open");get("end").onclick=()=>send("end");get("pause").onclick=()=>send("pause");
 get("remember-tabs").onchange=()=>send("remembertabs",{enabled:get("remember-tabs").checked});

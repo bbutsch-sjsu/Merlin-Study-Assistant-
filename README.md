@@ -43,6 +43,8 @@ To build the same ZIP locally, run `.\install.ps1 -PackageOnly`. It writes `dist
 
 The first launch copies supported toolbar preferences into the study profile. Firefox and LibreWolf can reuse toolbar placement, density and vertical-tab preferences. Chromium browsers can reuse bookmark-bar and Home-button visibility. Sign in to study sites separately in this profile. Tabs stay open when the timer ends.
 
+If Firefox is missing, choose **Settings → Install Firefox for study**. On macOS, Study Assistant installs Mozilla’s Firefox in your user Applications folder. On Windows, follow the prompts in Mozilla’s Firefox installer when it opens. Study Assistant selects Firefox after setup. If Firefox is already installed, select it from the **Study browser** list.
+
 Select **Remember open tabs for next session** below the study browser button to reopen the web addresses from that study profile the next time you launch it. Each study browser keeps a separate local list. Turning the checkbox off clears the saved lists. Private tabs, browser setup pages, and form contents are excluded.
 
 Firefox and LibreWolf load the bundled temporary filter extension automatically at browser startup. A separate Rust helper connects to a loopback setup port within the new study profile, closes the listener, loads the extension and disconnects. Chrome, Edge and Brave show their extensions page for first-time setup. Enable Developer mode and load the folder shown under **Browser filters → Set up browser filters**. The dashboard confirms when the extension acknowledges the current settings.

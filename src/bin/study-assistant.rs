@@ -80,6 +80,8 @@ enum Action {
     Close,
     Start { minutes: u16 },
     Pause,
+    #[cfg(target_os = "macos")]
+    AccessibilitySettings,
     End,
     DismissCompletion,
     Apps { apps: Vec<String> },
@@ -89,17 +91,21 @@ enum Action {
     Open,
     Theme { theme: String },
     Browser { browser: Option<BrowserKind> },
+    InstallFirefox,
     Debloat { enabled: bool },
     RememberTabs { enabled: bool },
     BlurTimer { enabled: bool },
     BrownNoise { enabled: bool, volume: u8 },
     Scan,
     CancelScan,
-    ApplyScan { selected: Vec<String> },
+    ApplyScan {
+        selected: Vec<String>,
+    },
 }
 enum UiEvent {
     Command(Action),
     Scanned(u64, Result<Vec<Program>, String>),
+    FirefoxInstalled(std::io::Result<Browser>),
 }
 
 struct Session {
@@ -182,6 +188,7 @@ struct App {
     window: Window,
     ui: WebView,
     browsers: Vec<Browser>,
+    installing_firefox: bool,
     windows_browser: Option<BrowserKind>,
     proxy: EventLoopProxy<UiEvent>,
     staged: Vec<Program>,
@@ -194,6 +201,7 @@ struct App {
     session: Rc<RefCell<Session>>,
     path: PathBuf,
     guard: ForegroundGuard,
+    app_controls_available: bool,
     last_second: Option<u64>,
 }
 impl App {
@@ -277,10 +285,11 @@ impl App {
         }
     }
     fn launch(&mut self) {
-        if study_browser::show(self.launched_pid) {
-            return;
-        }
         match self.browser() {
+            // On macOS a Chromium launch can hand off to an existing profile and exit.
+            // Resolve that profile in Browser::launch instead of activating the cached PID.
+            Some(b) if (!cfg!(target_os = "macos") || b.kind.gecko())
+                && study_browser::show(self.launched_pid) => return,
             Some(b) => match b.launch(self.path.parent().unwrap()) {
                 Ok(pid) => { self.launched_pid = pid; self.next_presence = Instant::now(); }
                 Err(e) => self.notice(&e.to_string()),
@@ -310,14 +319,34 @@ impl App {
             .iter()
             .map(|browser| (browser.kind, browser.kind.name()))
             .collect();
+        let can_install_firefox = !self.browsers.iter().any(|b| b.kind == BrowserKind::Firefox);
+        let install_help = if cfg!(windows) {
+            "Complete setup in the Firefox installer when it opens."
+        } else {
+            "Study Assistant is downloading and installing Firefox."
+        };
         let _ = self.ui.evaluate_script(&format!(
-            "window.restoreBrowserSettings({}, {}, {}, {}, {})",
+            "window.restoreBrowserSettings({}, {}, {}, {}, {}, {}, {}, {})",
             json!(self.session.borrow().settings.browser),
             json!(self.windows_browser.map(BrowserKind::name)),
             json!(installed),
             json!(browser.map(|b| b.kind.name())),
-            json!(folder)
+            json!(folder),
+            can_install_firefox,
+            self.installing_firefox,
+            json!(install_help),
         ));
+    }
+    fn install_firefox(&mut self) {
+        if self.installing_firefox || self.session.borrow().left() > 0 {
+            return;
+        }
+        self.installing_firefox = true;
+        self.browser_ui();
+        let proxy = self.proxy.clone();
+        std::thread::spawn(move || {
+            let _ = proxy.send_event(UiEvent::FirefoxInstalled(Browser::install_firefox()));
+        });
     }
     fn settings_ui(&self) {
         let _ = self.ui.evaluate_script(&format!(
@@ -437,6 +466,14 @@ impl App {
                 }
                 self.guard = Default::default();
             }
+            #[cfg(target_os = "macos")]
+            Action::AccessibilitySettings => {
+                if !study_window_host::macos::open_accessibility_settings() {
+                    self.notice(
+                        "Open System Settings and find Accessibility under Privacy & Security.",
+                    );
+                }
+            }
             Action::Apps { apps }
                 if apps.iter().all(|a| {
                     APPS.contains(&a.as_str())
@@ -470,6 +507,7 @@ impl App {
                 self.persist();
             }
             Action::Browser { browser } => self.choose_browser(browser),
+            Action::InstallFirefox => self.install_firefox(),
             Action::BrownNoise { enabled, volume } if volume <= 100 => {
                 let mut session = self.session.borrow_mut();
                 session.settings.brown_noise = enabled;
@@ -523,10 +561,32 @@ impl App {
     }
     fn tick(&mut self) {
         if Instant::now() >= self.next_presence {
-            let presence = self
-                .browser()
-                .and_then(|b| study_browser::presence(self.path.parent().unwrap(), b.kind));
-            self.browser_pid = presence.as_ref().map_or(0, |p| p.pid);
+            #[cfg(target_os = "macos")]
+            {
+                self.app_controls_available = self.session.borrow().settings.apps.is_empty()
+                    || study_window_host::macos::accessibility_allowed();
+                let _ = self.ui.evaluate_script(&format!(
+                    "window.appControlsPermission?.({})",
+                    self.app_controls_available
+                ));
+            }
+            let root = self.path.parent().unwrap();
+            let browser = self.browser();
+            let presence = browser.and_then(|b| study_browser::presence(root, b.kind));
+            let browser_pid = presence.as_ref().map_or(0, |p| p.pid);
+            #[cfg(target_os = "macos")]
+            let (presence, browser_pid) =
+                if let Some(chromium) = browser.filter(|b| !b.kind.gecko()) {
+                    // The study window must stay usable, including during first-time filter setup.
+                    let browser_pid = chromium.running_chromium_pid(root).unwrap_or(0);
+                    if browser_pid == 0 && self.browser_pid != 0 {
+                        self.launched_pid = 0;
+                    }
+                    (presence.filter(|p| p.pid == browser_pid), browser_pid)
+                } else {
+                    (presence, browser_pid)
+                };
+            self.browser_pid = browser_pid;
             let expected = self
                 .policy
                 .as_ref()
@@ -547,8 +607,12 @@ impl App {
         let finished = {
             let mut s = self.session.borrow_mut();
             let finished = s.finish_if_due();
-            if s.left() > 0 && !s.paused && !s.settings.apps.is_empty() {
-                if let Some((_, false)) = self.guard.sample_except(
+            if s.left() > 0
+                && !s.paused
+                && !s.settings.apps.is_empty()
+                && self.app_controls_available
+            {
+                if let Some((app, false)) = self.guard.sample_except(
                     &s.settings.apps,
                     if self.browser_pid != 0 {
                         self.browser_pid
@@ -557,7 +621,9 @@ impl App {
                     },
                     || s.left() > 0,
                 ) {
-                    self.notice(if cfg!(target_os="macos") {"Allow Study Assistant in System Settings > Privacy & Security > Accessibility to minimize selected windows."} else {"Windows could not minimize that window."})
+                    let name =
+                        study_window_host::product(&app).map_or(app.as_str(), |(name, _, _)| name);
+                    self.notice(&format!("Could not minimize the {name} window."));
                 }
             }
             finished
@@ -770,6 +836,7 @@ fn run() -> Result<(), Box<dyn Error>> {
         window,
         ui,
         browsers: Browser::installed(default),
+        installing_firefox: false,
         windows_browser,
         proxy: events.create_proxy(),
         staged: vec![],
@@ -782,6 +849,7 @@ fn run() -> Result<(), Box<dyn Error>> {
         session,
         path,
         guard: Default::default(),
+        app_controls_available: !cfg!(target_os = "macos"),
         last_second: None,
     };
     let mut next = Instant::now();
@@ -812,6 +880,26 @@ fn run() -> Result<(), Box<dyn Error>> {
                 return;
             }
             Event::UserEvent(UiEvent::Command(cmd)) => app.command(cmd),
+            Event::UserEvent(UiEvent::FirefoxInstalled(result)) => {
+                app.installing_firefox = false;
+                match result {
+                    Ok(browser) => {
+                        if !app.browsers.iter().any(|b| b.kind == browser.kind) {
+                            app.browsers.push(browser);
+                        }
+                        if app.session.borrow().left() == 0 {
+                            app.choose_browser(Some(BrowserKind::Firefox));
+                            app.notice(
+                                "Firefox is ready. Open the study browser to connect its filters.",
+                            );
+                        } else {
+                            app.notice("Firefox is ready to select after this session.");
+                        }
+                    }
+                    Err(error) => app.notice(&error.to_string()),
+                }
+                app.browser_ui();
+            }
             Event::UserEvent(UiEvent::Scanned(id, result)) if app.scan_id == id => {
                 app.scanning = false;
                 match result {
