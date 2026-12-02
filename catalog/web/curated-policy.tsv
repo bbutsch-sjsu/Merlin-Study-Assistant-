@@ -1,0 +1,30 @@
+proposed_action	category	domains
+block	Short video and livestream destinations	tiktok.com douyin.com kwai.com kuaishou.com likee.video twitch.tv kick.com bigo.tv younow.com
+block	Social entertainment and memes	instagram.com snapchat.com 9gag.com ifunny.co funnyjunk.com ebaumsworld.com boredpanda.com memedroid.com
+block	Entertainment subscriptions	netflix.com hulu.com disneyplus.com max.com hbomax.com peacocktv.com paramountplus.com crunchyroll.com tubitv.com pluto.tv discoveryplus.com
+block	Browser game portals	poki.com crazygames.com miniclip.com addictinggames.com armorgames.com kongregate.com y8.com friv.com agame.com gamesgames.com nitrome.com newgrounds.com/game
+block	Game storefronts and matchmaking	store.steampowered.com epicgames.com/store store.epicgames.com gog.com/store store.playstation.com battle.net/shop playvalorant.com leagueoflegends.com ea.com/games roblox.com/games
+block	Betting and online casinos	draftkings.com fanduel.com bet365.com betmgm.com williamhill.com paddypower.com pokerstars.com stake.com bovada.lv betfair.com
+debloat	Video search, tutorials and recordings	youtube.com youtu.be vimeo.com dailymotion.com bilibili.com
+debloat	Class discussions and public sources	reddit.com redd.it discord.com discord.gg facebook.com fb.com x.com twitter.com threads.net threads.com bsky.app mastodon.social tumblr.com vk.com
+debloat	Professional, creative and portfolio research	linkedin.com pinterest.com behance.net dribbble.com deviantart.com flickr.com artstation.com 500px.com github.com gitlab.com stackoverflow.com stackexchange.com
+debloat	Music and assigned listening	open.spotify.com music.youtube.com soundcloud.com bandcamp.com mixcloud.com podcasts.apple.com music.apple.com
+debloat	News, research and reading	medium.com substack.com quora.com news.google.com news.ycombinator.com msn.com yahoo.com
+debloat	Software, games coursework and public resources	steampowered.com steamcommunity.com epicgames.com itch.io gog.com battle.net ea.com roblox.com minecraft.net newgrounds.com
+optional	Shopping and auctions	amazon.com ebay.com etsy.com walmart.com target.com aliexpress.com temu.com shein.com
+optional	Sports and fantasy leagues	espn.com bleacherreport.com cbssports.com nfl.com nba.com fantasy.premierleague.com
+optional	Strategy, puzzles and recreational learning	chess.com lichess.org chesskid.com geoguessr.com sporcle.com nytimes.com/games coolmathgames.com
+optional	Dating and social discovery	tinder.com bumble.com hinge.co match.com okcupid.com grindr.com
+optional	Messaging and community platforms	whatsapp.com telegram.org t.me messenger.com signal.org matrix.to element.io groupme.com
+optional	General AI assistants	chatgpt.com claude.ai gemini.google.com copilot.microsoft.com perplexity.ai
+keep	Search engines and maps	google.com bing.com duckduckgo.com search.brave.com maps.google.com openstreetmap.org
+keep	School platforms and student services	instructure.com canvaslms.com blackboard.com moodle.org d2l.com brightspace.com schoology.com classroom.google.com clever.com classlink.com turnitin.com gradescope.com edstem.org piazza.com
+keep	Classroom, email, calendars and meetings	outlook.office.com outlook.live.com mail.google.com calendar.google.com meet.google.com teams.microsoft.com teams.cloud.microsoft zoom.us webex.com slack.com groups.google.com
+keep	Research and courseware	wikipedia.org wikimedia.org jstor.org doi.org pubmed.ncbi.nlm.nih.gov scholar.google.com arxiv.org archive.org openstax.org khanacademy.org coursera.org edx.org mit.edu ted.com
+keep	Programming and collaborative documents	docs.github.com classroom.github.com education.github.com developer.mozilla.org docs.rs crates.io pypi.org npmjs.com overleaf.com office.com onedrive.live.com sharepoint.com docs.google.com drive.google.com dropbox.com notion.so figma.com
+keep	Dictionaries, translation, math and practice	wiktionary.org wordreference.com translate.google.com deepl.com wolframalpha.com desmos.com geogebra.org quizlet.com kahoot.it kahoot.com scratch.mit.edu
+keep	Educational versions and creator documentation	education.minecraft.net learn.unity.com dev.epicgames.com create.roblox.com partner.steamgames.com developers.google.com learn.microsoft.com
+keep	University-hosted communities and media	social.iris.upc.edu social.kit.edu wi2-fediverse.win.kit.edu peertube.mit.edu micro.blogs.princeton.edu social.cs.swarthmore.edu
+keep	Sign-in, MFA, passwords and account recovery	accounts.google.com login.microsoftonline.com login.live.com appleid.apple.com account.apple.com okta.com duosecurity.com 1password.com bitwarden.com auth0.com
+keep	Learning media and embedded-player hosts	youtube-nocookie.com player.vimeo.com panopto.com kaltura.com mediasite.com
+keep	Link and media infrastructure	t.co fbcdn.net redditstatic.com redditmedia.com ytimg.com googlevideo.com gstatic.com googleusercontent.com discordapp.com discordapp.net twimg.com cloudfront.net cloudflare.com akamaihd.net fastly.net githubusercontent.com

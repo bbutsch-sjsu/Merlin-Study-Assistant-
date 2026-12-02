@@ -43,6 +43,10 @@ struct Settings {
     theme: String,
     browser: Option<BrowserKind>,
     debloat: bool,
+    remember_tabs: bool,
+    blur_timer: bool,
+    brown_noise: bool,
+    noise_volume: u8,
     programs: Vec<Program>,
     reviewed: Vec<String>,
 }
@@ -57,6 +61,10 @@ impl Default for Settings {
             theme: "system".into(),
             browser: None,
             debloat: true,
+            remember_tabs: false,
+            blur_timer: true,
+            brown_noise: false,
+            noise_volume: 25,
             programs: vec![],
             reviewed: vec![],
         }
@@ -66,15 +74,25 @@ impl Default for Settings {
 #[serde(tag = "type", rename_all = "lowercase")]
 enum Action {
     Ready,
+    Drag,
+    Minimize,
+    Maximize,
+    Close,
     Start { minutes: u16 },
     Pause,
     End,
+    DismissCompletion,
     Apps { apps: Vec<String> },
     Sites { sites: Vec<String> },
+    AddLinks { urls: Vec<String> },
+    RemoveLink { url: String },
     Open,
     Theme { theme: String },
     Browser { browser: Option<BrowserKind> },
     Debloat { enabled: bool },
+    RememberTabs { enabled: bool },
+    BlurTimer { enabled: bool },
+    BrownNoise { enabled: bool, volume: u8 },
     Scan,
     CancelScan,
     ApplyScan { selected: Vec<String> },
@@ -86,11 +104,23 @@ enum UiEvent {
 
 struct Session {
     settings: Settings,
+    id: u64,
+    temporary_links: Vec<String>,
     deadline: Option<Instant>,
     paused: bool,
     done: bool,
 }
 impl Session {
+    fn finish_if_due(&mut self) -> bool {
+        if self.deadline.is_none() || self.left() > 0 {
+            return false;
+        }
+        self.deadline = None;
+        self.temporary_links.clear();
+        self.done = true;
+        self.paused = false;
+        true
+    }
     fn left(&self) -> u64 {
         self.deadline.map_or(0, |d| {
             d.saturating_duration_since(Instant::now())
@@ -98,6 +128,9 @@ impl Session {
                 .div_ceil(1000) as u64
         })
     }
+}
+fn suggested_break(minutes: u16) -> u16 {
+    ((minutes + 1) / 3).clamp(1, 30)
 }
 fn address(text: &str) -> Option<Url> {
     let s = text.trim();
@@ -129,6 +162,20 @@ fn domains(list: Vec<String>) -> Option<Vec<String>> {
         }
     }
     Some(result)
+}
+fn temporary_page(text: &str) -> Option<String> {
+    let text = text.trim();
+    if !text.contains("://") || text.contains(char::is_whitespace) || text.contains('\\') {
+        return None;
+    }
+    let mut url = Url::parse(text).ok()?;
+    if !matches!(url.scheme(), "https" | "http") || url.host_str()?.contains('*')
+        || !url.username().is_empty() || url.password().is_some()
+    {
+        return None;
+    }
+    url.set_fragment(None);
+    Some(url.into())
 }
 struct App {
     _instance_lock: fs::File,
@@ -164,10 +211,15 @@ impl App {
         } else {
             "Study session in progress."
         };
+        let completed = session.done.then(|| {
+            let minutes = session.settings.minutes;
+            json!({"minutes": minutes, "breakMinutes": suggested_break(minutes)})
+        });
         let _ = self.ui.evaluate_script(&format!(
-            "window.sessionState?.({left},{},{})",
+            "window.sessionState?.({left},{},{},{})",
             session.paused,
-            json!(label)
+            json!(label),
+            json!(completed)
         ));
         self.last_second = Some(left);
     }
@@ -175,6 +227,12 @@ impl App {
         let _ = self
             .ui
             .evaluate_script(&format!("window.notice?.({})", json!(text)));
+    }
+    fn links_ui(&self, message: &str, clear_input: bool) {
+        let _ = self.ui.evaluate_script(&format!(
+            "window.showTemporaryLinks?.({}, {}, {})",
+            json!(self.session.borrow().temporary_links), json!(message), clear_input
+        ));
     }
     fn persist(&self) {
         let result = (|| -> std::io::Result<()> {
@@ -200,8 +258,10 @@ impl App {
         };
         let policy = Policy {
             end,
+            session_id: if end > 0 { session.id } else { 0 },
             sites: session.settings.sites.clone(),
             debloat: session.settings.debloat,
+            temporary_links: if end > 0 { session.temporary_links.clone() } else { Vec::new() },
         };
         if self.policy.as_ref() != Some(&policy) {
             if study_browser::atomic(
@@ -307,9 +367,14 @@ impl App {
         self.settings_ui();
     }
     fn command(&mut self, action: Action) {
+        if self.session.borrow_mut().finish_if_due() {
+            self.links_ui("", false);
+            self.write_policy();
+        }
         match action {
             Action::Ready => {
                 self.settings_ui();
+                self.links_ui("", false);
                 self.next_presence = Instant::now();
             }
             Action::Start { minutes }
@@ -318,6 +383,8 @@ impl App {
                 {
                     let mut s = self.session.borrow_mut();
                     s.settings.minutes = minutes;
+                    s.id = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH)
+                        .unwrap_or_default().as_millis() as u64;
                     s.deadline = Some(Instant::now() + Duration::from_secs(minutes as u64 * 60));
                     s.done = false;
                     s.paused = false;
@@ -329,10 +396,40 @@ impl App {
             }
             Action::End => {
                 let mut s = self.session.borrow_mut();
-                s.deadline = None;
-                s.paused = false;
-                s.done = false;
+                if s.deadline.take().is_some() {
+                    s.paused = false;
+                    s.temporary_links.clear();
+                }
+                drop(s);
+                self.links_ui("", true);
             }
+            Action::AddLinks { urls } => {
+                let pages: Option<Vec<_>> = urls.iter().map(|url| temporary_page(url)).collect();
+                if let Some(pages) = pages.filter(|pages| !pages.is_empty()) {
+                    let mut session = self.session.borrow_mut();
+                    let before = session.temporary_links.len();
+                    for page in pages {
+                        if !session.temporary_links.contains(&page) {
+                            session.temporary_links.push(page);
+                        }
+                    }
+                    let count = session.temporary_links.len() - before;
+                    drop(session);
+                    let message = match count {
+                        0 => "Already on the list.".to_owned(),
+                        1 => "Added one page.".to_owned(),
+                        n => format!("Added {n} pages."),
+                    };
+                    self.links_ui(&message, true);
+                } else {
+                    self.links_ui("Enter a full http:// or https:// page link without login credentials.", false);
+                }
+            }
+            Action::RemoveLink { url } => {
+                self.session.borrow_mut().temporary_links.retain(|page| page != &url);
+                self.links_ui("Removed from temporary links.", false);
+            }
+            Action::DismissCompletion => self.session.borrow_mut().done = false,
             Action::Pause => {
                 let mut s = self.session.borrow_mut();
                 if s.left() > 0 {
@@ -373,6 +470,31 @@ impl App {
                 self.persist();
             }
             Action::Browser { browser } => self.choose_browser(browser),
+            Action::BrownNoise { enabled, volume } if volume <= 100 => {
+                let mut session = self.session.borrow_mut();
+                session.settings.brown_noise = enabled;
+                session.settings.noise_volume = volume;
+                drop(session);
+                self.persist();
+            }
+            Action::BlurTimer { enabled } => {
+                self.session.borrow_mut().settings.blur_timer = enabled;
+                self.persist();
+            }
+            Action::RememberTabs { enabled } => {
+                self.session.borrow_mut().settings.remember_tabs = enabled;
+                self.persist();
+                if !enabled {
+                    for kind in BrowserKind::ALL {
+                        let path = kind.tabs_path(self.path.parent().unwrap());
+                        if let Err(e) = fs::remove_file(path) {
+                            if e.kind() != std::io::ErrorKind::NotFound {
+                                self.notice("Could not clear saved study tabs.");
+                            }
+                        }
+                    }
+                }
+            }
             Action::Debloat { enabled } => {
                 self.session.borrow_mut().settings.debloat = enabled;
                 self.persist();
@@ -422,13 +544,9 @@ impl App {
             ));
             self.next_presence = Instant::now() + Duration::from_secs(1);
         }
-        {
+        let finished = {
             let mut s = self.session.borrow_mut();
-            if s.deadline.is_some() && s.left() == 0 {
-                s.deadline = None;
-                s.done = true;
-                s.paused = false;
-            }
+            let finished = s.finish_if_due();
             if s.left() > 0 && !s.paused && !s.settings.apps.is_empty() {
                 if let Some((_, false)) = self.guard.sample_except(
                     &s.settings.apps,
@@ -442,9 +560,14 @@ impl App {
                     self.notice(if cfg!(target_os="macos") {"Allow Study Assistant in System Settings > Privacy & Security > Accessibility to minimize selected windows."} else {"Windows could not minimize that window."})
                 }
             }
-        }
+            finished
+        };
         let left = self.session.borrow().left();
-        if self.last_second != Some(left) {
+        if finished {
+            self.links_ui("", true);
+            self.window.request_user_attention(Some(tao::window::UserAttentionType::Informational));
+        }
+        if finished || self.last_second != Some(left) {
             self.write_policy();
             self.render()
         }
@@ -528,6 +651,7 @@ fn run() -> Result<(), Box<dyn Error>> {
         ids.sort();
         ids.dedup();
     };
+    settings.noise_volume = settings.noise_volume.min(100);
     migrate(&mut settings.apps);
     migrate(&mut settings.reviewed);
     settings.programs.retain_mut(|p| {
@@ -551,6 +675,8 @@ fn run() -> Result<(), Box<dyn Error>> {
     let theme = theme_value(&settings.theme);
     let session = Rc::new(RefCell::new(Session {
         settings,
+        id: 0,
+        temporary_links: Vec::new(),
         deadline: None,
         paused: false,
         done: false,
@@ -568,8 +694,9 @@ fn run() -> Result<(), Box<dyn Error>> {
     #[cfg(windows)]
     let window = window.with_taskbar_icon(Some(icon));
     let window = window
-        .with_inner_size(LogicalSize::new(410, 480))
-        .with_min_inner_size(LogicalSize::new(340, 360))
+        .with_decorations(false)
+        .with_inner_size(LogicalSize::new(370, 362))
+        .with_min_inner_size(LogicalSize::new(340, 290))
         .build(&events)?;
     let mut ctx = WebContext::new(Some(root.join("WebView2")));
     let bridge = events.create_proxy();
@@ -578,21 +705,50 @@ fn run() -> Result<(), Box<dyn Error>> {
     } else {
         "study://localhost/"
     };
+    let personal_noise = root.join("brown-noise.mp3");
     let ui = WebViewBuilder::new_with_web_context(&mut ctx)
-        .with_custom_protocol("study".into(), |_, request| {
+        .with_autoplay(true)
+        .with_custom_protocol("study".into(), move |_, request| {
             let response = wry::http::Response::builder();
+            if request.uri().path() == "/" {
+                let html = include_str!("../../desktop/session.html")
+                    .replace(
+                        "{{ABOUT_WORDMARK}}",
+                        include_str!("../../desktop/about-wordmark.html"),
+                    )
+                    .replace("{{APP_VERSION}}", env!("CARGO_PKG_VERSION"));
+                return response
+                    .header("Content-Type", "text/html; charset=utf-8")
+                    .body(std::borrow::Cow::Owned(html.into_bytes()))
+                    .unwrap();
+            }
+            if request.uri().path() == "/brown-noise.mp3" {
+                let audio = match fs::read(&personal_noise) {
+                    Ok(bytes) => std::borrow::Cow::Owned(bytes),
+                    Err(_) => std::borrow::Cow::Borrowed(include_bytes!("../../desktop/brown-noise.mp3").as_slice()),
+                };
+                return response.header("Content-Type", "audio/mpeg").body(audio).unwrap();
+            }
             let (response, body): (_, &[u8]) = match request.uri().path() {
-                "/" => (
-                    response.header("Content-Type", "text/html; charset=utf-8"),
-                    include_bytes!("../../desktop/session.html"),
-                ),
                 "/study-layout.css" => (
                     response.header("Content-Type", "text/css; charset=utf-8"),
                     include_bytes!("../../desktop/study-layout.css"),
                 ),
+                "/brown-noise.js" => (
+                    response.header("Content-Type", "application/javascript"),
+                    include_bytes!("../../desktop/brown-noise.js"),
+                ),
                 "/study-assistant-logo.png" => (
                     response.header("Content-Type", "image/png"),
                     include_bytes!("../../desktop/study-assistant-logo.png"),
+                ),
+                "/about-wizard.png" => (
+                    response.header("Content-Type", "image/png"),
+                    include_bytes!("../../desktop/about-wizard.png"),
+                ),
+                "/study-break.png" => (
+                    response.header("Content-Type", "image/png"),
+                    include_bytes!("../../desktop/study-break.png"),
                 ),
                 _ => (response.status(404), &[]),
             };
@@ -634,9 +790,21 @@ fn run() -> Result<(), Box<dyn Error>> {
             Event::WindowEvent {
                 event: WindowEvent::CloseRequested,
                 ..
-            } => {
+            }
+            | Event::UserEvent(UiEvent::Command(Action::Close)) => {
+                app.session.borrow_mut().deadline = None;
+                app.write_policy();
                 *flow = ControlFlow::Exit;
                 return;
+            }
+            Event::UserEvent(UiEvent::Command(Action::Drag)) => {
+                let _ = app.window.drag_window();
+            }
+            Event::UserEvent(UiEvent::Command(Action::Minimize)) => {
+                app.window.set_minimized(true);
+            }
+            Event::UserEvent(UiEvent::Command(Action::Maximize)) => {
+                app.window.set_maximized(!app.window.is_maximized());
             }
             #[cfg(target_os = "macos")]
             Event::UserEvent(UiEvent::Command(Action::Ready)) if smoke_test => {
@@ -703,6 +871,21 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn exact_temporary_page() {
+        assert_eq!(temporary_page("HTTPS://Example.org:443/Unit?part=2#notes").as_deref(),
+            Some("https://example.org/Unit?part=2"));
+        for invalid in ["https://user:password@example.org/", "file:///lesson", "https://*.example.org/",
+            "javascript:alert(1)", "example.org/lesson", "https:example.org/lesson"] {
+            assert!(temporary_page(invalid).is_none(), "{invalid}");
+        }
+    }
+    #[test]
+    fn completed_session_breaks() {
+        for (study, rest) in [(1, 1), (15, 5), (25, 8), (45, 15), (60, 20), (90, 30), (720, 30)] {
+            assert_eq!(suggested_break(study), rest);
+        }
+    }
     #[test]
     fn domain_rules() {
         assert_eq!(

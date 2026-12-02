@@ -76,6 +76,13 @@ fn browser_process() -> Option<(u32, BrowserKind)> {
     }
     None
 }
+fn memory_enabled(root: &std::path::Path) -> bool {
+    fs::read(root.join("settings.json"))
+        .ok()
+        .and_then(|v| serde_json::from_slice::<serde_json::Value>(&v).ok())
+        .is_some_and(|v| v["remember_tabs"] == true)
+}
+
 fn main() -> io::Result<()> {
     if env::args_os().nth(1).as_deref() == Some(std::ffi::OsStr::new("--setup")) {
         let args: Vec<_> = env::args_os().skip(2).collect();
@@ -94,6 +101,7 @@ fn main() -> io::Result<()> {
             std::time::UNIX_EPOCH + Duration::from_millis(millis),
         );
     }
+    let launched_profile = env::var_os("STUDY_ASSISTANT_DATA").is_some();
     let root = env::var_os("STUDY_ASSISTANT_DATA")
         .map(PathBuf::from)
         .unwrap_or_else(|| {
@@ -114,7 +122,7 @@ fn main() -> io::Result<()> {
                 break;
             }
             let len = u32::from_le_bytes(head) as usize;
-            if len > 256 {
+            if len > 1024 * 1024 {
                 break;
             }
             let mut data = vec![0; len];
@@ -122,7 +130,7 @@ fn main() -> io::Result<()> {
                 break;
             }
             if tx
-                .send(serde_json::from_slice::<String>(&data).unwrap_or_default())
+                .send(serde_json::from_slice::<serde_json::Value>(&data).unwrap_or_default())
                 .is_err()
             {
                 break;
@@ -134,11 +142,32 @@ fn main() -> io::Result<()> {
     let mut revision = 0u64;
     let mut acknowledged = None;
     let mut heartbeat = 0;
+    let mut last_memory = None;
     loop {
         match rx.recv_timeout(Duration::from_millis(350)) {
-            Ok(s) if s.parse::<u64>().ok() == Some(revision) => {
+            Ok(s) if s.get("appliedRevision").and_then(|v| v.as_u64()) == Some(revision) => {
                 acknowledged = Some(revision);
                 heartbeat = 0;
+            }
+            Ok(message) => {
+                if let (Some((_, kind)), Some(tabs)) = (browser, message["tabs"].as_array()) {
+                    let valid = tabs.iter().all(|t| {
+                        t.as_str().is_some_and(|s| {
+                            url::Url::parse(s).is_ok_and(|u| {
+                                matches!(u.scheme(), "http" | "https")
+                                    && u.has_host()
+                                    && u.username().is_empty()
+                                    && u.password().is_none()
+                            })
+                        })
+                    });
+                    if launched_profile && valid && memory_enabled(&root) {
+                        atomic(&kind.tabs_path(&root), &serde_json::to_vec(tabs)?)?;
+                        if !memory_enabled(&root) {
+                            let _ = fs::remove_file(kind.tabs_path(&root));
+                        }
+                    }
+                }
             }
             Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => break,
             _ => {}
@@ -165,10 +194,22 @@ fn main() -> io::Result<()> {
         if p.end <= epoch() {
             p = Policy::default()
         }
-        if last.as_ref() != Some(&p) {
+        let memory = launched_profile && memory_enabled(&root);
+        if last.as_ref() != Some(&p) || last_memory != Some(memory) {
             revision += 1;
             let mut update = json!(p);
             update["revision"] = json!(revision);
+            update["rememberTabs"] = json!(memory);
+            if let Some((pid, kind)) = browser {
+                update["launch"] = json!(pid);
+                if memory && last_memory.is_none() {
+                    update["restoreTabs"] = fs::read(kind.tabs_path(&root))
+                        .ok()
+                        .and_then(|v| serde_json::from_slice(&v).ok())
+                        .unwrap_or(json!([]));
+                }
+            }
+            last_memory = Some(memory);
             let bytes = serde_json::to_vec(&update)?;
             let mut out = io::stdout().lock();
             out.write_all(&(bytes.len() as u32).to_le_bytes())?;

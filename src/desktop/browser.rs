@@ -43,8 +43,10 @@ pub fn atomic(path: &Path, bytes: &[u8]) -> io::Result<()> {
 #[serde(default)]
 pub struct Policy {
     pub end: u64,
+    pub session_id: u64,
     pub sites: Vec<String>,
     pub debloat: bool,
+    pub temporary_links: Vec<String>,
 }
 #[derive(Serialize, Deserialize, Default)]
 pub struct Presence {
@@ -126,7 +128,7 @@ pub enum BrowserKind {
 }
 
 impl BrowserKind {
-    const ALL: [Self; 5] = [
+    pub const ALL: [Self; 5] = [
         Self::LibreWolf,
         Self::Firefox,
         Self::Chrome,
@@ -168,6 +170,13 @@ impl BrowserKind {
         Self::ALL
             .into_iter()
             .find(|kind| kind.details().1.eq_ignore_ascii_case(exe))
+    }
+
+    pub fn tabs_path(self, root: &Path) -> PathBuf {
+        root.join(format!(
+            "study-tabs-{}.json",
+            self.name().to_ascii_lowercase()
+        ))
     }
 
     pub fn presence_path(self, root: &Path) -> PathBuf {

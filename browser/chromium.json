@@ -1,11 +1,12 @@
 {
   "name": "Study Assistant filters",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "manifest_version": 3,
   "permissions": [
     "nativeMessaging",
     "storage",
     "alarms",
+    "tabs",
     "declarativeNetRequest"
   ],
   "host_permissions": [

@@ -1,16 +1,34 @@
 <!doctype html>
-<html lang="en" data-theme="dark">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'self'; script-src 'unsafe-inline'; form-action 'none'; frame-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'self'; script-src 'self' 'unsafe-inline'; connect-src 'self'; media-src blob:; form-action 'none'; frame-src 'none'">
   <title>Study Assistant</title>
+  <script>
+    let scope = "system";
+    const systemDark = matchMedia("(prefers-color-scheme: dark)");
+    function appearance() {
+      document.documentElement.dataset.theme = scope === "system"
+        ? (systemDark.matches ? "dark" : "light") : scope;
+    }
+    systemDark.onchange = appearance;
+    appearance();
+  </script>
   <link rel="stylesheet" href="study-layout.css">
 </head>
-<body>
+<body class="dashboard">
+  <header class="window-header">
+    <h1 class="brand" id="window-drag"> <img src="study-assistant-logo.png" width="26" height="26" alt="">Study Assistant</h1>
+    <div class="window-buttons" aria-label="Window controls">
+      <button type="button" data-window="minimize" aria-label="Minimize window" title="Minimize"><span aria-hidden="true">−</span></button>
+      <button type="button" data-window="maximize" aria-label="Maximize or restore window" title="Maximize or restore"><span aria-hidden="true">□</span></button>
+      <button type="button" data-window="close" aria-label="Close window" title="Close"><span aria-hidden="true">×</span></button>
+    </div>
+  </header>
+  <div class="dashboard-scroll">
   <div class="sheet">
     <header>
-      <h1 class="brand">Study Assistant <img src="study-assistant-logo.png" width="34" height="34" alt=""></h1>
       <nav class="contents" aria-label="Study Assistant">
         <button class="text-link" type="button" data-page="session" aria-current="page" aria-controls="session">Session</button>
         <button class="text-link" type="button" data-page="filters" aria-controls="filters">Browser filters</button>
@@ -23,7 +41,7 @@
         <h2 id="session-heading">Study session</h2>
         <div class="session-grid">
           <div>
-            <div class="clock" id="clock" role="timer">25:00</div>
+            <div class="clock" id="clock" role="timer" aria-labelledby="clock-caption">25:00</div>
             <p class="caption" id="clock-caption">Session duration</p>
           </div>
           <div class="session-actions">
@@ -41,25 +59,37 @@
         </div>
         <p id="phase" class="status" role="status"></p>
         <div class="browser-access">
-          <button class="text-link" id="open" aria-describedby="browser-name">Open study browser</button>
-          <p id="browser-name" class="hint">Study browser</p>
-          <p id="browser-status" class="status" role="status"></p>
-          <details id="setup" hidden>
-            <summary>Set up browser filters</summary>
-            <p id="setup-help" class="hint"></p>
-            <input id="extension-path" readonly aria-label="Study filters path" onclick="this.select()">
-          </details>
+          <button type="button" id="open">Open study browser</button>
+          <label><input type="checkbox" id="remember-tabs"> Remember open tabs for next session</label>
         </div>
+        <details id="temporary-links">
+          <summary>Temporary links<span id="link-count"></span></summary>
+          <p class="hint">Paste or drop a study link. Each exception covers one address, including its query and any jump links. It expires when the session ends.</p>
+          <label class="caption" for="link-input">Study links (one per line)</label>
+          <div class="link-entry">
+            <textarea id="link-input" rows="2" placeholder="https://…" spellcheck="false"></textarea>
+            <button type="button" id="add-links">Add</button>
+          </div>
+          <ul id="link-list" aria-label="Temporary page exceptions"></ul>
+          <p class="hint" id="link-status" role="status"></p>
+        </details>
       </section>
       <section class="chapter" id="filters" aria-labelledby="filters-heading" hidden>
         <h2 id="filters-heading">Browser filters</h2>
         <div class="settings-fields">
+          <p id="browser-name" class="hint">Study browser</p>
+          <p id="browser-status" class="status" role="status"></p>
           <label><input id="debloat" type="checkbox"> Hide distracting page elements</label>
           <p class="hint">Use search and direct links without distraction feeds on YouTube, X and Reddit. Discord cleanup also runs during sessions. A blocked website takes precedence over cleanup.</p>
           <label for="sites">Blocked websites</label>
           <p class="hint" id="sites-help">Use one domain per line. Subdomains are included.</p>
           <textarea id="sites" rows="4" aria-describedby="sites-help"></textarea>
           <button class="primary" id="save-sites">Save websites</button>
+          <details id="setup" hidden>
+            <summary>Set up browser filters</summary>
+            <p id="setup-help" class="hint"></p>
+            <input id="extension-path" readonly aria-label="Study filters path" onclick="this.select()">
+          </details>
         </div>
       </section>
       <section class="chapter" id="controls" aria-labelledby="controls-heading" hidden>
@@ -68,9 +98,9 @@
         <div class="apps" id="apps"></div>
         <button id="scan">Find installed launchers and apps…</button>
       </section>
-      <section class="chapter" id="settings" aria-labelledby="settings-heading" hidden>
-        <h2 id="settings-heading">Settings</h2>
-        <div class="settings-fields">
+      <section class="chapter" id="settings" aria-label="Settings" hidden>
+        <div class="settings-fields" id="settings-overview">
+          <h2>Settings</h2>
           <label class="setting">Appearance
             <select id="theme">
               <option value="system">System</option>
@@ -78,18 +108,48 @@
               <option value="dark">Dark</option>
             </select>
           </label>
+          <label><input id="blur-timer" type="checkbox" checked aria-describedby="blur-help"> Blur the running timer</label>
+          <p class="hint" id="blur-help">Hover over the countdown or tab to it to see the time remaining.</p>
+          <div id="settings-sound">
+            <fieldset id="sound-controls">
+              <legend>Brown noise</legend>
+              <label><input id="noise-enabled" type="checkbox"> Play during study sessions</label>
+              <div class="noise-volume">
+                <label for="noise-volume">Volume</label>
+                <input id="noise-volume" type="range" min="0" max="100" value="25">
+                <span id="noise-level" aria-hidden="true">25%</span>
+              </div>
+              <p id="noise-status" class="hint" role="status"></p>
+            </fieldset>
+          </div>
           <label class="setting">Study browser
             <select id="study-browser" aria-describedby="browser-choice-help" disabled>
               <option value="">System default</option>
             </select>
           </label>
           <p id="browser-choice-help" class="hint"></p>
+          <button class="text-link" type="button" id="about-open" aria-controls="about">About →</button>
         </div>
+        <section id="about" aria-labelledby="about-heading" hidden>
+          <div class="about-heading">
+            <button class="text-link" type="button" id="about-back">← Settings</button>
+            <h2 id="about-heading">About</h2>
+          </div>
+          <figure class="about-plate">
+            <figcaption>
+              {{ABOUT_WORDMARK}}
+              <p class="about-name">Academic · Enhancement · Wizaard</p>
+              <p class="about-version">Version {{APP_VERSION}}</p>
+            </figcaption>
+            <img src="about-wizard.png" width="320" height="320" alt="The pixel-art wizard writes in his red book with a quill.">
+          </figure>
+        </section>
       </section>
     </main>
     <footer class="colophon">
       <p id="notice" role="status"></p>
     </footer>
+  </div>
   </div>
   <dialog id="review" aria-labelledby="scan-title" aria-describedby="scan-help">
     <h2 id="scan-title">Allow a local app scan?</h2>
@@ -101,8 +161,27 @@
       <button id="cancel">Cancel</button>
     </div>
   </dialog>
+  <dialog id="completion" aria-labelledby="completion-title" aria-describedby="study-finished break-length break-invitation">
+    <img src="study-break.png" alt="The wizard’s book rests face down beside the starry hat." class="break-art">
+    <h2 id="completion-title">Nicely done!</h2>
+    <p id="study-finished"></p>
+    <div class="break-suggestion">
+      <h3 id="break-length"></h3>
+      <p id="break-invitation">Step outside for some fresh air if you can. A stretch or a look out the window works, too.</p>
+    </div>
+    <button id="dismiss-completion" class="primary" autofocus>Back to timer</button>
+  </dialog>
+  <audio id="noise-player" loop preload="none"></audio>
+  <script src="brown-noise.js"></script>
   <script>
 const get=id=>document.getElementById(id);
+function showAbout(show, moveFocus=false){
+  get("settings-overview").hidden=show;
+  get("about").hidden=!show;
+  if(moveFocus)get(show?"about-back":"about-open").focus();
+}
+get("about-open").onclick=()=>showAbout(true,true);
+get("about-back").onclick=()=>showAbout(false,true);
 const pages=[...document.querySelectorAll("[data-page]")];
 for(const page of pages)page.onclick=()=>{
   for(const item of pages){
@@ -111,23 +190,81 @@ for(const page of pages)page.onclick=()=>{
     if(current)item.setAttribute("aria-current","page");
     else item.removeAttribute("aria-current");
   }
+  if(page.dataset.page==="settings")showAbout(false);
 };
 const send=(type,fields={})=>window.ipc.postMessage(JSON.stringify({type,...fields}));
+function addLinks(text){
+  const urls=text.split(/\r?\n/).map(line=>line.trim()).filter(Boolean);
+  send("addlinks",{urls});
+}
+get("add-links").onclick=()=>addLinks(get("link-input").value);
+get("link-input").onkeydown=event=>{
+  if(event.key==="Enter" && !event.shiftKey && !event.isComposing){
+    event.preventDefault();
+    get("add-links").click();
+  }
+};
+const linkBox=get("temporary-links");
+linkBox.ondragover=event=>{
+  if(event.dataTransfer.types.some(type=>type==="text/uri-list" || type==="text/plain")){
+    event.preventDefault();
+    event.dataTransfer.dropEffect="copy";
+  }
+};
+linkBox.ondrop=event=>{
+  event.preventDefault();
+  const data=event.dataTransfer;
+  const uris=data.getData("text/uri-list").split(/\r?\n/).filter(line=>line && !line.startsWith("#"));
+  linkBox.open=true;
+  get("link-input").value=uris.join("\n")||data.getData("text/plain");
+  addLinks(get("link-input").value);
+};
+window.showTemporaryLinks=(links,message,clearInput)=>{
+  get("link-count").textContent=links.length?" ("+links.length+")":"";
+  if(clearInput)get("link-input").value="";
+  const list=get("link-list");
+  list.replaceChildren();
+  for(const url of links){
+    const item=document.createElement("li"), address=document.createElement("span"), remove=document.createElement("button");
+    address.textContent=url;
+    remove.type="button";
+    remove.textContent="Remove";
+    remove.setAttribute("aria-label","Remove "+url);
+    remove.onclick=()=>send("removelink",{url});
+    item.append(address,remove);
+    list.append(item);
+  }
+  get("link-status").textContent=message;
+};
+const sound=studySound((enabled,volume)=>send("brownnoise",{enabled,volume}));
+for(const button of document.querySelectorAll("[data-window]")){
+  button.onclick=()=>send(button.dataset.window);
+}
+get("window-drag").onmousedown=event=>{
+  if(event.button===0 && event.detail===1)send("drag");
+};
+get("window-drag").ondblclick=()=>send("maximize");
 const names={"chrome.exe":"Chrome","firefox.exe":"Firefox","msedge.exe":"Edge","brave.exe":"Brave","opera.exe":"Opera","discord.exe":"Discord","spotify.exe":"Spotify","steam.exe":"Steam"};
-let prefs={},isActive=false,seconds=0,scope="system",browserHelp="";
-const systemDark=matchMedia("(prefers-color-scheme: dark)");
-function appearance(){document.documentElement.dataset.theme=scope==="system"?(systemDark.matches?"dark":"light"):scope}
-systemDark.onchange=appearance;
-appearance();
+let prefs={},isActive=false,seconds=0,browserHelp="";
 get("theme").onchange=()=>{scope=get("theme").value;appearance();send("theme",{theme:scope})};
 get("study-browser").onchange=()=>send("browser",{browser:get("study-browser").value||null});
 function browserChoiceState(){
   get("study-browser").disabled=isActive||get("study-browser").options.length<2;
   get("browser-choice-help").textContent=isActive?"End the session to change the study browser.":browserHelp;
 }
-function clock(){const s=isActive?seconds:Math.max(0,Number(get("minutes").value)||0)*60;get("clock").textContent=Math.floor(s/60)+":"+String(s%60).padStart(2,"0")}
+function clock(){
+  const s=isActive?seconds:Math.max(0,Number(get("minutes").value)||0)*60;
+  const timer=get("clock");
+  timer.textContent=Math.floor(s/60)+":"+String(s%60).padStart(2,"0");
+  if(isActive && get("blur-timer").checked) timer.tabIndex=0;
+  else timer.removeAttribute("tabindex");
+}
+get("blur-timer").onchange=()=>{clock();send("blurtimer",{enabled:get("blur-timer").checked})};
 function choice(id,name,checked){const label=document.createElement("label"),box=document.createElement("input");box.type="checkbox";box.value=id;box.checked=checked;label.append(box,name);return label}
 window.restoreSettings=settings=>{
+  sound.restore(settings.brown_noise,settings.noise_volume);
+  get("blur-timer").checked=settings.blur_timer;
+  get("remember-tabs").checked=settings.remember_tabs;
   prefs=settings;get("minutes").value=settings.minutes;get("sites").value=settings.sites.join("\n");get("debloat").checked=settings.debloat;
   scope=settings.theme;get("theme").value=scope;appearance();get("apps").replaceChildren();
   for(const [id,name] of [...Object.entries(names),...prefs.programs.map(p=>[p.id,p.name])])get("apps").append(choice(id,name,prefs.apps.includes(id)));
@@ -154,10 +291,24 @@ window.browserStatus=(connected,started)=>{
   if(connected)get("setup").open=false;
   get("open").textContent=connected?"Show study browser":"Open study browser";
 };
-window.sessionState=(s,paused,note)=>{seconds=s;isActive=s>0;get("duration").hidden=isActive;get("start").hidden=isActive;get("end").hidden=!isActive;get("pause").hidden=!isActive||!prefs.apps?.length;get("pause").textContent=paused?"Resume app controls":"Pause app controls to save";get("phase").textContent=note;get("clock-caption").textContent=isActive?"Time remaining":"Session duration";browserChoiceState();clock()};
+function showCompletion(completed){
+  const dialog=get("completion");
+  if(!completed){
+    if(dialog.open) dialog.close();
+    return;
+  }
+  if(dialog.open) return;
+  get("study-finished").textContent="You finished your "+completed.minutes+"-minute study session.";
+  get("break-length").textContent="Try a "+completed.breakMinutes+"-minute break";
+  dialog.showModal();
+}
+get("dismiss-completion").onclick=()=>send("dismisscompletion");
+get("completion").oncancel=event=>{event.preventDefault();send("dismisscompletion")};
+window.sessionState=(s,paused,note,completed)=>{seconds=s;isActive=s>0;sound.session(isActive);get("duration").hidden=isActive;get("start").hidden=isActive;get("end").hidden=!isActive;get("pause").hidden=!isActive||!prefs.apps?.length;get("pause").textContent=paused?"Resume app controls":"Pause app controls to save";get("phase").textContent=note;get("clock-caption").textContent=isActive?"Time remaining":"Session duration";browserChoiceState();clock();showCompletion(completed)};
 window.notice=text=>{get("notice").textContent=text;clearTimeout(window.flash);window.flash=setTimeout(()=>get("notice").textContent="",5500)};
 get("minutes").oninput=clock;get("start").onclick=()=>{if(get("minutes").reportValidity())send("start",{minutes:get("minutes").valueAsNumber})};
 get("open").onclick=()=>send("open");get("end").onclick=()=>send("end");get("pause").onclick=()=>send("pause");
+get("remember-tabs").onchange=()=>send("remembertabs",{enabled:get("remember-tabs").checked});
 get("debloat").onchange=()=>send("debloat",{enabled:get("debloat").checked});
 get("apps").onchange=()=>{prefs.apps=[...get("apps").querySelectorAll(":checked")].map(b=>b.value);send("apps",{apps:prefs.apps})};
 get("save-sites").onclick=()=>send("sites",{sites:get("sites").value.split(/\n/).map(s=>s.trim()).filter(Boolean)});

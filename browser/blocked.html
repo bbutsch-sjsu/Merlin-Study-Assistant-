@@ -3,26 +3,30 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Website blocked · Study Assistant</title>
+  <title>Page blocked · Study Assistant</title>
   <link rel="stylesheet" href="study-layout.css">
 </head>
-<body>
-  <div class="sheet">
-    <header>
-      <h1 class="brand">Study Assistant <img src="study-assistant-logo.png" width="34" height="34" alt=""></h1>
-    </header>
-    <main class="chapter">
-      <h2>Website blocked</h2>
-      <div class="blocked-note">
-        <div>
-          <p><strong id="site">This site</strong> is on your blocked list for this study session.</p>
-          <p class="status" id="time" role="status"></p>
-          <button class="text-link" id="back">Back to studying</button>
-        </div>
-        <img src="blocked-wizard.png" width="84" height="84" alt="">
-      </div>
-    </main>
-  </div>
+<body class="recovery">
+  <main class="sheet">
+    <header class="brand"><img src="study-assistant-logo.png" width="30" height="30" alt="">Study Assistant</header>
+    <section class="chapter">
+      <img class="wizard" src="blocked-wizard.png" width="64" height="64" alt="">
+      <h1 id="heading">Page blocked</h1>
+      <p id="why" role="status">Checking your session rules…</p>
+      <p id="time" class="hint"></p>
+      <p class="target" id="target" dir="auto" hidden></p>
+      <button class="primary" id="back">Back to studying</button>
+      <button id="visit" hidden>Open this page</button>
+    </section>
+    <details id="school" hidden>
+      <summary>I need this page for school</summary>
+      <p>Holding the button allows the address above until this session ends. Other pages on the site stay blocked. Links to sections of this same page are included.</p>
+      <button id="hold" aria-describedby="instructions">Hold for 30 seconds</button>
+      <progress id="progress" max="30" value="0" aria-label="Time held"></progress>
+      <p id="instructions" class="hint">Hold with your pointer or the Space key. Release early to cancel.</p>
+      <p id="feedback" role="status"></p>
+    </details>
+  </main>
   <script src="blocked.js"></script>
 </body>
 </html>

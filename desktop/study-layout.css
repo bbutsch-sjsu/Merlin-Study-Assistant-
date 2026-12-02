@@ -136,6 +136,9 @@ textarea:focus-visible, summary:focus-visible, h2:focus-visible {
   font-size: .88rem;
 }
 
+.clock[tabindex]:not(:hover):not(:focus-visible) { filter: blur(.2em) }
+.clock:focus-visible { outline: 2px solid var(--link); outline-offset: 2px }
+
 .caption, .status { margin-top: .3rem }
 .status:empty, #notice:empty { display: none }
 
@@ -170,12 +173,20 @@ textarea:focus-visible, summary:focus-visible, h2:focus-visible {
 .primary:not(:disabled):hover { background: var(--yellow-hover) }
 .primary:focus-visible { outline-color: var(--button-ink); outline-offset: -3px }
 
-.browser-access { margin-top: .95rem }
-.browser-access summary { margin-top: .65rem }
-.browser-access input { width: 100%; margin-top: .35rem }
+.browser-access { display: grid; justify-items: start; gap: .5rem; margin-top: .95rem }
+.browser-access button { padding: .4rem .85rem }
+.browser-access label { cursor: pointer }
+#setup { margin-top: .65rem }
+#extension-path { width: 100%; margin-top: .35rem }
 
 .settings-fields { display: grid; gap: .45rem }
 .settings-fields button { justify-self: start }
+#sound-controls { margin: .6rem 0; padding: .5rem .8rem .7rem; border: 1px solid var(--edge); width: min(100%, 22rem); min-width: 0 }
+#sound-controls legend { padding-inline: .3rem; font-weight: 700 }
+.noise-volume { display: grid; grid-template-columns: auto minmax(3rem, 1fr) 4ch; gap: .55rem; align-items: center; margin-top: .45rem }
+.noise-volume input { width: 100%; padding: 0; accent-color: var(--yellow) }
+#noise-level { text-align: right; font-variant-numeric: tabular-nums }
+#noise-status:empty { display: none }
 .setting { display: grid; gap: .2rem; margin-bottom: .45rem }
 .setting select { width: 100%; min-width: 0 }
 #browser-choice-help:empty { display: none }
@@ -197,13 +208,19 @@ dialog {
 }
 
 dialog::backdrop { background: #0009 }
+#completion { width: min(25rem, calc(100% - 2rem)); padding: clamp(1rem, 4vw, 2rem); text-align: center }
+.break-art { width: min(76%, 14rem); height: clamp(5rem, 23vh, 9rem); object-fit: contain; image-rendering: pixelated }
+#completion h2 { margin: .35rem 0; font-size: 1.8rem; line-height: 1.15 }
+.break-suggestion { margin: 1rem 0; padding-top: .85rem; border-top: 1px solid var(--edge) }
+.break-suggestion h3 { margin: 0 0 .3rem; font-size: 1.05rem }
+#break-invitation { color: var(--quiet); text-wrap: pretty }
 #results { max-height: 42vh; overflow: auto; margin-top: .5rem }
 #results label { display: flex; align-items: baseline; padding-block: .2rem }
 #results small { margin-left: auto; padding-inline: .5rem }
 .row { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .7rem }
 
-.colophon { margin-top: .95rem; color: var(--quiet); font-size: .88rem }
-#notice { margin-top: .35rem; color: var(--ink) }
+.colophon { color: var(--quiet); font-size: .88rem }
+#notice { margin-top: .95rem; color: var(--ink) }
 
 .blocked-note {
   display: flex;
@@ -218,3 +235,148 @@ dialog::backdrop { background: #0009 }
 @media (max-width: 299px) {
   .session-grid, .apps { grid-template-columns: 1fr }
 }
+
+.dashboard {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100vh;
+  padding: 0;
+  overflow: hidden;
+  font-size: clamp(15px, 1.9vw, 18px);
+}
+
+.window-header {
+  display: flex;
+  min-height: 42px;
+  align-items: stretch;
+  background: var(--desk);
+  border-bottom: 1px solid var(--edge);
+  user-select: none;
+}
+
+.window-header .brand {
+  flex: 1;
+  min-width: 0;
+  padding: 5px clamp(12px, 3vw, 24px);
+  font-size: 1.1em;
+}
+
+.window-buttons { display: flex; padding-right: 4px }
+.window-buttons button {
+  width: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  font: 20px/1 "Segoe UI", sans-serif;
+}
+.window-buttons button:hover { background: var(--paper) }
+.window-buttons [data-window="close"]:hover { background: #a73234; color: #fff }
+.window-buttons button:focus-visible { outline-offset: -3px }
+
+.dashboard-scroll { min-height: 0; overflow: auto; background: var(--paper) }
+.dashboard .sheet {
+  min-height: 100%;
+  max-width: none;
+  padding: clamp(14px, 3.8vw, 42px);
+  border: 0;
+  box-shadow: none;
+}
+.dashboard .contents { margin-top: 0 }
+.dashboard .chapter h2 { font-size: clamp(1.3rem, 3.5vw, 2.1rem) }
+.dashboard .session-grid {
+  width: min(100%, 38rem);
+  grid-template-columns: minmax(0, max-content) minmax(8.1rem, 13rem);
+  gap: clamp(.65rem, 3vw, 2.5rem);
+}
+.dashboard .clock { font-size: clamp(2.1rem, 10vw, 6.5rem) }
+.dashboard .settings-fields { max-width: 48rem }
+.about-heading { display: flex; align-items: baseline; gap: .65rem }
+.about-plate {
+  display: grid;
+  grid-template-columns: minmax(0, max-content) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(.5rem, 5vw, 3rem);
+  max-width: 43rem;
+  margin: .65rem 0 0;
+}
+.about-plate img {
+  display: block;
+  width: min(100%, 16rem);
+  height: auto;
+}
+.about-wordmark {
+  margin: 0;
+  font: clamp(10px, 2.65vw, 17px)/1 Consolas, "DejaVu Sans Mono", monospace;
+  font-variant-ligatures: none;
+  white-space: pre;
+}
+.about-wordmark .fg0 { color: #000 }
+.about-wordmark .fg1 { color: #555 }
+.about-wordmark .fg2 { color: #aaa }
+.about-wordmark .fg3 { color: #fff }
+.about-wordmark .fg4 { color: #000068 }
+.about-wordmark .fg5 { color: #0000aa }
+.about-wordmark .fg6 { color: #5555ff }
+.about-wordmark .bg2 { background-color: #aaa }
+.about-wordmark .bg4 { background-color: #000068 }
+.about-wordmark .bg5 { background-color: #0000aa }
+.about-wordmark .bg6 { background-color: #5555ff }
+[data-theme="light"] .about-wordmark .fg3 { text-shadow: 0 0 1px #555 }
+.about-name { margin-top: .65rem; font-weight: 700 }
+.about-version { margin-top: .4rem; color: var(--quiet); font: .85em/1.3 Consolas, monospace }
+
+@media (max-width: 540px) {
+  .about-plate { grid-template-columns: 1fr }
+  .about-plate img { width: min(56%, 12rem); justify-self: center }
+  .about-wordmark { font-size: clamp(9px, 3.4vw, 17px) }
+}
+
+#temporary-links { max-width: 38rem; margin-top: .5rem }
+#temporary-links summary { width: fit-content; cursor: pointer; color: var(--link) }
+#temporary-links .hint { margin: .4rem 0 }
+.link-entry, #link-list li { display: flex; align-items: center; gap: .5rem }
+.link-entry textarea, #link-list span { flex: 1; min-width: 0; overflow-wrap: anywhere }
+#link-list { list-style: none; padding: 0; margin: .35rem 0 }
+#link-list li { padding-block: .2rem }
+.dashboard .apps {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  max-width: 60rem;
+}
+
+@media (max-width: 480px) {
+  .dashboard .sheet { padding: .7rem 1rem }
+  .dashboard #session { margin-top: .7rem }
+  .dashboard .browser-access { margin-top: .7rem; gap: .35rem }
+  .dashboard .session-grid { grid-template-columns: minmax(max-content, .85fr) minmax(0, 1.15fr); gap: 1rem }
+}
+@media (max-height: 380px) {
+  #completion { padding: .8rem 1rem; max-height: 94vh }
+  .break-art { height: 3rem }
+  .break-suggestion { margin: .65rem 0; padding-top: .55rem }
+}
+
+@media (forced-colors: none) {
+  .dashboard ::-webkit-scrollbar { width: 13px; height: 13px }
+  .dashboard ::-webkit-scrollbar-track { background: var(--desk) }
+  .dashboard ::-webkit-scrollbar-thumb {
+    background: var(--edge);
+    border: 3px solid var(--desk);
+    border-radius: 5px;
+  }
+  .dashboard ::-webkit-scrollbar-thumb:hover { background: var(--quiet) }
+  @supports not selector(::-webkit-scrollbar) {
+    .dashboard { scrollbar-color: var(--edge) var(--desk) }
+  }
+}
+
+.recovery { min-height:100vh; display:grid; align-content:center; }
+.recovery .sheet { width:min(100%, 36rem); max-width:none; padding:clamp(1.25rem,5vw,2.25rem); }
+.recovery h1 { font-size:clamp(1.8rem,5vw,2.5rem); margin:0 0 .4rem; line-height:1.15; }
+.recovery .wizard { float:right; margin:0 0 .5rem .75rem; }
+.recovery .target { clear:both; margin:1rem 0; padding:.7rem; overflow-wrap:anywhere; font: .92rem/1.5 monospace; background:var(--field); border-inline-start:3px solid var(--edge); }
+.recovery details { margin-top:1.5rem; padding-top:1rem; border-top:1px solid var(--edge); }
+.recovery summary { color:var(--link); cursor:pointer; }
+.recovery details p { margin:.7rem 0; }
+.recovery progress { display:block; width:100%; margin-top:.6rem; accent-color:var(--yellow); }
+#hold { touch-action:none; user-select:none; }

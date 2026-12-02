@@ -11,6 +11,10 @@ Clone the private repository after accepting your GitHub invitation. Both platfo
 
 On Windows, open **Study Assistant - Rust Prototype** from the desktop. On macOS, extract the ZIP from `dist/` and move **Study Assistant.app** to Applications. Use **Settings** to choose the study browser and appearance.
 
+On the Session page, expand **Temporary links** to paste or drop addresses for the upcoming or running session. An exact page exception overrides its domain block in the connected study browser and expires when the session ends.
+
+The [website policy review](catalog/web/README.md) includes the full domain catalog, proposed defaults, and the cleanup surfaces and study functions for each site.
+
 ## Get a packaged build
 
 In GitHub, open **Actions → Desktop release → Run workflow** on the default branch, or push a version tag beginning with `v`. Open the completed run and choose the artifact for your machine. Each artifact contains one install ZIP.
@@ -39,9 +43,17 @@ To build the same ZIP locally, run `.\install.ps1 -PackageOnly`. It writes `dist
 
 The first launch copies supported toolbar preferences into the study profile. Firefox and LibreWolf can reuse toolbar placement, density and vertical-tab preferences. Chromium browsers can reuse bookmark-bar and Home-button visibility. Sign in to study sites separately in this profile. Tabs stay open when the timer ends.
 
-Firefox and LibreWolf load the bundled temporary filter extension automatically at browser startup. A separate Rust helper connects to a loopback setup port within the new study profile, closes the listener, loads the extension and disconnects. Chrome, Edge and Brave show their extensions page for first-time setup. Enable Developer mode and load the folder shown in the timer. The dashboard confirms when the extension acknowledges the current settings.
+Select **Remember open tabs for next session** below the study browser button to reopen the web addresses from that study profile the next time you launch it. Each study browser keeps a separate local list. Turning the checkbox off clears the saved lists. Private tabs, browser setup pages, and form contents are excluded.
 
-During a session, the extension blocks configured website domains and their subdomains, including new tabs. Already-open blocked pages are covered in place. Page cleanup can hide recommendations, Shorts and other selected elements on supported sites. Ending the session releases the site rules and restores hidden content. Page cleanup depends on the site's current layout. Dark mode applies to the timer.
+Firefox and LibreWolf load the bundled temporary filter extension automatically at browser startup. A separate Rust helper connects to a loopback setup port within the new study profile, closes the listener, loads the extension and disconnects. Chrome, Edge and Brave show their extensions page for first-time setup. Enable Developer mode and load the folder shown under **Browser filters → Set up browser filters**. The dashboard confirms when the extension acknowledges the current settings.
+
+During a session, the extension blocks configured website domains and their subdomains, including new tabs. The block page names the matching rule and shows the requested address. Under **I need this page for school**, a continuous 30-second hold allows that address for the rest of the timer. Different paths and query strings remain subject to the rule. Already-open blocked pages are covered in place and can open the review in another tab. Page cleanup can hide recommendations, Shorts and other selected elements on supported sites. Ending the session releases the site rules and restores hidden content. Page cleanup depends on the site's current layout. Dark mode applies to the timer.
+
+## Session breaks and audio
+
+When the full timer expires, the app congratulates the student and suggests an outdoor break of roughly one minute per three minutes studied, rounded to a whole minute and capped at 30 minutes. The suggestion is optional. **Back to timer** dismisses it immediately.
+
+Brown noise is off by default. Use **Settings → Brown noise** before or during a session to enable playback and choose a volume. The app remembers both choices and stops playback when the session ends. The release includes an original, locally generated brown-noise MP3 for offline use. A personal `brown-noise.mp3` beside `settings.json` takes precedence over the bundled recording.
 
 ## App selection
 

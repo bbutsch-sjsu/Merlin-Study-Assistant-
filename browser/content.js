@@ -21,15 +21,32 @@
     form.addEventListener("submit",event=>{event.preventDefault();if(input.value.trim())location.assign(target+encodeURIComponent(input.value.trim()))});
     panel.append(heading,description,form);document.documentElement.append(panel);
   }
+  let blockedPanel;
+  function showReview(rule) {
+    if (!rule) { blockedPanel?.remove(); blockedPanel = null; return; }
+    if (!document.documentElement || blockedPanel?.isConnected) return;
+    blockedPanel = document.createElement("aside");
+    blockedPanel.setAttribute("style","position:fixed;inset:0;z-index:2147483647;display:grid;place-content:center;text-align:center;padding:1rem;background:#211e1b;color:#f0e6d5;font:18px/1.5 system-ui");
+    const heading = document.createElement("h1"), reason = document.createElement("p"), review = document.createElement("button");
+    heading.textContent = "Page blocked";
+    reason.textContent = "Your blocked websites rule for " + rule + " applies to this page.";
+    review.textContent = "Review this block";
+    review.onclick = () => api.runtime.sendMessage({action:"review"});
+    blockedPanel.append(heading, reason, review);
+    document.documentElement.append(blockedPanel);
+  }
   function apply() {
     clearTimeout(expiry);
     const remaining = policy.end * 1000 - Date.now();
     const host = location.hostname.toLowerCase().replace(/\.$/, "");
     let css = "", site="", target="";
+    const rule = remaining > 0 && !policy.exceptions?.includes(location.href.split("#")[0]) &&
+      (policy.sites || []).filter(s => host === s || host.endsWith("." + s)).sort((a,b) => b.length-a.length)[0];
+    showReview(rule);
     if (remaining > 0) {
       expiry = setTimeout(apply, remaining + 50);
-      if ((policy.sites || []).some(s => host === s || host.endsWith("." + s))) {
-        css = 'body {visibility:hidden!important} html::after {content:"Website blocked for this study session. You added this domain to your blocked websites.";position:fixed;inset:0;display:grid;place-items:center;background:#19241f;color:#f3f5ef;font:20px system-ui;z-index:2147483647}';
+      if (rule) {
+        css = "body {visibility:hidden!important;pointer-events:none!important}";
       } else if (policy.debloat) {
         const path=location.pathname;
         if (["www.youtube.com","youtube.com","m.youtube.com"].includes(host)){
