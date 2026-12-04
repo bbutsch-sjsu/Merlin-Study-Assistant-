@@ -4,6 +4,10 @@ import json
 import os
 import socket
 import subprocess
+import sys
+import uuid
+import winreg
+from contextlib import ExitStack, suppress
 import tempfile
 import threading
 import time
@@ -28,6 +32,54 @@ def until(get, timeout=15):
             pass
         time.sleep(0.1)
     raise AssertionError(f"Timed out waiting for {get}")
+
+
+def profile_processes(profile):
+    name = profile.name.lower() + ".exe"
+    matches = []
+    for process in psutil.process_iter(["name"]):
+        if (process.info["name"] or "").lower() != name:
+            continue
+        with suppress(psutil.Error):
+            args = process.cmdline()
+            if any(flag.lower() in ("-profile", "--profile") and Path(value) == profile
+                   for flag, value in zip(args, args[1:])):
+                matches.append(process)
+    return matches
+
+
+def choose_fixture_executable(pid, owner, path):
+    """Fill only the staged app's own Win32 Open dialog without global keyboard input."""
+    user = ctypes.windll.user32
+    user.GetWindow.argtypes = [wintypes.HWND, wintypes.UINT]
+    user.GetWindow.restype = wintypes.HWND
+    user.GetDlgItem.argtypes = [wintypes.HWND, ctypes.c_int]
+    user.GetDlgItem.restype = wintypes.HWND
+    callback = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+
+    def find_dialog():
+        matches = []
+        @callback
+        def visit(hwnd, _):
+            window_pid = wintypes.DWORD()
+            user.GetWindowThreadProcessId(hwnd, ctypes.byref(window_pid))
+            if window_pid.value == pid and user.GetWindow(hwnd, 4) == owner:
+                cls = ctypes.create_unicode_buffer(64)
+                user.GetClassNameW(hwnd, cls, len(cls))
+                if cls.value == "#32770" and user.IsWindowVisible(hwnd):
+                    matches.append(hwnd)
+            return True
+        user.EnumWindows(visit, 0)
+        return matches[0] if len(matches) == 1 else None
+
+    dialog = until(find_dialog)
+    # The Explorer-style picker puts its filename edit in cmb13 or edt1.
+    filename = user.GetDlgItem(dialog, 0x047C) or user.GetDlgItem(dialog, 0x0480)
+    assert filename, "The study app's picker has no filename control"
+    user.SendMessageW.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM]
+    value = ctypes.create_unicode_buffer(str(path))
+    assert user.SendMessageW(filename, 0x000C, 0, ctypes.addressof(value)), "Cannot set picker filename"
+    user.PostMessageW(dialog, 0x0111, 1, user.GetDlgItem(dialog, 1))  # WM_COMMAND, IDOK
 
 
 class StudyPage(BaseHTTPRequestHandler):
@@ -62,8 +114,9 @@ class StudyPage(BaseHTTPRequestHandler):
 
 def run():
     shortcut = "(New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path ([Environment]::GetFolderPath('Desktop')) 'Study Assistant - Rust Prototype.lnk')).TargetPath"
-    exe = Path(subprocess.check_output(["powershell", "-NoProfile", "-Command", shortcut], text=True).strip())
-    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp, ThreadingHTTPServer(("127.0.0.1", 0), StudyPage) as server:
+    exe = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(subprocess.check_output(["powershell", "-NoProfile", "-Command", shortcut], text=True).strip())
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp, ExitStack() as cleanup, ThreadingHTTPServer(("127.0.0.1", 0), StudyPage) as server:
+        root = Path(tmp)/"StudyAssistantPrototype/Desktop"
         threading.Thread(target=server.serve_forever, daemon=True).start()
         with socket.socket() as s:
             s.bind(("127.0.0.1", 0))
@@ -77,6 +130,18 @@ def run():
         # Disposable observer uses real tabs and a local HTTP fixture. Shipping files are untouched.
         extension = release/"browser/gecko"
         manifest = json.loads((extension/"manifest.json").read_text())
+        # Bind only this fixture to the staged native helper.
+        name = "study_assistant.test_" + uuid.uuid4().hex
+        host = release/"fixture-host.json"
+        host.write_text(json.dumps({"name": name, "description": "Desktop smoke test", "type": "stdio",
+                                    "path": str(release/"study-browser-link.exe"),
+                                    "allowed_extensions": [manifest["browser_specific_settings"]["gecko"]["id"]]}))
+        key = "Software\\Mozilla\\NativeMessagingHosts\\" + name
+        with winreg.CreateKey(winreg.HKEY_CURRENT_USER, key) as h:
+            winreg.SetValueEx(h, "", 0, winreg.REG_SZ, str(host))
+        cleanup.callback(winreg.DeleteKey, winreg.HKEY_CURRENT_USER, key)
+        background = extension/"background.js"
+        background.write_text(background.read_text(encoding="utf-8").replace('"study_assistant.policy"', json.dumps(name)), encoding="utf-8")
         manifest["background"]["scripts"].append("fixture.js")
         (extension/"manifest.json").write_text(json.dumps(manifest))
         (extension/"fixture.js").write_text("""
@@ -89,6 +154,10 @@ def run():
         browser.storage.onChanged.addListener(async changes=>{
             if(!changes.studyPolicy)return;
             const now=changes.studyPolicy.newValue.end>Date.now()/1000;
+            // Storage events can overlap during tab probes. Claim this event's transition
+            // before awaiting any navigation, so an older probe cannot reopen a study tab.
+            const transition = now !== active;
+            active = now;
             const page='http://localhost:PORT/lesson?unit=1';
             const allowsPage=changes.studyPolicy.newValue.exceptions?.includes(page);
             const previouslyAllowed=changes.studyPolicy.oldValue?.exceptions?.includes(page);
@@ -122,8 +191,9 @@ def run():
                     await new Promise(r=>setTimeout(r,100));
                 }
             }
-            if(now===active)return;
-            active=now;
+            if(now && changes.studyPolicy.newValue.allowed_pages?.includes('http://localhost:PORT/reading') && transition)
+                await browser.tabs.create({url:'http://localhost:PORT/reading'});
+            if(!transition)return;
             if(now)await browser.tabs.create({url:'http://127.0.0.1:PORT/draft'});
             if(now)await browser.tabs.create({url:'http://localhost:PORT/sibling'});
             const target=await browser.tabs.create({url:'http://localhost:PORT/blocked-check'});
@@ -147,6 +217,8 @@ def run():
             })();""".replace("PORT",str(server.server_port)))
         env = dict(os.environ, LOCALAPPDATA=tmp, MOZ_HEADLESS="1", WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=f"--remote-debugging-port={port}")
         proc = subprocess.Popen([exe], env=env)
+        app = psutil.Process(proc.pid)
+        owned = []
         def pages():
             with urllib.request.urlopen(f"http://127.0.0.1:{port}/json/list", timeout=1) as r:
                 return json.load(r)
@@ -163,7 +235,7 @@ def run():
                     return r["result"]["result"].get("value")
         try:
             ui = connect("Study Assistant")
-            until(lambda: evaluate(ui, "document.querySelectorAll('#apps input').length===8"))
+            until(lambda: evaluate(ui, "document.querySelector('#study-browser').options.length>1"))
             assert not any(p.name().lower() in ("firefox.exe", "node.exe", "msedge.exe") for p in psutil.Process(proc.pid).children(recursive=True))
             # Native window ownership distinguishes the desktop app from a browser tab.
             user = ctypes.windll.user32
@@ -212,27 +284,84 @@ def run():
                 until(lambda: e("get('browser-name').textContent === 'Firefox study profile'"))
             e("get('study-browser').value='librewolf';get('study-browser').dispatchEvent(new Event('change'))")
             until(lambda: e("get('browser-name').textContent === 'LibreWolf study profile'"))
-            root = Path(tmp)/"StudyAssistantPrototype/Desktop"
             settings = json.loads((root/"settings.json").read_text())
             assert (settings["theme"], settings["browser"]) == ("light", "librewolf")
-            e("document.querySelector('[data-page=controls]').click()")
+            # Observe only completion counts; keep the machine's installed app inventory private.
+            e("""window.testScans = 0; let scanInFlight = false;
+                const renderInventory = window.appInventory;
+                window.appInventory = (catalog, installed, scanning, error) => {
+                    if (scanning) scanInFlight = true;
+                    else if (scanInFlight) {
+                        if (installed !== null && !error) window.testScans++;
+                        scanInFlight = false;
+                    }
+                    renderInventory(catalog, installed, scanning, error);
+                };
+                document.querySelector('[data-page=controls]').click()""")
             assert e("!get('controls').hidden && get('session').hidden")
-            e("get('scan').click()")
-            assert e("get('review').open && !get('allow').hidden")
-            e("""reviewApps([{id:'steam.exe',name:'Steam',path:'Steam.exe',category:'Games'},
-                {id:'origin.exe',name:'Origin',path:'Origin.exe',category:'Game launcher'}],null)""")
-            assert e("get('results').querySelector('[value=\"steam.exe\"]').checked")
-            assert e("get('results').querySelector('[value=\"origin.exe\"]').checked")
-            e("get('cancel').click()")
+            until(lambda: e("testScans > 0"), 90)
+            assert e("get('apps').querySelectorAll('input[type=checkbox]').length > 8")
+            assert e("get('auto-scan').checked")
             assert not e("get('apps').querySelector(':checked')")
-            assert not e("get('review').open")
+            e("get('auto-scan').click()")
+            until(lambda: json.loads((root/"settings.json").read_text())["auto_scan"] is False)
+            before_scan = e("testScans")
+            e("get('scan').click()")
+            until(lambda: e("testScans") > before_scan, 90)
+
+            def app_search(text):
+                e("get('app-search').value=" + json.dumps(text) + ";get('app-search').dispatchEvent(new Event('input'))")
+
+            def saved_apps():
+                return json.loads((root/"settings.json").read_text(encoding="utf-8"))["apps"]
+
+            # Editing a filtered list must retain selections outside the search results.
+            app_search("steam")
+            # Search may repaint in the same turn as a click, before native persistence acknowledges it.
+            assert e("""get('apps').querySelector('input[value="steam.exe"]').click();
+                get('app-search').dispatchEvent(new Event('input'));
+                get('apps').querySelector('input[value="steam.exe"]').checked""")
+            until(lambda: "steam.exe" in saved_apps())
+            app_search("spotify")
+            e("get('apps').querySelector('input[value=\"spotify.exe\"]').click()")
+            until(lambda: set(saved_apps()) == {"steam.exe", "spotify.exe"})
+            app_search("")
+            for key in ("steam.exe", "spotify.exe"):
+                e("get('apps').querySelector('input[value=\"" + key + "\"]').click()")
+            until(lambda: not saved_apps())
+
+            # Choose a real executable from the disposable directory. The fixture is never run.
+            custom = Path(tmp)/"Focus Fixture.exe"
+            shutil.copyfile(exe, custom)
+            e("get('add-app').click()")
+            choose_fixture_executable(proc.pid, hwnds[0], custom)
+            custom_id = until(lambda: next((i for i in saved_apps() if "focus fixture.exe" in i.lower()), None))
+            program = next(p for p in json.loads((root/"settings.json").read_text())["programs"] if p["id"] == custom_id)
+            assert Path(program["path"]) == custom and program["category"] == "Custom"
+            until(lambda: e("[...get('apps').querySelectorAll('input:checked')].some(box => box.value === " + json.dumps(custom_id) + ")"))
+            e("get('apps').querySelector('button[aria-label^=\"Remove Focus Fixture\"]').click()")
+            until(lambda: custom_id not in saved_apps())
+            assert all(p["id"] != custom_id for p in json.loads((root/"settings.json").read_text())["programs"])
+            assert custom.is_file(), "Removing the app rule must preserve the chosen executable"
             e("document.querySelector('[data-page=filters]').click()")
             assert e("!get('filters').hidden && get('controls').hidden")
-            snapshot = Path(__file__).resolve().parents[1]/"catalog/web/sources/hagezi-social.txt"
-            large_list = [line for line in snapshot.read_text().splitlines() if line and not line.startswith("#")]
-            assert len(large_list) == 8327
-            e("get('sites').value="+json.dumps("\n".join([*large_list, "localhost"]))+";get('save-sites').click()")
-            until(lambda:len(json.loads((root/"settings.json").read_text())["sites"]) == len(large_list)+1)
+            e("get('filters-sites').click()")
+            until(lambda: e("get('site-list').children.length === 25"))
+            assert e("get('cleanup-youtube').checked && get('cleanup-reddit').checked")
+            def search(value):
+                e("get('site-query').value=" + json.dumps(value) + ";get('site-query').dispatchEvent(new Event('input'))")
+            search("youtube.com")
+            assert e("get('site-list').textContent.includes('Allowed')")
+            search("tiktok.com")
+            assert e("get('site-list').textContent.includes('Blocked')")
+            search("localhost")
+            e("get('site-block').click()")
+            until(lambda: json.loads((root/"settings.json").read_text())["domain_rules"].get("localhost") is True)
+            permanent = f"http://localhost:{server.server_port}/reading"
+            search(permanent)
+            e("get('site-allow').click();get('cleanup-reddit').click()")
+            until(lambda: json.loads((root/"settings.json").read_text())["page_rules"].get(permanent) is False)
+            until(lambda: json.loads((root/"settings.json").read_text())["reddit_cleanup"] is False)
             e("document.querySelector('[data-page=session]').click()")
             assert e("!get('session').hidden && get('filters').hidden")
             assert not e("get('remember-tabs').checked")
@@ -248,7 +377,7 @@ def run():
             until(lambda: e("get('link-status').textContent.includes('Already')"))
             assert not json.loads((root/"study-profile-policy.json").read_text())["temporary_links"]
             e("get('temporary-links').open=false")
-            e("get('minutes').value='2';get('start').click()")
+            e("get('minutes').value='5';get('start').click()")
             until(lambda: e("!get('end').hidden"))
             def dispatch(method, params):
                 ui.send(json.dumps({"id": 2, "method": method, "params": params}))
@@ -307,8 +436,15 @@ def run():
             portfile = root/"Profiles/LibreWolf/MarionetteActivePort"
             with socket.socket() as probe:
                 assert probe.connect_ex(("127.0.0.1",int(portfile.read_text()))) != 0, "setup listener stayed open"
-            until(lambda:"/intact" in server.seen and "/attempted" in server.seen)
+            try:
+                until(lambda:"/intact" in server.seen and "/attempted" in server.seen, 40)
+            except AssertionError:
+                policy = json.loads((root/"study-profile-policy.json").read_text())
+                print("Fixture requests:", sorted(set(server.seen)), "session remaining:", policy["end"] - int(time.time()))
+                raise
             until(lambda:"/custom-page" in server.seen)
+            until(lambda:"/reading" in server.seen)
+            assert len(json.loads((root/"study-profile-policy.json").read_text())["sites"]) > 8000
             until(lambda:"/lesson?unit=1" in server.seen)
             until(lambda:"/lesson-query-blocked" in server.seen)
             assert "/lesson?unit=2" not in server.seen
@@ -338,7 +474,7 @@ def run():
             until(lambda:server.seen.count("/blocked-check") > hits)
             previous = server.seen.count("/intact")
             until(lambda:server.seen.count("/intact")>previous)
-            assert server.seen.count("/draft")==1
+            assert server.seen.count("/draft")==1, [url for url in server.seen if url.startswith("/draft")]
             expected = json.loads(tabs_file.read_text())
             server.close_browser = True
             until(lambda: not psutil.pid_exists(native["pid"]), 20)
@@ -347,7 +483,11 @@ def run():
             e("get('open').click()")
             until(lambda:server.seen.count("/draft") == 2, 40)
             until(lambda:json.loads(tabs_file.read_text()) == expected)
-            native = json.loads((root/"study-profile-ready-librewolf.json").read_text())
+            def new_presence():
+                current = json.loads((root/"study-profile-ready-librewolf.json").read_text())
+                if current["pid"] != native["pid"] and psutil.pid_exists(current["pid"]):
+                    return current
+            native = until(new_presence)
             e("get('remember-tabs').click()")
             until(lambda:not tabs_file.exists())
             if "firefox" in choices:
@@ -355,11 +495,42 @@ def run():
                 e("get('study-browser').value='firefox';get('study-browser').dispatchEvent(new Event('change'))")
                 until(lambda: e("get('browser-name').textContent === 'Firefox study profile'"))
                 e("document.querySelector('[data-page=session]').click();get('open').click()")
-                firefox_ready = root/"study-profile-ready-firefox.json"
-                until(firefox_ready.exists, 40)
-                firefox_pid = json.loads(firefox_ready.read_text())["pid"]
-                assert psutil.Process(firefox_pid).name().lower() == "firefox.exe"
+                firefox_profile = root/"Profiles/Firefox"
+                until(lambda: (firefox_profile/"places.sqlite").exists(), 40)
+
+                firefox = until(lambda: profile_processes(firefox_profile))
+                for process in firefox:
+                    assert {"-no-remote", "--no-remote"}.intersection(process.cmdline())
+                    assert "MOZ_MARIONETTE" not in process.environ()
+                assert not (firefox_profile/"MarionetteActivePort").exists()
+                assert not (root/"study-profile-ready-firefox.json").exists()
                 assert psutil.pid_exists(native["pid"]), "Switching should preserve the LibreWolf window"
+                until(lambda: e("!get('firefox-filter-setup').hidden"))
+                e("get('firefox-filter-setup').click()")
+                assert e("!get('filters').hidden && get('setup').open")
+                assert e("get('browser-status').textContent !== 'Study filters connected.'")
+                signed_extension = release/"browser/study-filters.xpi"
+                if signed_extension.is_file():
+                    assert "install add-on from file" in e("get('setup-help').textContent").lower()
+                    assert Path(e("get('extension-path').value")) == signed_extension
+                else:
+                    assert "load temporary add-on" in e("get('setup-help').textContent").lower()
+                    assert Path(e("get('extension-path').value")) == extension/"manifest.json"
+                # A second timer should reuse the live, unconnected Firefox profile.
+                e("document.querySelector('[data-page=session]').click();get('start').click()")
+                until(lambda: e("!get('end').hidden"))
+                e("get('end').click()")
+                until(lambda: e("!get('start').hidden"))
+                e("get('start').click()")
+                until(lambda: e("!get('end').hidden"))
+                live = set(profile_processes(firefox_profile))
+                assert live and live.issubset(firefox), "Consecutive study timers should reuse Firefox"
+                e("get('end').click()")
+                until(lambda: e("!get('study-browser').disabled"))
+                e("document.querySelector('[data-page=settings]').click()")
+                e("get('study-browser').value='librewolf';get('study-browser').dispatchEvent(new Event('change'))")
+                until(lambda: e("get('browser-status').textContent === 'Study filters connected.'"))
+                e("document.querySelector('[data-page=session]').click()")
             e("get('minutes').value='1';get('start').click()")
             until(lambda: e("!get('end').hidden"))
             e("get('link-input').value='https://example.org/course';get('add-links').click()")
@@ -380,21 +551,31 @@ def run():
             e("get('dismiss-completion').click()")
             until(lambda: e("!get('completion').open && !get('start').hidden"))
             print("PASS: Desktop controls, browser rules and tab memory, natural completion, outdoor break suggestion and dismissal.")
-            owned = psutil.Process(proc.pid).children(recursive=True)
+            owned = app.children(recursive=True)
             ui.send(json.dumps({"id": 1, "method": "Runtime.evaluate", "params": {
                 "expression": "document.querySelector('[data-window=close]').click()"
             }}))
             proc.wait(timeout=8)
         finally:
-            if proc.poll() is None:
-                owned = psutil.Process(proc.pid).children(recursive=True)
-            for child in reversed(locals().get("owned", [])):
-                try: child.terminate()
-                except psutil.Error: pass
-            if proc.poll() is None:
-                proc.terminate()
+            try:
+                with suppress(psutil.Error):
+                    owned.extend(app.children(recursive=True))
+                # A browser can outlive its launcher. Match only this run's explicit profile paths.
+                for browser in ("Firefox", "LibreWolf"):
+                    for process in profile_processes(root/"Profiles"/browser):
+                        owned.append(process)
+                        with suppress(psutil.Error):
+                            owned.extend(process.children(recursive=True))
+                for child in reversed(list(dict.fromkeys(owned))):
+                    with suppress(psutil.Error):
+                        child.terminate()
+                if proc.poll() is None:
+                    proc.terminate()
                 proc.wait(timeout=8)
-            server.shutdown()
+                _, remaining = psutil.wait_procs(owned, timeout=8)
+                assert not remaining, "Disposable desktop or browser processes failed to exit"
+            finally:
+                server.shutdown()
 
 
 if __name__ == "__main__":

@@ -4,6 +4,8 @@ $ProgressPreference = 'SilentlyContinue'
 
 $directory = Join-Path ([IO.Path]::GetTempPath()) ('StudyAssistant-Firefox-' + [Guid]::NewGuid().ToString('N'))
 $installer = Join-Path $directory 'Firefox Setup.exe'
+$config = Join-Path $directory 'study.ini'
+$destination = Join-Path $env:LOCALAPPDATA 'Mozilla Firefox'
 $download = 'https://download.mozilla.org/?product=firefox-latest-ssl&os=win64&lang=en-US'
 $problem = 'Could not prepare the Firefox installer.'
 
@@ -21,12 +23,24 @@ try {
         throw $problem
     }
 
-    $problem = 'Firefox setup was canceled or could not finish. Try again to complete the installer.'
-    $setup = Start-Process -FilePath $installer -WindowStyle Normal -PassThru
+    # Mozilla's full installer accepts a quoted INI path and runs silently.
+    # Keeping the binaries user-writable also lets Firefox apply its own updates.
+    [IO.File]::WriteAllLines($config, [string[]]@(
+        '[Install]'
+        "InstallDirectoryPath=$destination"
+        'DesktopShortcut=false'
+        'DesktopLauncher=false'
+        'StartMenuShortcut=false'
+        'PrivateBrowsingShortcut=false'
+        'TaskbarShortcut=false'
+        'MaintenanceService=false'
+        'RegisterDefaultAgent=false'
+    ), [Text.Encoding]::Unicode)
+    $problem = 'Could not install Firefox for this account. Check available space and try again.'
+    $setup = Start-Process -FilePath $installer -ArgumentList ('/S /INI="' + $config + '"') -WindowStyle Hidden -PassThru
     try {
-        # Wait for the installer itself. Firefox may open when setup finishes.
         $setup.WaitForExit()
-        if ($setup.ExitCode -ne 0) { throw $problem }
+        if ($setup.ExitCode -ne 0 -or -not [IO.File]::Exists((Join-Path $destination 'firefox.exe'))) { throw $problem }
     } finally {
         $setup.Dispose()
     }
@@ -34,5 +48,9 @@ try {
     [Console]::Error.WriteLine($problem)
     exit 1
 } finally {
-    Remove-Item -LiteralPath $directory -Recurse -Force -ErrorAction SilentlyContinue
+    foreach ($file in $installer, $config) {
+        Remove-Item -LiteralPath $file -Force -ErrorAction SilentlyContinue
+    }
+    # Remove only the now-empty directory. An OS scanner may still hold a file.
+    try { [IO.Directory]::Delete($directory) } catch [IO.IOException] {}
 }

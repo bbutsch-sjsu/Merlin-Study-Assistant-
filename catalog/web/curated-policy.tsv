@@ -28,3 +28,5 @@ keep	University-hosted communities and media	social.iris.upc.edu social.kit.edu 
 keep	Sign-in, MFA, passwords and account recovery	accounts.google.com login.microsoftonline.com login.live.com appleid.apple.com account.apple.com okta.com duosecurity.com 1password.com bitwarden.com auth0.com
 keep	Learning media and embedded-player hosts	youtube-nocookie.com player.vimeo.com panopto.com kaltura.com mediasite.com
 keep	Link and media infrastructure	t.co fbcdn.net redditstatic.com redditmedia.com ytimg.com googlevideo.com gstatic.com googleusercontent.com discordapp.com discordapp.net twimg.com cloudfront.net cloudflare.com akamaihd.net fastly.net githubusercontent.com
+keep	University-hosted communities and media	grypstube.uni-greifswald.de jar.informatik.uni-oldenburg.de mastodon-projekt.uni-muenster.de sparrow.cs.uni-magdeburg.de social.reutlingen.university
+keep	Class collaboration and media infrastructure	discordcdn.com bsky.social

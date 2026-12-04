@@ -1,11 +1,13 @@
+use same_file::Handle;
+use serde::{Deserialize, de::DeserializeOwned};
 use serde_json::json;
 #[cfg(windows)]
 use std::os::windows::fs::OpenOptionsExt;
 use std::{
     env, fs,
-    io::{self, Read, Write},
-    path::PathBuf,
-    time::Duration,
+    io::{self, BufReader, Read, Write},
+    path::{Path, PathBuf},
+    time::{Duration, SystemTime},
 };
 use study_window_host::study_browser::{BrowserKind, Policy, Presence, atomic, epoch};
 #[cfg(windows)]
@@ -76,11 +78,75 @@ fn browser_process() -> Option<(u32, BrowserKind)> {
     }
     None
 }
-fn memory_enabled(root: &std::path::Path) -> bool {
-    fs::read(root.join("settings.json"))
-        .ok()
-        .and_then(|v| serde_json::from_slice::<serde_json::Value>(&v).ok())
-        .is_some_and(|v| v["remember_tabs"] == true)
+#[derive(Default, Deserialize)]
+#[serde(default)]
+struct TabSettings {
+    remember_tabs: bool,
+}
+
+// App writes replace these files atomically. Hold the previous file open so its
+// identity cannot be recycled, even for a same-size replacement with the same mtime.
+#[derive(Default)]
+struct JsonFile<T> {
+    identity: Option<(Handle, SystemTime, u64)>,
+    value: T,
+}
+
+impl<T: DeserializeOwned + Default> JsonFile<T> {
+    fn refresh(&mut self, path: &Path) -> bool {
+        let identity = fs::File::open(path)
+            .and_then(|file| {
+                let metadata = file.metadata()?;
+                Ok((
+                    Handle::from_file(file)?,
+                    metadata.modified()?,
+                    metadata.len(),
+                ))
+            })
+            .ok();
+        if identity == self.identity {
+            return false;
+        }
+        self.value = identity
+            .as_ref()
+            .and_then(|(handle, _, _)| {
+                serde_json::from_reader(BufReader::new(handle.as_file())).ok()
+            })
+            .unwrap_or_default();
+        self.identity = identity;
+        true
+    }
+}
+
+const NATIVE_LIMIT: usize = 1024 * 1024;
+
+fn write_frame(out: &mut impl Write, payload: &[u8]) -> io::Result<()> {
+    if payload.len() > NATIVE_LIMIT {
+        return Err(io::Error::other(
+            "Native message exceeds the browser frame limit",
+        ));
+    }
+    out.write_all(&(payload.len() as u32).to_le_bytes())?;
+    out.write_all(payload)
+}
+
+fn send_update(out: &mut impl Write, update: &serde_json::Value) -> io::Result<()> {
+    let message = serde_json::to_string(update)?;
+    if message.len() <= NATIVE_LIMIT {
+        write_frame(out, message.as_bytes())?;
+    } else {
+        // Serialized JSON has no literal control characters. Escaping it inside a
+        // fragment can at most double its length, so each envelope fits the limit.
+        let mut remaining = message.as_str();
+        while !remaining.is_empty() {
+            let end = remaining.floor_char_boundary((NATIVE_LIMIT / 3).min(remaining.len()));
+            let (part, rest) = remaining.split_at(end);
+            let frame = json!({"policyFragment": part, "finalFragment": rest.is_empty()});
+            write_frame(out, &serde_json::to_vec(&frame)?)?;
+            remaining = rest;
+        }
+    }
+    out.flush()
 }
 
 fn main() -> io::Result<()> {
@@ -102,6 +168,11 @@ fn main() -> io::Result<()> {
         );
     }
     let launched_profile = env::var_os("STUDY_ASSISTANT_DATA").is_some();
+    let browser = browser_process();
+    // Firefox can keep the add-on installed. Only the launched study profile can apply rules.
+    if !launched_profile && matches!(browser, Some((_, BrowserKind::Firefox))) {
+        return Ok(());
+    }
     let root = env::var_os("STUDY_ASSISTANT_DATA")
         .map(PathBuf::from)
         .unwrap_or_else(|| {
@@ -122,7 +193,7 @@ fn main() -> io::Result<()> {
                 break;
             }
             let len = u32::from_le_bytes(head) as usize;
-            if len > 1024 * 1024 {
+            if len > NATIVE_LIMIT {
                 break;
             }
             let mut data = vec![0; len];
@@ -137,15 +208,22 @@ fn main() -> io::Result<()> {
             }
         }
     });
-    let browser = browser_process();
-    let mut last = None;
+    let policy_path = root.join("study-profile-policy.json");
+    let settings_path = root.join("settings.json");
+    let mut policy_file = JsonFile::<Policy>::default();
+    let mut settings = JsonFile::<TabSettings>::default();
+    let inactive = Policy::default();
+    let mut last_active = None;
     let mut revision = 0u64;
     let mut acknowledged = None;
     let mut heartbeat = 0;
     let mut last_memory = None;
     loop {
         match rx.recv_timeout(Duration::from_millis(350)) {
-            Ok(s) if s.get("appliedRevision").and_then(|v| v.as_u64()) == Some(revision) => {
+            Ok(s)
+                if s.get("appliedRevision").and_then(|v| v.as_u64()) == Some(revision)
+                    && s["policyVersion"] == 2 =>
+            {
                 acknowledged = Some(revision);
                 heartbeat = 0;
             }
@@ -161,9 +239,11 @@ fn main() -> io::Result<()> {
                             })
                         })
                     });
-                    if launched_profile && valid && memory_enabled(&root) {
+                    settings.refresh(&settings_path);
+                    if launched_profile && valid && settings.value.remember_tabs {
                         atomic(&kind.tabs_path(&root), &serde_json::to_vec(tabs)?)?;
-                        if !memory_enabled(&root) {
+                        settings.refresh(&settings_path);
+                        if !settings.value.remember_tabs {
                             let _ = fs::remove_file(kind.tabs_path(&root));
                         }
                     }
@@ -183,21 +263,19 @@ fn main() -> io::Result<()> {
             .err()
             .and_then(|e| e.raw_os_error())
             == Some(32);
-        let mut p: Policy = if alive {
-            fs::read(root.join("study-profile-policy.json"))
-                .ok()
-                .and_then(|v| serde_json::from_slice(&v).ok())
-                .unwrap_or_default()
+        let policy_changed = alive && policy_file.refresh(&policy_path);
+        let active = alive && policy_file.value.end > epoch();
+        let policy = if active {
+            &policy_file.value
         } else {
-            Policy::default()
+            &inactive
         };
-        if p.end <= epoch() {
-            p = Policy::default()
-        }
-        let memory = launched_profile && memory_enabled(&root);
-        if last.as_ref() != Some(&p) || last_memory != Some(memory) {
+        settings.refresh(&settings_path);
+        let memory = launched_profile && settings.value.remember_tabs;
+        if last_active != Some(active) || (active && policy_changed) || last_memory != Some(memory)
+        {
             revision += 1;
-            let mut update = json!(p);
+            let mut update = json!(policy);
             update["revision"] = json!(revision);
             update["rememberTabs"] = json!(memory);
             if let Some((pid, kind)) = browser {
@@ -210,12 +288,8 @@ fn main() -> io::Result<()> {
                 }
             }
             last_memory = Some(memory);
-            let bytes = serde_json::to_vec(&update)?;
-            let mut out = io::stdout().lock();
-            out.write_all(&(bytes.len() as u32).to_le_bytes())?;
-            out.write_all(&bytes)?;
-            out.flush()?;
-            last = Some(p);
+            send_update(&mut io::stdout().lock(), &update)?;
+            last_active = Some(active);
         }
         if let Some((pid, kind)) =
             browser.filter(|_| acknowledged == Some(revision) && epoch() >= heartbeat)
@@ -225,11 +299,72 @@ fn main() -> io::Result<()> {
                 &serde_json::to_vec(&Presence {
                     pid,
                     at: epoch(),
-                    policy: last.clone().unwrap_or_default(),
+                    session_id: policy.session_id,
+                    policy_revision: policy.policy_revision,
                 })?,
             );
             heartbeat = epoch() + 2;
         }
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn oversized_update_round_trips_through_bounded_frames() {
+        let update = json!({
+            "revision": 9,
+            "sites": (0..8327).map(|i| format!("distracting-site-{i}.example")).collect::<Vec<_>>(),
+            "restoreTabs": ["https://example.org/".to_owned() + &"é\\\"".repeat(155_000)]
+        });
+        let mut bytes = vec![];
+        send_update(&mut bytes, &update).unwrap();
+        let mut data = bytes.as_slice();
+        let mut joined = String::new();
+        let mut count = 0;
+        while !data.is_empty() {
+            let mut length = [0u8; 4];
+            data.read_exact(&mut length).unwrap();
+            let length = u32::from_le_bytes(length) as usize;
+            assert!(length <= NATIVE_LIMIT);
+            let frame: serde_json::Value = serde_json::from_slice(&data[..length]).unwrap();
+            data = &data[length..];
+            assert_eq!(frame["finalFragment"], data.is_empty());
+            joined.push_str(frame["policyFragment"].as_str().unwrap());
+            count += 1;
+        }
+        assert!(count > 1);
+        assert_eq!(
+            serde_json::from_str::<serde_json::Value>(&joined).unwrap(),
+            update
+        );
+    }
+
+    #[test]
+    fn cache_detects_same_size_same_time_atomic_replacements_and_removal() {
+        let path = env::temp_dir().join(format!("study-cache-{}.json", std::process::id()));
+        let mut cache = JsonFile::<u64>::default();
+        atomic(&path, b"11").unwrap();
+        assert!(cache.refresh(&path));
+        assert_eq!(cache.value, 11);
+        assert!(!cache.refresh(&path));
+        let time = fs::metadata(&path).unwrap().modified().unwrap();
+        let replacement = path.with_extension("replacement");
+        fs::write(&replacement, b"12").unwrap();
+        fs::OpenOptions::new()
+            .write(true)
+            .open(&replacement)
+            .unwrap()
+            .set_modified(time)
+            .unwrap();
+        fs::rename(replacement, &path).unwrap();
+        assert!(cache.refresh(&path));
+        assert_eq!(cache.value, 12);
+        fs::remove_file(&path).unwrap();
+        assert!(cache.refresh(&path));
+        assert_eq!(cache.value, 0);
+    }
 }

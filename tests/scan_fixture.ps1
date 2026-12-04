@@ -4,12 +4,22 @@ $fixture = New-TemporaryFile
 $dir = New-Item -ItemType Directory -Path ($fixture.FullName + '.apps')
 try {
     $game = New-Item -Path (Join-Path $dir 'steam.exe') -ItemType File
+    $camera = New-Item -Path (Join-Path $dir 'Camera') -ItemType Directory
+    $discord = New-Item -Path (Join-Path $camera 'Discord.exe') -ItemType File
     $notes = New-Item -Path (Join-Path $dir 'notes.exe') -ItemType File
     $installer = New-Item -Path (Join-Path $dir 'setup.exe') -ItemType File
+    $roblox = New-Item -Path (Join-Path $dir 'robloxplayerbeta.exe') -ItemType File
+    $shellLinks = New-Object -ComObject WScript.Shell
+    $linkPath = Join-Path $dir 'Direct Roblox.lnk'
+    $link = $shellLinks.CreateShortcut($linkPath)
+    $link.TargetPath = $roblox.FullName
+    $link.Save()
+    $shortcut = Get-Item -LiteralPath $linkPath
     $playable = New-Item -Path (Join-Path $dir 'actual-game.exe') -ItemType File
     $manifest = New-Item -Path (Join-Path $dir 'game.item') -ItemType File
     @{DisplayName='Fixture game';InstallLocation=$dir.FullName;LaunchExecutable=$playable.Name} | ConvertTo-Json | Set-Content $manifest.FullName
     function Get-ChildItem { param($LiteralPath, [switch]$Recurse, [switch]$File, $Filter)
+        if ($Filter -eq '*.lnk') { $shortcut }
         if ($Filter -eq '*.item') { $manifest }
     }
     function Get-StartApps {}
@@ -22,14 +32,18 @@ try {
         foreach ($file in $game,$notes,$installer) {
             [pscustomobject]@{DisplayName=$file.BaseName; DisplayIcon=('"'+$file.FullName+'",0')}
         }
+        foreach ($n in 1..100) {
+            [pscustomobject]@{DisplayName='Discord'; DisplayIcon=('"'+$discord.FullName+'",-42')}
+            [pscustomobject]@{DisplayName='Orphaned entry';DisplayIcon=(Join-Path $dir 'missing.exe')}
+        }
     }
     $records = (& "$PSScriptRoot/../catalog/scan.ps1") | ConvertFrom-Json
-    if ($records.Count -ne 2 -or $game.FullName -notin $records.path -or $notes.FullName -notin $records.path) {
+    if ($records.Count -ne 3 -or $game.Name -notin $records -or $discord.Name -notin $records -or $roblox.Name -notin $records) {
         throw 'Unexpected discovery results in fixture'
     }
-    'PASS: scan identified eligible records, excluded setup and deduplicated entries.'
+    'PASS: scan handled direct launch shortcuts and quoted icon paths, deduplicated repeated records, and excluded missing binaries and installers.'
 } finally {
-    foreach ($path in $game,$notes,$installer,$playable,$manifest,$dir,$fixture) {
+    foreach ($path in $game,$notes,$installer,$playable,$manifest,$discord,$camera,$shortcut,$roblox,$dir,$fixture) {
         if ($path) {Remove-Item -LiteralPath $path.FullName}
     }
 }

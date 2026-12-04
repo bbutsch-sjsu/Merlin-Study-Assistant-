@@ -60,6 +60,7 @@
         <p id="phase" class="status" role="status"></p>
         <div class="browser-access">
           <button type="button" id="open">Open study browser</button>
+          <button class="text-link" type="button" id="firefox-filter-setup" hidden>Website blocking is off · Set up Firefox filters</button>
           <label><input type="checkbox" id="remember-tabs"> Remember open tabs for next session</label>
         </div>
         <details id="temporary-links">
@@ -79,12 +80,7 @@
         <div class="settings-fields">
           <p id="browser-name" class="hint">Study browser</p>
           <p id="browser-status" class="status" role="status"></p>
-          <label><input id="debloat" type="checkbox"> Hide distracting page elements</label>
-          <p class="hint">Use search and direct links without distraction feeds on YouTube, X and Reddit. Discord cleanup also runs during sessions. A blocked website takes precedence over cleanup.</p>
-          <label for="sites">Blocked websites</label>
-          <p class="hint" id="sites-help">Use one domain per line. Subdomains are included.</p>
-          <textarea id="sites" rows="4" aria-describedby="sites-help"></textarea>
-          <button class="primary" id="save-sites">Save websites</button>
+          <button type="button" id="filters-sites">Manage website permissions</button>
           <details id="setup" hidden>
             <summary>Set up browser filters</summary>
             <p id="setup-help" class="hint"></p>
@@ -94,13 +90,24 @@
       </section>
       <section class="chapter" id="controls" aria-labelledby="controls-heading" hidden>
         <h2 id="controls-heading">Apps to minimize</h2>
-        <p class="hint">Choose windows to minimize during a session. Your work stays open. Selecting a browser minimizes its personal windows. The study profile stays available.</p>
+        <p class="hint">Choose which apps to minimize during a session. The study browser stays available.</p>
+        <div class="app-tools">
+          <label><input type="checkbox" id="auto-scan" checked> Automatically find installed apps</label>
+          <p class="hint">Opening App controls checks for known apps on this device. Scan results stay on this device.</p>
+          <div class="app-actions">
+            <button type="button" id="scan">Refresh installed apps</button>
+            <button type="button" id="add-app">Add an app to minimize…</button>
+          </div>
+          <p class="status" role="status" id="app-scan-status"></p>
+          <label for="app-search">Search apps</label>
+          <input type="search" id="app-search" placeholder="App name or category" autocomplete="off" spellcheck="false">
+        </div>
         <div class="apps" id="apps"></div>
-        <button id="scan">Find installed launchers and apps…</button>
       </section>
       <section class="chapter" id="settings" aria-label="Settings" hidden>
         <div class="settings-fields" id="settings-overview">
           <h2>Settings</h2>
+          <button type="button" id="settings-sites">Website permissions</button>
           <label class="setting">Appearance
             <select id="theme">
               <option value="system">System</option>
@@ -131,6 +138,30 @@
           <button type="button" id="install-firefox" hidden>Install Firefox for study</button>
           <button class="text-link" type="button" id="about-open" aria-controls="about">About →</button>
         </div>
+        <section id="site-settings" aria-labelledby="site-heading" hidden>
+          <button type="button" class="text-link" id="sites-back">← Settings</button>
+          <h2 id="site-heading">Website permissions</h2>
+          <p class="hint">Rules apply in the study browser while the timer runs. Your changes carry over to future sessions.</p>
+          <label for="site-query">Search websites or paste a link</label>
+          <input id="site-query" type="search" placeholder="Domain or page address" autocomplete="off" spellcheck="false">
+          <p id="site-verdict" class="hint"></p>
+          <div class="site-actions">
+            <select id="site-scope" aria-label="Rule applies to"><option value="page">Exact page</option><option value="domain">Whole site and subdomains</option></select>
+            <button id="site-allow" type="button">Allow</button><button id="site-block" type="button">Block</button>
+          </div>
+          <p id="site-message" class="status" role="status"></p>
+          <label for="site-filter">Show</label>
+          <select id="site-filter"><option value="all">All websites</option><option value="blocked">Blocked</option><option value="allowed">Allowed</option><option value="custom">My rules</option></select>
+          <p id="site-count" class="hint" aria-live="polite"></p>
+          <ul id="site-list"></ul>
+          <div class="site-actions"><button type="button" id="site-prev">Previous</button><button type="button" id="site-next">Next</button></div>
+          <fieldset id="site-cleanup"><legend>Study session cleanup</legend>
+            <label><input id="debloat" type="checkbox"> Enable page cleanup</label>
+            <p class="hint">Hide distracting elements during sessions. Cleanup also applies on supported X and Discord pages.</p>
+            <label><input type="checkbox" id="cleanup-youtube"> Hide distractions on YouTube</label>
+            <label><input type="checkbox" id="cleanup-reddit"> Hide distractions on Reddit</label>
+          </fieldset>
+        </section>
         <section id="about" aria-labelledby="about-heading" hidden>
           <div class="about-heading">
             <button class="text-link" type="button" id="about-back">← Settings</button>
@@ -156,16 +187,7 @@
     </footer>
   </div>
   </div>
-  <dialog id="review" aria-labelledby="scan-title" aria-describedby="scan-help">
-    <h2 id="scan-title">Allow a local app scan?</h2>
-    <p id="scan-help" class="hint"></p>
-    <div id="results"></div>
-    <div class="row">
-      <button id="allow" class="primary">Allow scan</button>
-      <button id="apply" class="primary" hidden>Apply selection</button>
-      <button id="cancel">Cancel</button>
-    </div>
-  </dialog>
+
   <dialog id="completion" aria-labelledby="completion-title" aria-describedby="study-finished break-length break-invitation">
     <img src="study-break.png" alt="The wizard’s book rests face down beside the starry hat." class="break-art">
     <h2 id="completion-title">Nicely done!</h2>
@@ -178,9 +200,12 @@
   </dialog>
   <audio id="noise-player" loop preload="none"></audio>
   <script src="brown-noise.js"></script>
+  <script src="site-settings.js"></script>
+  <script src="app-controls.js"></script>
   <script>
 const get=id=>document.getElementById(id);
 function showAbout(show, moveFocus=false){
+  get("site-settings").hidden=true;
   get("settings-overview").hidden=show;
   get("about").hidden=!show;
   if(moveFocus)get(show?"about-back":"about-open").focus();
@@ -196,6 +221,7 @@ for(const page of pages)page.onclick=()=>{
     else item.removeAttribute("aria-current");
   }
   if(page.dataset.page==="settings")showAbout(false);
+  if(page.dataset.page==="controls")send("appcontrols");
 };
 const send=(type,fields={})=>window.ipc.postMessage(JSON.stringify({type,...fields}));
 function addLinks(text){
@@ -249,8 +275,9 @@ get("window-drag").onmousedown=event=>{
   if(event.button===0 && event.detail===1)send("drag");
 };
 get("window-drag").ondblclick=()=>send("maximize");
-const names={"chrome.exe":"Chrome","firefox.exe":"Firefox","msedge.exe":"Edge","brave.exe":"Brave","opera.exe":"Opera","discord.exe":"Discord","spotify.exe":"Spotify","steam.exe":"Steam"};
+
 let prefs={},isActive=false,seconds=0,browserHelp="",installingFirefox=false;
+let firefoxFilters=false, setupFirefox=false;
 get("theme").onchange=()=>{scope=get("theme").value;appearance();send("theme",{theme:scope})};
 get("study-browser").onchange=()=>send("browser",{browser:get("study-browser").value||null});
 get("install-firefox").onclick=()=>send("installfirefox");
@@ -267,23 +294,26 @@ function clock(){
   else timer.removeAttribute("tabindex");
 }
 get("blur-timer").onchange=()=>{clock();send("blurtimer",{enabled:get("blur-timer").checked})};
-function choice(id,name,checked){const label=document.createElement("label"),box=document.createElement("input");box.type="checkbox";box.value=id;box.checked=checked;label.append(box,name);return label}
+
 window.restoreSettings=settings=>{
   sound.restore(settings.brown_noise,settings.noise_volume);
   get("blur-timer").checked=settings.blur_timer;
   get("remember-tabs").checked=settings.remember_tabs;
-  prefs=settings;get("minutes").value=settings.minutes;get("sites").value=settings.sites.join("\n");get("debloat").checked=settings.debloat;
-  scope=settings.theme;get("theme").value=scope;appearance();get("apps").replaceChildren();
-  for(const [id,name] of [...Object.entries(names),...prefs.programs.map(p=>[p.id,p.name])])get("apps").append(choice(id,name,prefs.apps.includes(id)));
+  prefs=settings;get("minutes").value=settings.minutes;get("debloat").checked=settings.debloat;
+  studySites.restore(settings);
+  scope=settings.theme;get("theme").value=scope;appearance();
+  window.restoreAppChoices(settings);
   clock();
 };
-window.restoreBrowserSettings=(preferred,windowsDefault,installed,browser,folder,canInstallFirefox,installing,installHelp)=>{
+window.restoreBrowserSettings=(preferred,windowsDefault,installed,browser,filtersPath,canInstallFirefox,installing,installHelp)=>{
   const select=get("study-browser");
   const available=installed.some(([id])=>id===preferred);
   select.replaceChildren(new Option(windowsDefault?"System default ("+windowsDefault+")":"System default",""));
   for(const [id,name] of installed)select.add(new Option(name,id));
-  select.value=available?preferred:"";
-  browserHelp=installing?installHelp:preferred&&!available
+  setupFirefox=preferred==="firefox" && !available && canInstallFirefox;
+  if(setupFirefox)select.add(new Option("Firefox (setup required)","firefox"));
+  select.value=available||setupFirefox?preferred:"";
+  browserHelp=installing?installHelp:setupFirefox?"Set up Firefox once to use your study profile.":preferred&&!available
     ? "Your saved browser is unavailable. "+(browser?"Using "+browser+".":"Choose an installed browser.")
     : !installed.length ? "Install LibreWolf, Firefox, Chrome, Edge, or Brave to use a study browser."
     : !windowsDefault && !preferred ? "Choose an installed browser to open a study profile." : "";
@@ -292,15 +322,33 @@ window.restoreBrowserSettings=(preferred,windowsDefault,installed,browser,folder
   install.hidden=!canInstallFirefox;
   install.textContent=installing?"Installing Firefox…":"Install Firefox for study";
   browserChoiceState();
-  get("browser-name").textContent=browser?browser+" study profile":"Study browser";get("open").disabled=!browser;
-  get("setup").hidden=!folder;get("extension-path").value=folder||"";
-  get("setup-help").textContent=folder?.endsWith(".json")?"Filters normally load automatically. For manual setup, open about:debugging#/runtime/this-firefox in the study profile, choose Load Temporary Add-on, and select this file.":"In the study browser, enable Developer mode, choose Load unpacked, and select this folder once.";
+  get("browser-name").textContent=browser?browser+" study profile":"Study browser";get("open").disabled=installing||(!browser&&!setupFirefox);
+  firefoxFilters=browser==="Firefox";
+  get("setup").hidden=!filtersPath;get("extension-path").value=filtersPath||"";
+  if(firefoxFilters && filtersPath?.endsWith(".xpi")){
+    get("setup-help").textContent="In the Firefox study window, open Add-ons and themes. From the gear menu, choose Install Add-on From File, select this file, then click Add. This setup only takes one install.";
+  }else if(firefoxFilters){
+    get("setup-help").textContent="A signed add-on is required for permanent setup. To test the filters, open about:debugging#/runtime/this-firefox in the study window, choose Load Temporary Add-on, and select this file. The temporary add-on lasts until Firefox closes.";
+  }else if(filtersPath?.endsWith(".json")){
+    get("setup-help").textContent="Filters normally load automatically. For manual setup, open about:debugging#/runtime/this-firefox in the study profile, choose Load Temporary Add-on, and select this file.";
+  }else{
+    get("setup-help").textContent="In the study browser, enable Developer mode, choose Load unpacked, and select this folder once.";
+  }
+};
+get("firefox-filter-setup").onclick=()=>{
+  document.querySelector('[data-page="filters"]').click();
+  get("setup").open=true;
+  get("setup").querySelector("summary").focus();
 };
 window.browserStatus=(connected,started)=>{
-  get("browser-status").textContent=connected?"Study filters connected.":started?"Waiting for study filters. Website blocking starts when connected.":"Open the study profile to connect its filters.";
+  const needsFirefoxSetup=firefoxFilters && started && !connected;
+  get("browser-status").textContent=connected?"Study filters connected."
+    :needsFirefoxSetup?"Website blocking is off. Set up the Firefox add-on in your study profile."
+    :started?"Waiting for study filters. Website blocking starts when connected.":"Open the study profile to connect its filters.";
+  get("firefox-filter-setup").hidden=!needsFirefoxSetup;
   if(started&&!connected)get("setup").open=true;
   if(connected)get("setup").open=false;
-  get("open").textContent=connected?"Show study browser":"Open study browser";
+  get("open").textContent=setupFirefox?(installingFirefox?"Setting up Firefox…":"Set up Firefox"):(connected || (started && firefoxFilters))?"Show study browser":"Open study browser";
 };
 function showCompletion(completed){
   const dialog=get("completion");
@@ -322,22 +370,19 @@ get("accessibility-settings").onclick=()=>send("accessibilitysettings");
 get("minutes").oninput=clock;get("start").onclick=()=>{if(get("minutes").reportValidity())send("start",{minutes:get("minutes").valueAsNumber})};
 get("open").onclick=()=>send("open");get("end").onclick=()=>send("end");get("pause").onclick=()=>send("pause");
 get("remember-tabs").onchange=()=>send("remembertabs",{enabled:get("remember-tabs").checked});
-get("debloat").onchange=()=>send("debloat",{enabled:get("debloat").checked});
-get("apps").onchange=()=>{prefs.apps=[...get("apps").querySelectorAll(":checked")].map(b=>b.value);send("apps",{apps:prefs.apps})};
-get("save-sites").onclick=()=>send("sites",{sites:get("sites").value.split(/\n/).map(s=>s.trim()).filter(Boolean)});
-get("scan").onclick=()=>{get("results").replaceChildren();get("scan-title").textContent="Allow a local app scan?";get("scan-help").textContent="Check this computer for installed catalog apps once. Review suggested apps before adding them to your session settings.";get("allow").hidden=false;get("apply").hidden=true;get("review").showModal()};
-get("allow").onclick=()=>{get("allow").hidden=true;get("scan-title").textContent="Finding installed apps…";get("scan-help").textContent="Checking installed applications.";send("scan")};
-function dismiss(){send("cancelscan");get("review").close()}
-get("cancel").onclick=dismiss;get("review").oncancel=e=>{e.preventDefault();dismiss()};
-window.reviewApps=(records,error)=>{const result=get("results");result.replaceChildren();get("scan-title").textContent="Review installed apps";
-  get("scan-help").textContent=error||(!records.length?"No catalog matches found.":"Known browsers, game launchers, social and media apps are suggested. Uncheck anything you use for study.");
-  for(const p of records.slice().sort((a,b)=>a.name.localeCompare(b.name))){
-    const checked=prefs.apps.includes(p.id)||!prefs.reviewed.includes(p.id);
-    const label=choice(p.id,p.name,checked);label.title=p.path;
-    const info=document.createElement("small");info.textContent=p.category;label.append(info);result.append(label);
-  }
-  get("apply").hidden=!!error||!records.length;
+get("debloat").onchange=()=>{
+  const enabled=get("debloat").checked;
+  for(const site of ["youtube","reddit"])get("cleanup-"+site).disabled=!enabled;
+  send("debloat",{enabled});
 };
-get("apply").onclick=()=>{send("applyscan",{selected:[...get("results").querySelectorAll(":checked")].map(b=>b.value)});get("review").close()};
+
+get("settings-sites").onclick=get("filters-sites").onclick=()=>{
+  document.querySelector('[data-page="settings"]').click();
+  get("settings-overview").hidden=true;
+  get("site-settings").hidden=false;
+  studySites.open();
+};
+get("sites-back").onclick=()=>{showAbout(false);get("settings-sites").focus()};
+
 send("ready");
 </script></body></html>

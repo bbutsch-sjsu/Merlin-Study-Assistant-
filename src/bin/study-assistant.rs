@@ -1,6 +1,11 @@
 #![windows_subsystem = "windows"]
+#[path = "../desktop/app_picker.rs"]
+mod app_picker;
 #[path = "../desktop/discovery.rs"]
 mod discovery;
+#[path = "../desktop/site_catalog.rs"]
+mod site_catalog;
+use std::collections::BTreeMap;
 use discovery::Program;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
@@ -16,10 +21,10 @@ use std::{
     time::{Duration, Instant},
 };
 use study_window_host::study_browser::{self, Browser, BrowserKind, Policy};
-use study_window_host::{APPS, ForegroundGuard};
+use study_window_host::ForegroundGuard;
 use tao::event_loop::EventLoopProxy;
 #[cfg(windows)]
-use tao::platform::windows::WindowBuilderExtWindows;
+use tao::platform::windows::{WindowBuilderExtWindows, WindowExtWindows};
 use tao::window::Theme;
 use tao::{
     dpi::LogicalSize,
@@ -39,7 +44,13 @@ use wry::{NewWindowResponse, WebContext, WebView, WebViewBuilder};
 struct Settings {
     minutes: u16,
     apps: Vec<String>,
-    sites: Vec<String>,
+    auto_scan: bool,
+    #[serde(rename = "sites", skip_serializing)]
+    legacy_sites: Option<Vec<String>>,
+    domain_rules: BTreeMap<String, bool>,
+    page_rules: BTreeMap<String, bool>,
+    youtube_cleanup: bool,
+    reddit_cleanup: bool,
     theme: String,
     browser: Option<BrowserKind>,
     debloat: bool,
@@ -48,25 +59,28 @@ struct Settings {
     brown_noise: bool,
     noise_volume: u8,
     programs: Vec<Program>,
-    reviewed: Vec<String>,
+
 }
 impl Default for Settings {
     fn default() -> Self {
         Self {
             minutes: 25,
             apps: vec![],
-            sites: ["tiktok.com", "instagram.com", "x.com", "twitch.tv"]
-                .map(String::from)
-                .to_vec(),
+            auto_scan: true,
+            legacy_sites: None,
+            domain_rules: BTreeMap::new(),
+            page_rules: BTreeMap::new(),
+            youtube_cleanup: true,
+            reddit_cleanup: true,
             theme: "system".into(),
-            browser: None,
+            browser: Some(BrowserKind::Firefox),
             debloat: true,
             remember_tabs: false,
             blur_timer: true,
             brown_noise: false,
             noise_volume: 25,
             programs: vec![],
-            reviewed: vec![],
+
         }
     }
 }
@@ -84,8 +98,12 @@ enum Action {
     AccessibilitySettings,
     End,
     DismissCompletion,
-    Apps { apps: Vec<String> },
-    Sites { sites: Vec<String> },
+    SelectApp { id: String, enabled: bool, revision: u64 },
+    PickApp,
+    RemoveCustomApp { id: String },
+    OpenCatalog,
+    SiteRule { address: String, scope: String, blocked: Option<bool> },
+    SiteCleanup { site: String, enabled: bool },
     AddLinks { urls: Vec<String> },
     RemoveLink { url: String },
     Open,
@@ -96,16 +114,15 @@ enum Action {
     RememberTabs { enabled: bool },
     BlurTimer { enabled: bool },
     BrownNoise { enabled: bool, volume: u8 },
+    AppControls,
     Scan,
-    CancelScan,
-    ApplyScan {
-        selected: Vec<String>,
-    },
+    AutoScan { enabled: bool },
 }
 enum UiEvent {
     Command(Action),
-    Scanned(u64, Result<Vec<Program>, String>),
+    Scanned(Result<Vec<String>, String>),
     FirefoxInstalled(std::io::Result<Browser>),
+    AppPicked(std::io::Result<Option<Program>>),
 }
 
 struct Session {
@@ -135,39 +152,46 @@ impl Session {
         })
     }
 }
+fn migrate_app_choices(settings: &mut Settings) {
+    let mut selected = Vec::new();
+    for id in &settings.apps {
+        if let Some(custom) = settings.programs.iter().find(|p| p.category == "Custom" && p.id == *id) {
+            if app_picker::is_custom(custom) { selected.push(custom.id.clone()); }
+            continue;
+        }
+        // Older builds stored executable names, aliases, or installed paths.
+        if let Some((_, _, canonical)) = std::path::Path::new(id).file_name()
+            .and_then(|name| name.to_str()).and_then(study_window_host::product)
+        {
+            selected.push(canonical.to_owned());
+        }
+    }
+    selected.sort();
+    selected.dedup();
+    settings.apps = selected;
+    settings.programs.retain(app_picker::is_custom);
+    settings.programs.sort_by(|a, b| a.id.cmp(&b.id));
+    settings.programs.dedup_by(|a, b| a.id == b.id);
+}
+
 fn suggested_break(minutes: u16) -> u16 {
     ((minutes + 1) / 3).clamp(1, 30)
 }
-fn address(text: &str) -> Option<Url> {
-    let s = text.trim();
-    let candidate = if s.contains("://") {
-        s.to_owned()
-    } else {
-        format!("https://{s}")
-    };
-    let url = Url::parse(&candidate).ok()?;
-    (matches!(url.scheme(), "https" | "http")
-        && url.host().is_some()
-        && url.username().is_empty()
-        && url.password().is_none())
-    .then_some(url)
-}
-fn domains(list: Vec<String>) -> Option<Vec<String>> {
-    let mut result = vec![];
-    for text in list {
-        let url = address(&text)?;
-        if url.path() != "/" || url.query().is_some() || url.fragment().is_some() {
-            return None;
-        }
-        let host = url.host_str()?.trim_end_matches('.').to_owned();
-        if host.is_empty() {
-            return None;
-        }
-        if !result.contains(&host) {
-            result.push(host)
+fn migrate_site_rules(settings: &mut Settings) {
+    let Some(old) = settings.legacy_sites.take() else { return };
+    // A previous install serialized its four shipping defaults just like personal choices.
+    let previous = ["tiktok.com", "instagram.com", "x.com", "twitch.tv"];
+    if old.len() == previous.len() && previous.iter().all(|d| old.iter().any(|s| s == d)) {
+        return;
+    }
+    for host in previous {
+        if !old.iter().any(|s| s == host) {
+            settings.domain_rules.entry(host.into()).or_insert(false);
         }
     }
-    Some(result)
+    for host in old.iter().filter_map(|s| site_catalog::domain(s)) {
+        settings.domain_rules.entry(host).or_insert(true);
+    }
 }
 fn temporary_page(text: &str) -> Option<String> {
     let text = text.trim();
@@ -189,19 +213,21 @@ struct App {
     ui: WebView,
     browsers: Vec<Browser>,
     installing_firefox: bool,
+    picking_app: bool,
     windows_browser: Option<BrowserKind>,
     proxy: EventLoopProxy<UiEvent>,
-    staged: Vec<Program>,
-    scan_id: u64,
-    scanning: bool,
+    inventory: discovery::Inventory,
     policy: Option<Policy>,
+    effective_domains: (Vec<String>, Vec<String>),
     browser_pid: u32,
     next_presence: Instant,
     launched_pid: u32,
+    firefox_launch: Option<Instant>,
     session: Rc<RefCell<Session>>,
     path: PathBuf,
     guard: ForegroundGuard,
     app_controls_available: bool,
+    minimize_open_pending: bool,
     last_second: Option<u64>,
 }
 impl App {
@@ -242,7 +268,7 @@ impl App {
             json!(self.session.borrow().temporary_links), json!(message), clear_input
         ));
     }
-    fn persist(&self) {
+    fn persist(&self) -> bool {
         let result = (|| -> std::io::Result<()> {
             let tmp = self
                 .path
@@ -253,6 +279,7 @@ impl App {
         if result.is_err() {
             self.notice("Your settings could not be saved.")
         }
+        result.is_ok()
     }
     fn write_policy(&mut self) {
         let session = self.session.borrow();
@@ -264,14 +291,21 @@ impl App {
                 .filter(|p| p.end > 0)
                 .map_or_else(|| study_browser::epoch() + session.left(), |p| p.end)
         };
-        let policy = Policy {
+        let mut policy = Policy {
+            policy_revision: self.policy.as_ref().map_or(0, |p| p.policy_revision),
             end,
             session_id: if end > 0 { session.id } else { 0 },
-            sites: session.settings.sites.clone(),
+            sites: if end > 0 { self.effective_domains.0.clone() } else { Vec::new() },
+            allowed_domains: if end > 0 { self.effective_domains.1.clone() } else { Vec::new() },
+            allowed_pages: session.settings.page_rules.iter().filter(|(_, b)| !**b).map(|(p, _)| p.clone()).collect(),
+            blocked_pages: session.settings.page_rules.iter().filter(|(_, b)| **b).map(|(p, _)| p.clone()).collect(),
+            youtube_cleanup: session.settings.youtube_cleanup,
+            reddit_cleanup: session.settings.reddit_cleanup,
             debloat: session.settings.debloat,
             temporary_links: if end > 0 { session.temporary_links.clone() } else { Vec::new() },
         };
         if self.policy.as_ref() != Some(&policy) {
+            policy.policy_revision = if end > 0 { policy.policy_revision + 1 } else { 0 };
             if study_browser::atomic(
                 &self.path.with_file_name("study-profile-policy.json"),
                 &serde_json::to_vec(&policy).unwrap(),
@@ -285,20 +319,34 @@ impl App {
         }
     }
     fn launch(&mut self) {
+        // Let the in-flight Firefox process acquire the profile lock before another open request.
+        if self.firefox_launch.is_some_and(|t| t.elapsed() < Duration::from_secs(3)) {
+            return;
+        }
         match self.browser() {
             // On macOS a Chromium launch can hand off to an existing profile and exit.
             // Resolve that profile in Browser::launch instead of activating the cached PID.
-            Some(b) if (!cfg!(target_os = "macos") || b.kind.gecko())
+            Some(b) if b.kind != BrowserKind::Firefox && (!cfg!(target_os = "macos") || b.kind.gecko())
                 && study_browser::show(self.launched_pid) => return,
             Some(b) => match b.launch(self.path.parent().unwrap()) {
-                Ok(pid) => { self.launched_pid = pid; self.next_presence = Instant::now(); }
+                Ok(pid) => {
+                    let now = Instant::now();
+                    self.firefox_launch = (b.kind == BrowserKind::Firefox).then_some(now);
+                    self.launched_pid = pid;
+                    self.next_presence = now;
+                }
                 Err(e) => self.notice(&e.to_string()),
             },
-            None => self.notice("Filtered study profiles currently support LibreWolf, Firefox, Chrome, Edge and Brave.")
+            None if self.session.borrow().settings.browser == Some(BrowserKind::Firefox) =>
+                self.notice("Choose Set up Firefox to open your study profile."),
+            None => self.notice("Choose a supported study browser in Settings.")
         }
     }
     fn browser(&self) -> Option<&Browser> {
         let preferred = self.session.borrow().settings.browser;
+        if preferred == Some(BrowserKind::Firefox) {
+            return self.browsers.iter().find(|b| b.kind == BrowserKind::Firefox);
+        }
         preferred
             .into_iter()
             .chain(self.windows_browser)
@@ -306,13 +354,10 @@ impl App {
     }
     fn browser_ui(&self) {
         let browser = self.browser();
-        let folder = browser.and_then(|b| {
-            let base = study_browser::assets().ok()?;
-            Some(base.join(if b.kind.gecko() {
-                "gecko/manifest.json"
-            } else {
-                "chromium"
-            }))
+        let filters_path = browser.and_then(|b| {
+            study_browser::assets()
+                .ok()
+                .map(|assets| b.kind.filters_setup_path(&assets))
         });
         let installed: Vec<_> = self
             .browsers
@@ -320,25 +365,22 @@ impl App {
             .map(|browser| (browser.kind, browser.kind.name()))
             .collect();
         let can_install_firefox = !self.browsers.iter().any(|b| b.kind == BrowserKind::Firefox);
-        let install_help = if cfg!(windows) {
-            "Complete setup in the Firefox installer when it opens."
-        } else {
-            "Study Assistant is downloading and installing Firefox."
-        };
+        let install_help = "Study Assistant is downloading and setting up Firefox for this account.";
         let _ = self.ui.evaluate_script(&format!(
             "window.restoreBrowserSettings({}, {}, {}, {}, {}, {}, {}, {})",
             json!(self.session.borrow().settings.browser),
             json!(self.windows_browser.map(BrowserKind::name)),
             json!(installed),
             json!(browser.map(|b| b.kind.name())),
-            json!(folder),
+            json!(filters_path),
             can_install_firefox,
             self.installing_firefox,
             json!(install_help),
         ));
     }
     fn install_firefox(&mut self) {
-        if self.installing_firefox || self.session.borrow().left() > 0 {
+        if self.installing_firefox || (self.session.borrow().left() > 0
+            && self.session.borrow().settings.browser != Some(BrowserKind::Firefox)) {
             return;
         }
         self.installing_firefox = true;
@@ -353,7 +395,61 @@ impl App {
             "window.restoreSettings({})",
             json!(self.session.borrow().settings)
         ));
+        self.inventory_ui();
         self.browser_ui();
+    }
+    fn inventory_ui(&self) {
+        let _ = self.ui.evaluate_script(&format!(
+            "window.appInventory({}, {}, {}, {})",
+            json!(discovery::catalog()),
+            json!(self.inventory.installed),
+            self.inventory.scanning,
+            json!(self.inventory.error),
+        ));
+    }
+    fn scan_apps(&mut self, refresh: bool) {
+        if !self.inventory.begin(refresh) {
+            return;
+        }
+        self.inventory_ui();
+        let proxy = self.proxy.clone();
+        std::thread::spawn(move || {
+            let result = discovery::scan().map_err(|_| "Could not read the local app inventory. Try Refresh.".to_owned());
+            let _ = proxy.send_event(UiEvent::Scanned(result));
+        });
+    }
+    fn pick_app(&mut self) {
+        if self.picking_app { return; }
+        self.picking_app = true;
+        let _ = self.ui.evaluate_script("window.appPickerBusy(true)");
+        let proxy = self.proxy.clone();
+        #[cfg(windows)]
+        let owner = self.window.hwnd();
+        #[cfg(target_os = "macos")]
+        let owner = 0;
+        std::thread::spawn(move || {
+            let _ = proxy.send_event(UiEvent::AppPicked(app_picker::pick(owner)));
+        });
+    }
+    fn update_custom_app(&mut self, id: String, program: Option<Program>) {
+        let adding = program.is_some();
+        let mut session = self.session.borrow_mut();
+        let settings = &mut session.settings;
+        if !adding && !settings.programs.iter().any(|p| p.id == id) { return; }
+        settings.programs.retain(|p| p.id != id);
+        settings.apps.retain(|a| *a != id);
+        if let Some(program) = program {
+            settings.programs.push(program);
+            settings.apps.push(id);
+        }
+        let _ = self.ui.evaluate_script(&format!(
+            "window.customAppsChanged({}, {}, {})",
+            json!(settings.programs), json!(settings.apps), adding
+        ));
+        drop(session);
+        self.guard = Default::default();
+        self.minimize_open_pending = true;
+        self.persist();
     }
     fn choose_browser(&mut self, browser: Option<BrowserKind>) {
         if self.session.borrow().left() > 0 {
@@ -365,6 +461,7 @@ impl App {
             self.session.borrow_mut().settings.browser = browser;
             if self.browser().map(|b| b.kind) != previous {
                 self.launched_pid = 0;
+                self.firefox_launch = None;
                 self.browser_pid = 0;
                 self.next_presence = Instant::now();
             }
@@ -372,28 +469,34 @@ impl App {
         }
         self.browser_ui();
     }
-    fn apply_scan(&mut self, selected: Vec<String>) {
-        if self.scanning || self.staged.is_empty() {
+    fn set_site_rule(&mut self, address: &str, scope: &str, blocked: Option<bool>) {
+        let key = match scope {
+            "domain" => site_catalog::domain(address),
+            "page" if site_catalog::domain(address).is_some() && !address.contains("://") =>
+                temporary_page(&format!("https://{}", address.trim())),
+            "page" => temporary_page(address),
+            _ => None,
+        };
+        let Some(key) = key else {
+            let _ = self.ui.evaluate_script("window.studySites.message('Enter a valid HTTP or HTTPS address without sign-in credentials.')");
             return;
+        };
+        let mut session = self.session.borrow_mut();
+        let settings = &mut session.settings;
+        let rules = if scope == "domain" { &mut settings.domain_rules } else { &mut settings.page_rules };
+        if let Some(blocked) = blocked {
+            rules.insert(key.clone(), blocked);
+        } else {
+            rules.remove(&key);
         }
-        let mut s = self.session.borrow_mut();
-        for program in self.staged.drain(..) {
-            s.settings.apps.retain(|a| *a != program.id);
-            s.settings.programs.retain(|p| p.id != program.id);
-            if selected.contains(&program.id) {
-                s.settings.apps.push(program.id.clone());
-                if !APPS.contains(&program.id.as_str()) {
-                    s.settings.programs.push(program.clone());
-                }
-            }
-            if program.category != "Other" && !s.settings.reviewed.contains(&program.id) {
-                s.settings.reviewed.push(program.id);
-            }
+        if scope == "domain" {
+            self.effective_domains = site_catalog::effective_domains(&settings.domain_rules);
         }
-        drop(s);
-        self.guard = Default::default();
-        self.persist();
-        self.settings_ui();
+        drop(session);
+        let saved = self.persist();
+        let _ = self.ui.evaluate_script(&format!(
+            "window.studySites.changed({}, {}, {}, {})", json!(key), json!(scope), json!(blocked), saved
+        ));
     }
     fn command(&mut self, action: Action) {
         if self.session.borrow_mut().finish_if_due() {
@@ -419,6 +522,7 @@ impl App {
                     s.paused = false;
                 }
                 self.guard = Default::default();
+                self.minimize_open_pending = true;
                 self.persist();
                 self.write_policy();
                 self.launch();
@@ -463,6 +567,7 @@ impl App {
                 let mut s = self.session.borrow_mut();
                 if s.left() > 0 {
                     s.paused = !s.paused;
+                    self.minimize_open_pending = !s.paused;
                 }
                 self.guard = Default::default();
             }
@@ -474,32 +579,46 @@ impl App {
                     );
                 }
             }
-            Action::Apps { apps }
-                if apps.iter().all(|a| {
-                    APPS.contains(&a.as_str())
-                        || self
-                            .session
-                            .borrow()
-                            .settings
-                            .programs
-                            .iter()
-                            .any(|p| p.id == *a)
-                }) =>
-            {
-                self.session.borrow_mut().settings.apps = apps;
-                self.guard = Default::default();
+            Action::SelectApp { id, enabled, revision } => {
+                let mut s = self.session.borrow_mut();
+                let known = discovery::catalog_contains(&id)
+                    || s.settings.programs.iter().any(|p| p.id == id);
+                if known {
+                    s.settings.apps.retain(|a| a != &id);
+                    if enabled { s.settings.apps.push(id.clone()); }
+                }
+                drop(s);
+                if known {
+                    self.guard = Default::default();
+                    self.minimize_open_pending = true;
+                    self.persist();
+                }
+                let _ = self.ui.evaluate_script(&format!(
+                    "window.appChoiceChanged({}, {}, {})", json!(id), known && enabled, revision
+                ));
+            }
+            Action::OpenCatalog => {
+                let _ = self.ui.evaluate_script(&format!(
+                    "window.studySites.load({})", json!(site_catalog::entries())
+                ));
+            }
+            Action::SiteRule { address, scope, blocked } => {
+                self.set_site_rule(&address, &scope, blocked);
+            }
+            Action::SiteCleanup { site, enabled } => {
+                let mut session = self.session.borrow_mut();
+                match site.as_str() {
+                    "youtube" => session.settings.youtube_cleanup = enabled,
+                    "reddit" => session.settings.reddit_cleanup = enabled,
+                    _ => return,
+                }
+                drop(session);
                 self.persist();
             }
-            Action::Sites { sites } => {
-                if let Some(rules) = domains(sites) {
-                    self.session.borrow_mut().settings.sites = rules;
-                    self.persist();
-
-                    self.notice("Website settings saved.")
-                } else {
-                    self.notice("Use one domain per line, without a page path.")
-                }
-            }
+            Action::PickApp => self.pick_app(),
+            Action::RemoveCustomApp { id } => self.update_custom_app(id, None),
+            Action::Open if self.browser().is_none()
+                && self.session.borrow().settings.browser == Some(BrowserKind::Firefox) => self.install_firefox(),
             Action::Open => self.launch(),
             Action::Theme { theme } if ["dark", "light", "system"].contains(&theme.as_str()) => {
                 self.window.set_theme(theme_value(&theme));
@@ -537,23 +656,15 @@ impl App {
                 self.session.borrow_mut().settings.debloat = enabled;
                 self.persist();
             }
-            Action::Scan if !self.scanning => {
-                self.scan_id += 1;
-                self.scanning = true;
-                self.staged.clear();
-                let id = self.scan_id;
-                let proxy = self.proxy.clone();
-                std::thread::spawn(move || {
-                    let result = discovery::scan().map_err(|e| e.to_string());
-                    let _ = proxy.send_event(UiEvent::Scanned(id, result));
-                });
+            Action::AppControls if self.session.borrow().settings.auto_scan => self.scan_apps(false),
+            Action::Scan => self.scan_apps(true),
+            Action::AutoScan { enabled } => {
+                self.session.borrow_mut().settings.auto_scan = enabled;
+                self.persist();
+                if enabled {
+                    self.scan_apps(false);
+                }
             }
-            Action::CancelScan => {
-                self.scan_id += 1;
-                self.scanning = false;
-                self.staged.clear();
-            }
-            Action::ApplyScan { selected } => self.apply_scan(selected),
             _ => {}
         }
         self.write_policy();
@@ -579,21 +690,37 @@ impl App {
                 if let Some(chromium) = browser.filter(|b| !b.kind.gecko()) {
                     // The study window must stay usable, including during first-time filter setup.
                     let browser_pid = chromium.running_chromium_pid(root).unwrap_or(0);
-                    if browser_pid == 0 && self.browser_pid != 0 {
-                        self.launched_pid = 0;
-                    }
                     (presence.filter(|p| p.pid == browser_pid), browser_pid)
                 } else {
                     (presence, browser_pid)
                 };
+            // The Firefox launcher can exit before the profile connects its filters.
+            // Resolve the owner of the study profile before applying any window controls.
+            #[cfg(target_os = "macos")]
+            let chromium_closed = browser.is_some_and(|b| !b.kind.gecko()) && browser_pid == 0 && self.browser_pid != 0;
+            let firefox = browser.filter(|b| b.kind == BrowserKind::Firefox);
+            let browser_pid = if let Some(b) = firefox.filter(|_| browser_pid == 0 && self.launched_pid != 0) {
+                if self.browser_pid != 0 && b.has_live_pid(self.browser_pid) {
+                    self.browser_pid
+                } else {
+                    b.running_firefox_pid(root).unwrap_or(0)
+                }
+            } else {
+                browser_pid
+            };
+            let is_firefox = firefox.is_some();
+            #[cfg(target_os = "macos")]
+            if chromium_closed { self.launched_pid = 0; }
+            if is_firefox && (browser_pid != 0 || self.firefox_launch.is_some_and(|t| t.elapsed() > Duration::from_secs(10))) {
+                self.firefox_launch = None;
+            }
+            if is_firefox && browser_pid == 0 && self.firefox_launch.is_none() {
+                self.launched_pid = 0;
+            }
             self.browser_pid = browser_pid;
-            let expected = self
-                .policy
-                .as_ref()
-                .filter(|p| p.end > study_browser::epoch())
-                .cloned()
-                .unwrap_or_default();
-            let connected = presence.is_some_and(|p| p.policy == expected);
+            let expected = self.policy.as_ref().filter(|p| p.end > study_browser::epoch())
+                .map_or((0, 0), |p| (p.session_id, p.policy_revision));
+            let connected = presence.is_some_and(|p| (p.session_id, p.policy_revision) == expected);
             if self.browser_pid != 0 {
                 self.launched_pid = self.browser_pid;
             }
@@ -611,7 +738,15 @@ impl App {
                 && !s.paused
                 && !s.settings.apps.is_empty()
                 && self.app_controls_available
+                && self.firefox_launch.is_none()
             {
+                if self.minimize_open_pending {
+                    self.minimize_open_pending = false;
+                    let exempt = if self.browser_pid != 0 { self.browser_pid } else { self.launched_pid };
+                    if let Some(app) = self.guard.minimize_open(&s.settings.apps, exempt, || s.left() > 0) {
+                        self.notice(&format!("Could not minimize an open {app} window."));
+                    }
+                }
                 if let Some((app, false)) = self.guard.sample_except(
                     &s.settings.apps,
                     if self.browser_pid != 0 {
@@ -633,8 +768,8 @@ impl App {
             self.links_ui("", true);
             self.window.request_user_attention(Some(tao::window::UserAttentionType::Informational));
         }
+        if finished { self.write_policy(); }
         if finished || self.last_second != Some(left) {
-            self.write_policy();
             self.render()
         }
     }
@@ -701,43 +836,19 @@ fn run() -> Result<(), Box<dyn Error>> {
         }
         Err(error) => return Err(error.into()),
     };
+    #[cfg(target_os = "macos")]
+    if !smoke_test {
+        study_window_host::macos::install_desktop_shortcut(&root);
+    }
     let path = root.join("settings.json");
     let mut settings: Settings = fs::read(&path)
         .ok()
         .and_then(|b| serde_json::from_slice(&b).ok())
         .unwrap_or_default();
-    let migrate = |ids: &mut Vec<String>| {
-        *ids = ids
-            .iter()
-            .filter_map(|id| {
-                let exe = std::path::Path::new(id).file_name()?.to_str()?;
-                study_window_host::product(exe).map(|(_, _, id)| id.to_string())
-            })
-            .collect();
-        ids.sort();
-        ids.dedup();
-    };
+    migrate_site_rules(&mut settings);
+    let effective_domains = site_catalog::effective_domains(&settings.domain_rules);
     settings.noise_volume = settings.noise_volume.min(100);
-    migrate(&mut settings.apps);
-    migrate(&mut settings.reviewed);
-    settings.programs.retain_mut(|p| {
-        #[cfg(target_os = "macos")]
-        let identity = study_window_host::product(&p.id);
-        #[cfg(windows)]
-        let identity = std::path::Path::new(&p.path)
-            .file_name()
-            .and_then(|e| e.to_str())
-            .and_then(study_window_host::product);
-        let Some((name, category, id)) = identity else {
-            return false;
-        };
-        p.name = name.into();
-        p.category = category.into();
-        p.id = id.into();
-        !APPS.contains(&id)
-    });
-    settings.programs.sort_by(|a, b| a.id.cmp(&b.id));
-    settings.programs.dedup_by(|a, b| a.id == b.id);
+    migrate_app_choices(&mut settings);
     let theme = theme_value(&settings.theme);
     let session = Rc::new(RefCell::new(Session {
         settings,
@@ -800,6 +911,14 @@ fn run() -> Result<(), Box<dyn Error>> {
                     response.header("Content-Type", "text/css; charset=utf-8"),
                     include_bytes!("../../desktop/study-layout.css"),
                 ),
+                "/app-controls.js" => (
+                    response.header("Content-Type", "application/javascript"),
+                    include_bytes!("../../desktop/app-controls.js"),
+                ),
+                "/site-settings.js" => (
+                    response.header("Content-Type", "application/javascript"),
+                    include_bytes!("../../desktop/site-settings.js"),
+                ),
                 "/brown-noise.js" => (
                     response.header("Content-Type", "application/javascript"),
                     include_bytes!("../../desktop/brown-noise.js"),
@@ -837,19 +956,21 @@ fn run() -> Result<(), Box<dyn Error>> {
         ui,
         browsers: Browser::installed(default),
         installing_firefox: false,
+        picking_app: false,
         windows_browser,
         proxy: events.create_proxy(),
-        staged: vec![],
-        scan_id: 0,
-        scanning: false,
+        inventory: Default::default(),
         policy: None,
+        effective_domains,
         browser_pid: 0,
         next_presence: Instant::now(),
         launched_pid: 0,
+        firefox_launch: None,
         session,
         path,
         guard: Default::default(),
         app_controls_available: !cfg!(target_os = "macos"),
+        minimize_open_pending: false,
         last_second: None,
     };
     let mut next = Instant::now();
@@ -880,6 +1001,15 @@ fn run() -> Result<(), Box<dyn Error>> {
                 return;
             }
             Event::UserEvent(UiEvent::Command(cmd)) => app.command(cmd),
+            Event::UserEvent(UiEvent::AppPicked(result)) => {
+                app.picking_app = false;
+                let _ = app.ui.evaluate_script("window.appPickerBusy(false)");
+                match result {
+                    Ok(Some(program)) => app.update_custom_app(program.id.clone(), Some(program)),
+                    Ok(None) => {}
+                    Err(error) => app.notice(&error.to_string()),
+                }
+            }
             Event::UserEvent(UiEvent::FirefoxInstalled(result)) => {
                 app.installing_firefox = false;
                 match result {
@@ -889,9 +1019,9 @@ fn run() -> Result<(), Box<dyn Error>> {
                         }
                         if app.session.borrow().left() == 0 {
                             app.choose_browser(Some(BrowserKind::Firefox));
-                            app.notice(
-                                "Firefox is ready. Open the study browser to connect its filters.",
-                            );
+                            app.launch();
+                        } else if app.session.borrow().settings.browser == Some(BrowserKind::Firefox) {
+                            app.launch();
                         } else {
                             app.notice("Firefox is ready to select after this session.");
                         }
@@ -900,22 +1030,9 @@ fn run() -> Result<(), Box<dyn Error>> {
                 }
                 app.browser_ui();
             }
-            Event::UserEvent(UiEvent::Scanned(id, result)) if app.scan_id == id => {
-                app.scanning = false;
-                match result {
-                    Ok(records) => {
-                        app.staged = records;
-                        let _ = app.ui.evaluate_script(&format!(
-                            "window.reviewApps({},null)",
-                            json!(app.staged)
-                        ));
-                    }
-                    Err(e) => {
-                        let _ = app
-                            .ui
-                            .evaluate_script(&format!("window.reviewApps([], {})", json!(e)));
-                    }
-                }
+            Event::UserEvent(UiEvent::Scanned(result)) => {
+                app.inventory.finish(result);
+                app.inventory_ui();
             }
             _ => {}
         }
@@ -960,6 +1077,30 @@ fn main() {
 mod tests {
     use super::*;
     #[test]
+    fn migration_keeps_exact_custom_choices_and_discards_scan_paths() {
+        #[cfg(windows)]
+        let path = r"C:\Games\steam.exe";
+        #[cfg(target_os = "macos")]
+        let path = "/Applications/Classroom.app";
+        let id = if cfg!(windows) { path.to_lowercase() } else { path.to_owned() };
+        let mut settings: Settings = serde_json::from_value(json!({
+            "apps": ["steamwebhelper.exe", id.clone()],
+            "programs": [
+                {"name": "Steam", "category": "Game launcher", "id": "steam.exe", "path": "old installation"},
+                {"name": "Custom", "category": "Custom", "id": id, "path": path}
+            ]
+        })).unwrap();
+        migrate_app_choices(&mut settings);
+        assert_eq!(settings.programs.len(), 1);
+        assert_eq!(settings.programs[0].id, id);
+        assert!(settings.apps.contains(&id) && settings.apps.contains(&"steam.exe".to_string()));
+        settings.apps.clear();
+        migrate_app_choices(&mut settings);
+        assert!(settings.apps.is_empty());
+        assert_eq!(settings.programs.len(), 1, "An unchecked custom app stays available.");
+    }
+
+    #[test]
     fn exact_temporary_page() {
         assert_eq!(temporary_page("HTTPS://Example.org:443/Unit?part=2#notes").as_deref(),
             Some("https://example.org/Unit?part=2"));
@@ -975,11 +1116,14 @@ mod tests {
         }
     }
     #[test]
-    fn domain_rules() {
-        assert_eq!(
-            domains(vec!["Example.COM".into(), "example.com".into()]),
-            Some(vec!["example.com".into()])
-        );
-        assert!(domains(vec!["https://example.com/path".into()]).is_none());
+    fn migrates_only_personal_choices_from_the_old_blocklist() {
+        let mut s: Settings = serde_json::from_value(json!({"sites":["tiktok.com","instagram.com","x.com","twitch.tv"]})).unwrap();
+        migrate_site_rules(&mut s);
+        assert!(s.domain_rules.is_empty());
+        s.legacy_sites = Some(vec!["example.org".into(), "instagram.com".into()]);
+        migrate_site_rules(&mut s);
+        assert_eq!(s.domain_rules["example.org"], true);
+        assert_eq!(s.domain_rules["x.com"], false);
+        assert!(!serde_json::to_value(s).unwrap().as_object().unwrap().contains_key("sites"));
     }
 }

@@ -2,6 +2,12 @@ const api = globalThis.browser || chrome;
 const el = id => document.getElementById(id);
 const hold = el("hold");
 let target, policy, attempt;
+let blockedRule = StudySites.matcher({});
+function updatePolicy(next) {
+  policy = next;
+  blockedRule = StudySites.matcher(next || {});
+  render();
+}
 try {
   const url = new URL(location.hash.slice(1));
   if (["http:", "https:"].includes(url.protocol) && !url.username && !url.password) target = url;
@@ -19,9 +25,8 @@ function cancel() {
 }
 function render() {
   const seconds = Math.ceil((policy?.end || 0) - Date.now()/1000);
-  const host = target?.hostname.toLowerCase().replace(/\.$/, "");
-  const rule = policy?.sites?.filter(s => host === s || host?.endsWith("." + s)).sort((a,b) => b.length - a.length)[0];
-  const blocked = seconds > 0 && rule && !policy?.exceptions?.includes(target?.href.split("#")[0]);
+  const rule = target && blockedRule(target.href);
+  const blocked = seconds > 0 && rule;
   el("heading").textContent = blocked ? "Page blocked" : target && policy ? "Page available" : "Page details unavailable";
   el("why").textContent = blocked ? "Your blocked websites rule for " + rule + " applies to this page."
     : !target ? "The original web address could not be recovered." : !policy ? "Waiting for the study browser to connect." :
@@ -85,7 +90,7 @@ el("back").onclick = async () => {
   await api.tabs.remove(tab.id);
 };
 api.storage.onChanged.addListener((changes, area) => {
-  if (area === "local" && changes.studyPolicy) { policy = changes.studyPolicy.newValue; render(); }
+  if (area === "local" && changes.studyPolicy) updatePolicy(changes.studyPolicy.newValue);
 });
-api.storage.local.get("studyPolicy").then(data => { policy = data.studyPolicy; render(); });
+api.storage.local.get("studyPolicy").then(data => updatePolicy(data.studyPolicy));
 setInterval(render, 1000);

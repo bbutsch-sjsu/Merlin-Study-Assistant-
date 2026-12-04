@@ -1,5 +1,6 @@
 #import <AppKit/AppKit.h>
 #import <ApplicationServices/ApplicationServices.h>
+#import <dispatch/dispatch.h>
 #include <string.h>
 #include <sys/sysctl.h>
 
@@ -21,6 +22,49 @@ int studyDefault(char *out, size_t size) {
 }
 int studyIdentity(int pid, char *out, size_t size) {
     @autoreleasepool { return copyString([NSRunningApplication runningApplicationWithProcessIdentifier:pid].bundleIdentifier,out,size); }
+}
+static NSString *appLocation(NSURL *url) {
+    return url.URLByResolvingSymlinksInPath.URLByStandardizingPath.path;
+}
+int studyRunningAppLocation(int pid, char *out, size_t size) {
+    @autoreleasepool {
+        NSRunningApplication *app = [NSRunningApplication runningApplicationWithProcessIdentifier:pid];
+        return copyString(appLocation(app.bundleURL), out, size);
+    }
+}
+int studyPickApplication(char *out, size_t size) {
+    // Called on the picker worker. AppKit presents a sheet on its main queue;
+    // the study timer and its event loop continue to run while it is open.
+    if ([NSThread isMainThread]) return -1;
+    dispatch_semaphore_t done = dispatch_semaphore_create(0);
+    __block int result = 0;
+    dispatch_async(dispatch_get_main_queue(), ^{
+        NSOpenPanel *panel = [NSOpenPanel openPanel];
+        panel.title = @"Choose an app to minimize";
+        panel.allowedFileTypes = @[@"app"];
+        panel.canChooseFiles = YES;
+        panel.canChooseDirectories = NO;
+        panel.treatsFilePackagesAsDirectories = NO;
+        panel.allowsMultipleSelection = NO;
+        void (^finish)(NSModalResponse) = ^(NSModalResponse response) {
+            if (response == NSModalResponseOK) {
+                NSURL *url = panel.URL;
+                NSString *path = appLocation(url);
+                NSURL *binary = [NSBundle bundleWithURL:url].executableURL;
+                if (path && binary.path && [NSFileManager.defaultManager isExecutableFileAtPath:binary.path]
+                    && ![path isEqualToString:appLocation(NSBundle.mainBundle.bundleURL)])
+                    result = copyString(path, out, size) ? 1 : -1;
+                else
+                    result = -1;
+            }
+            dispatch_semaphore_signal(done);
+        };
+        NSWindow *window = NSApp.keyWindow ?: NSApp.mainWindow;
+        if (window) [panel beginSheetModalForWindow:window completionHandler:finish];
+        else [panel beginWithCompletionHandler:finish];
+    });
+    dispatch_semaphore_wait(done, DISPATCH_TIME_FOREVER);
+    return result;
 }
 static BOOL hasArgument(pid_t pid, const char *expected, char *buffer, size_t capacity) {
     int mib[] = {CTL_KERN, KERN_PROCARGS2, pid};
@@ -127,5 +171,44 @@ int studyMinimize(int pid) {
         if(window) CFRelease(window);
         CFRelease(app);
         return result==kAXErrorSuccess || result==kAXErrorNoValue;
+    }
+}
+
+int studyMinimizeOpen(const char *target, int exempt) {
+    @autoreleasepool {
+        if (!AXIsProcessTrusted()) return 0;
+        BOOL ok = YES;
+        NSString *valueTarget = @(target);
+        BOOL matchPath = valueTarget.isAbsolutePath;
+        NSArray<NSRunningApplication *> *instances = matchPath
+            ? NSWorkspace.sharedWorkspace.runningApplications
+            : [NSRunningApplication runningApplicationsWithBundleIdentifier:valueTarget];
+        for (NSRunningApplication *instance in instances) {
+            pid_t pid = instance.processIdentifier;
+            if (pid <= 0 || pid == exempt || instance.terminated || instance.hidden) continue;
+            if (matchPath && ![appLocation(instance.bundleURL) isEqualToString:valueTarget]) continue;
+            AXUIElementRef app = AXUIElementCreateApplication(pid);
+            AXUIElementSetMessagingTimeout(app, 0.25f);
+            CFTypeRef value = NULL;
+            AXError error = AXUIElementCopyAttributeValue(app, kAXWindowsAttribute, &value);
+            CFRelease(app);
+            if (error != kAXErrorSuccess || !value) {
+                if (!instance.terminated && error != kAXErrorNoValue) ok = NO;
+                if (value) CFRelease(value);
+                continue;
+            }
+            CFArrayRef windows = (CFArrayRef)value;
+            for (CFIndex i = 0; i < CFArrayGetCount(windows); i++) {
+                AXUIElementRef window = (AXUIElementRef)CFArrayGetValueAtIndex(windows, i);
+                AXUIElementSetMessagingTimeout(window, 0.25f);
+                Boolean settable = false;
+                if (AXUIElementIsAttributeSettable(window, kAXMinimizedAttribute, &settable) != kAXErrorSuccess || !settable)
+                    continue;
+                if (AXUIElementSetAttributeValue(window, kAXMinimizedAttribute, kCFBooleanTrue) != kAXErrorSuccess)
+                    ok = NO;
+            }
+            CFRelease(value);
+        }
+        return ok;
     }
 }

@@ -47,16 +47,22 @@ pub fn atomic(path: &Path, bytes: &[u8]) -> io::Result<()> {
 pub struct Policy {
     pub end: u64,
     pub session_id: u64,
+    pub policy_revision: u64,
     pub sites: Vec<String>,
     pub debloat: bool,
     pub temporary_links: Vec<String>,
+    pub allowed_domains: Vec<String>,
+    pub blocked_pages: Vec<String>,
+    pub allowed_pages: Vec<String>,
+    pub youtube_cleanup: bool,
+    pub reddit_cleanup: bool,
 }
 #[derive(Serialize, Deserialize, Default)]
 pub struct Presence {
     pub pid: u32,
     pub at: u64,
-    #[serde(default)]
-    pub policy: Policy,
+    pub session_id: u64,
+    pub policy_revision: u64,
 }
 pub fn presence(root: &Path, browser: BrowserKind) -> Option<Presence> {
     [
@@ -189,6 +195,21 @@ impl BrowserKind {
         ))
     }
 
+    pub fn filters_setup_path(self, assets: &Path) -> PathBuf {
+        match self {
+            Self::Firefox => {
+                let signed = assets.join("study-filters.xpi");
+                if signed.is_file() {
+                    signed
+                } else {
+                    assets.join("gecko/manifest.json")
+                }
+            }
+            Self::LibreWolf => assets.join("gecko/manifest.json"),
+            _ => assets.join("chromium"),
+        }
+    }
+
     #[cfg(target_os = "macos")]
     pub fn from_bundle(bundle: &str) -> Option<Self> {
         Self::from_exe(crate::macos::catalog_id(bundle)?)
@@ -275,7 +296,7 @@ impl Browser {
                 install_windows_firefox()?;
                 kind.installed_path().ok_or_else(|| {
                     io::Error::other(
-                        "Firefox was not found after setup. Complete the installer and try again.",
+                        "Firefox was not found after setup. Try installing it again in Settings.",
                     )
                 })?
             }
@@ -285,6 +306,31 @@ impl Browser {
 
     fn profile(&self, root: &Path) -> PathBuf {
         root.join("Profiles").join(self.kind.name())
+    }
+
+    pub fn has_live_pid(&self, pid: u32) -> bool {
+        if pid == 0 {
+            return false;
+        }
+        #[cfg(target_os = "macos")]
+        let kind = crate::macos::identity(pid)
+            .as_deref()
+            .and_then(BrowserKind::from_bundle);
+        #[cfg(windows)]
+        let kind = crate::windows_guard::executable(pid)
+            .and_then(|path| BrowserKind::from_exe(Path::new(&path).file_name()?.to_str()?));
+        kind == Some(self.kind)
+    }
+
+    pub fn running_firefox_pid(&self, root: &Path) -> Option<u32> {
+        if self.kind != BrowserKind::Firefox {
+            return None;
+        }
+        let profile = self.profile(root);
+        #[cfg(target_os = "macos")]
+        return crate::macos::profile_pid("org.mozilla.firefox", profile.as_os_str());
+        #[cfg(windows)]
+        return firefox_lock_owner(&profile).filter(|&pid| self.has_live_pid(pid));
     }
 
     fn chromium_profile_argument(&self, root: &Path) -> std::ffi::OsString {
@@ -357,6 +403,11 @@ impl Browser {
     pub fn launch(&self, root: &Path) -> io::Result<u32> {
         #[cfg(target_os = "macos")]
         self.register_host()?;
+        // Firefox's launcher may hand off to another PID before the add-on connects.
+        if let Some(pid) = self.running_firefox_pid(root) {
+            show(pid);
+            return Ok(pid);
+        }
         #[cfg(target_os = "macos")]
         let running = if self.kind.gecko() {
             presence(root, self.kind).map(|p| p.pid)
@@ -370,20 +421,19 @@ impl Browser {
         }
         let name = self.kind.name();
         let gecko = self.kind.gecko();
+        let auto_setup = self.kind == BrowserKind::LibreWolf;
         let profile = self.profile(root);
         if !profile.exists() {
             fs::create_dir_all(&profile)?;
             layout::seed(&profile, name, gecko);
         }
+        if self.kind == BrowserKind::Firefox {
+            layout::firefox_study_defaults(&profile)?;
+        }
         let mut c = Command::new(&self.path);
         let since = SystemTime::now();
         if gecko {
-            c.env("MOZ_MARIONETTE", "1")
-                .env(
-                    "MOZ_MARIONETTE_PREF_STATE_ACROSS_RESTARTS",
-                    r#"{"marionette.port":0}"#,
-                )
-                .args(["-no-remote", "-profile"])
+            c.args(["-no-remote", "-profile"])
                 .arg(&profile)
                 .arg("about:newtab");
         } else {
@@ -396,6 +446,12 @@ impl Browser {
             };
             c.arg(format!("{scheme}://extensions/"));
         }
+        if auto_setup {
+            c.env("MOZ_MARIONETTE", "1").env(
+                "MOZ_MARIONETTE_PREF_STATE_ACROSS_RESTARTS",
+                r#"{"marionette.port":0}"#,
+            );
+        }
         #[cfg(windows)]
         c.creation_flags(0x08000000);
         let child = c
@@ -404,7 +460,7 @@ impl Browser {
             .stdout(Stdio::null())
             .stderr(Stdio::null())
             .spawn()?;
-        if gecko {
+        if auto_setup {
             let ext = assets()?.join("gecko");
             let helper = env::current_exe()?
                 .with_file_name(format!("study-browser-link{}", env::consts::EXE_SUFFIX));
@@ -431,12 +487,50 @@ impl Browser {
     }
 }
 
+// Firefox opens parent.lock exclusively. Windows Restart Manager can identify
+// the owner even after Study Assistant restarts or Firefox's launcher exits.
+#[cfg(windows)]
+fn firefox_lock_owner(profile: &Path) -> Option<u32> {
+    use std::os::windows::ffi::OsStrExt;
+    use std::ptr::null;
+    use windows_sys::Win32::{
+        Foundation::{ERROR_SHARING_VIOLATION, ERROR_SUCCESS},
+        System::RestartManager::{
+            CCH_RM_SESSION_KEY, RM_PROCESS_INFO, RmEndSession, RmGetList, RmRegisterResources,
+            RmStartSession,
+        },
+    };
+
+    let lock = std::path::absolute(profile.join("parent.lock")).ok()?;
+    if fs::File::open(&lock).err()?.raw_os_error()? != ERROR_SHARING_VIOLATION as i32 {
+        return None;
+    }
+    let file: Vec<u16> = lock.as_os_str().encode_wide().chain(Some(0)).collect();
+    let mut key = [0; CCH_RM_SESSION_KEY as usize + 1];
+    let mut session = 0;
+    unsafe {
+        if RmStartSession(&mut session, 0, key.as_mut_ptr()) != ERROR_SUCCESS {
+            return None;
+        }
+        let mut info: RM_PROCESS_INFO = std::mem::zeroed();
+        let (mut needed, mut count, mut reasons) = (0, 1, 0);
+        let found = RmRegisterResources(session, 1, &file.as_ptr(), 0, null(), 0, null())
+            == ERROR_SUCCESS
+            && RmGetList(session, &mut needed, &mut count, &mut info, &mut reasons)
+                == ERROR_SUCCESS
+            && count == 1;
+        RmEndSession(session);
+        found.then_some(info.Process.dwProcessId)
+    }
+}
+
 #[cfg(windows)]
 fn install_windows_firefox() -> io::Result<()> {
     let system_root = env::var_os("SystemRoot")
         .map(PathBuf::from)
         .ok_or_else(|| io::Error::other("Windows could not locate PowerShell."))?;
     let output = Command::new(system_root.join("System32/WindowsPowerShell/v1.0/powershell.exe"))
+        .env_remove("PSModulePath")
         .args([
             "-NoLogo",
             "-NoProfile",
@@ -458,6 +552,24 @@ fn install_windows_firefox() -> io::Result<()> {
     } else {
         message
     }))
+}
+
+#[cfg(all(test, windows))]
+#[test]
+fn finds_the_owner_of_the_locked_firefox_profile() {
+    use std::os::windows::fs::OpenOptionsExt;
+    let profile = env::temp_dir().join(format!("study-lock-{}", std::process::id()));
+    fs::create_dir(&profile).unwrap();
+    let lock = fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .share_mode(0)
+        .open(profile.join("parent.lock"))
+        .unwrap();
+    assert_eq!(firefox_lock_owner(&profile), Some(std::process::id()));
+    drop(lock);
+    assert_eq!(firefox_lock_owner(&profile), None);
+    fs::remove_dir_all(profile).unwrap();
 }
 
 #[cfg(target_os = "macos")]

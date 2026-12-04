@@ -19,11 +19,17 @@ The November 30, 2026 review contains **90,237 distinct domain or path entries**
 | --- | ---: | --- |
 | Block | 60 | Recommend blocking the listed destination during a session. A row with a slash targets that path and its descendants only. |
 | Debloat | 90 | Keep the site available. Remove the surfaces listed below. |
-| Keep | 143 | Preserve the destination. Includes educational games, institutional media, authentication and content delivery. |
+| Keep | 150 | Preserve the destination. Includes educational games, institutional media, authentication and content delivery. |
 | Optional | 40 | Offer as an individual student choice. Leave accessible by default. |
-| Pack-only | 89,904 | Listed in one or more upstream categories. Leave accessible by default. These entries have a category recommendation, without an individual endorsement to block them. |
+| Pack-only | 89,897 | Upstream membership without an individual recommendation. The enabled social list supplies the shipping default for these entries. |
 
-The **current shipping defaults** are `tiktok.com`, `instagram.com`, `x.com` and `twitch.tv`, with subdomains. The proposed policy moves X to cleanup so students can follow a cited post. The app currently accepts domains in Browser filters. Path blocks and selectable category packs in this review are proposals.
+## Default website permissions in Study Assistant
+
+Settings includes every domain in the pinned HaGeZi Social Networks file and 227 additional whole-domain entries from the local curated policy. Of 8,554 searchable entries, 8,320 start blocked and 234 start allowed. The social list contributes 8,272 blocked and 55 allowed. The table above describes the larger review, which also includes optional game and gambling packs.
+
+An explicit curated decision takes precedence over the upstream social category. Curated mixed-use, educational, infrastructure and optional sites start allowed. Academic and public-sector domain suffixes receive exceptions. Other domains in the social snapshot start blocked. Unlisted destinations start allowed. YouTube and Reddit remain accessible with cleanup enabled by default. A path-specific proposal in the larger review never becomes a whole-domain default.
+
+Students can change a site for future sessions, including sites outside the catalog. A domain choice covers subdomains. A more specific student choice takes precedence, and a student's domain choice also supersedes repository defaults for its children. Exact-page choices apply to the complete URL including the query, with fragment anchors sharing the page decision.
 
 ## Which parts of sites to remove
 
@@ -55,7 +61,7 @@ Each row specifies both sides of the decision. Preserving the intended task matt
 
 ### What is in the build today
 
-YouTube, Reddit and X have study-search landing screens for selected feed routes, plus CSS rules for distracting elements. The extension also applies Discord selectors for discovery, activities and upsells. YouTube rules cover Shorts, More from YouTube, comments, related videos and end-screen elements. Hiding the autoplay countdown does not guarantee playback stops. Discord's server allowlist, arbitrary profile route rules and the YouTube autoplay click declared in the profile file are not executed by the current content script. Other rows above are proposed work. Selectors can vary by login state, language and site redesign. [Current content script](../../browser/content.js) · [Selector profiles](../../browser/debloat-rules.js)
+YouTube, Reddit and X have study-search landing screens for selected feed routes, plus CSS rules for distracting elements. The extension also applies Discord selectors for discovery, activities and upsells. YouTube rules cover Shorts, More from YouTube, comments, related videos and end-screen elements. Outside a selected playlist, the content script intercepts the end of the video and cancels the next-video countdown when available. YouTube and Reddit each have an independent cleanup setting. Discord server allowlists and arbitrary profile route rules remain proposals. Other rows above are proposed work. Selectors can vary by login state, language and site redesign. [Current content script](../../browser/content.js) · [Selector profiles](../../browser/debloat-rules.js)
 
 ## What to exclude from broad blocking
 
@@ -64,7 +70,7 @@ YouTube, Reddit and X have study-search landing screens for selected feed routes
 - Keep cloud documents, code, attachments, classroom messaging, email, calendars, conferencing, translation, dictionaries, calculators, accessibility tools and support or emergency resources.
 - Keep shared hosting, media CDNs, embedded lecture players and URL resolvers. Evaluate the final destination after a short link. Blocking a provider's entire infrastructure can break assignments on unrelated sites.
 - Match domain labels and path boundaries. For example, a proposed `epicgames.com/store` rule must leave `dev.epicgames.com` available. A proposed `github.com` cleanup must leave repository files, issues and assigned discussions accessible.
-- Keep unknown sites accessible. A source entry, a keyword in a hostname, or a website sharing an IP address with a listed site is insufficient for an automatic default. University-hosted entries such as `peertube.mit.edu` and `micro.blogs.princeton.edu` occur in the social snapshot.
+- Keep unlisted sites accessible. Match explicit hostnames and subdomains. Known university-hosted entries such as `peertube.mit.edu` and `micro.blogs.princeton.edu` are exceptions within the social snapshot.
 
 ## Temporary links
 

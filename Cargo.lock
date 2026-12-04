@@ -1833,6 +1833,7 @@ dependencies = [
 name = "study-window-host"
 version = "0.1.0"
 dependencies = [
+ "same-file",
  "serde",
  "serde_json",
  "tao",

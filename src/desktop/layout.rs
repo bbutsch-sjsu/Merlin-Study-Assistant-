@@ -1,7 +1,7 @@
 use serde_json::{Value, json};
 use std::{
     collections::BTreeMap,
-    fs,
+    fs, io,
     path::{Path, PathBuf},
 };
 
@@ -32,7 +32,10 @@ pub(super) fn seed(profile: &Path, browser: &str, gecko: bool) {
             return;
         };
         if let Ok(prefs) = fs::read_to_string(base.join(source).join("prefs.js")) {
-            let _ = fs::write(profile.join("prefs.js"), appearance(&prefs));
+            let _ = fs::write(
+                profile.join("prefs.js"),
+                appearance(&prefs, browser == "Firefox"),
+            );
         }
     } else {
         let vendor = match browser {
@@ -114,8 +117,46 @@ fn gecko_source(ini: &str) -> Option<PathBuf> {
         })
         .map(PathBuf::from)
 }
-fn appearance(prefs: &str) -> String {
+const FIREFOX_DEFAULTS: &str = r#"// Study Assistant: home and new tabs
+user_pref("browser.startup.homepage", "about:blank");
+user_pref("browser.startup.page", 0);
+user_pref("browser.newtabpage.enabled", false);
+user_pref("browser.newtabpage.activity-stream.feeds.section.topstories", false);
+user_pref("browser.newtabpage.activity-stream.feeds.topsites", false);
+user_pref("browser.newtabpage.activity-stream.showSponsored", false);
+user_pref("browser.newtabpage.activity-stream.showSponsoredTopSites", false);
+user_pref("browser.aboutwelcome.enabled", false);
+user_pref("browser.shell.checkDefaultBrowser", false);
+"#;
+
+pub(super) fn firefox_study_defaults(profile: &Path) -> io::Result<()> {
+    // Firefox imports a new profile's bookmarks.html before its factory bookmarks.
+    // Never replace bookmarks or touch the Places database of an existing profile.
+    if !profile.join("places.sqlite").exists() && !profile.join("bookmarks.html").exists() {
+        fs::write(
+            profile.join("bookmarks.html"),
+            "<!DOCTYPE NETSCAPE-Bookmark-file-1>\n<TITLE>Bookmarks</TITLE>\n<H1>Bookmarks</H1>\n<DL><p>\n</DL><p>\n",
+        )?;
+    }
+    let path = profile.join("user.js");
+    let mut prefs = match fs::read_to_string(&path) {
+        Ok(prefs) => prefs,
+        Err(e) if e.kind() == io::ErrorKind::NotFound => String::new(),
+        Err(e) => return Err(e),
+    };
+    if !prefs.contains(FIREFOX_DEFAULTS) {
+        if !prefs.is_empty() && !prefs.ends_with('\n') {
+            prefs.push('\n');
+        }
+        prefs.push_str(FIREFOX_DEFAULTS);
+        super::atomic(&path, prefs.as_bytes())?;
+    }
+    Ok(())
+}
+
+fn appearance(prefs: &str, firefox: bool) -> String {
     let mut output = String::new();
+    let mut builtin_dark_mode = None;
     for line in prefs.lines() {
         let Some(args) = line
             .trim()
@@ -130,22 +171,47 @@ fn appearance(prefs: &str) -> String {
         let Ok(key) = serde_json::from_str::<String>(key) else {
             continue;
         };
-        if !matches!(
-            key.as_str(),
-            "browser.uiCustomization.state"
-                | "browser.uidensity"
-                | "browser.tabs.inTitlebar"
-                | "browser.tabs.vertical"
-                | "sidebar.verticalTabs"
-                | "sidebar.revamp"
-                | "browser.toolbars.bookmarks.visibility"
-                | "browser.search.widget.inNavBar"
-        ) {
+        let Ok(value) = serde_json::from_str::<Value>(value) else {
+            continue;
+        };
+        if firefox && key == "extensions.activeThemeID" {
+            builtin_dark_mode = match value.as_str() {
+                Some("firefox-compact-dark@mozilla.org") => Some(1),
+                Some("firefox-compact-light@mozilla.org") => Some(0),
+                _ => None,
+            };
+        }
+        // A toolbar placement blob can contain personal extension IDs and widgets.
+        // Firefox only imports the individually named visual settings.
+        let extra = if firefox {
+            matches!(
+                key.as_str(),
+                "ui.systemUsesDarkTheme" | "layout.css.prefers-color-scheme.content-override"
+            ) && value.as_i64().is_some_and(|n| (0..=3).contains(&n))
+        } else {
+            key == "browser.uiCustomization.state"
+        };
+        if !extra
+            && !matches!(
+                key.as_str(),
+                "browser.uidensity"
+                    | "browser.tabs.inTitlebar"
+                    | "browser.tabs.vertical"
+                    | "sidebar.verticalTabs"
+                    | "sidebar.revamp"
+                    | "browser.toolbars.bookmarks.visibility"
+                    | "browser.search.widget.inNavBar"
+            )
+        {
             continue;
         }
-        if let Ok(value) = serde_json::from_str::<Value>(value) {
-            output.push_str(&format!("user_pref({}, {});\n", json!(key), value));
-        }
+        output.push_str(&format!("user_pref({}, {});\n", json!(key), value));
+    }
+    if let Some(dark_mode) = builtin_dark_mode {
+        // Mirror light/dark appearance with the built-in system theme.
+        output.push_str(&format!(
+            "user_pref(\"ui.systemUsesDarkTheme\", {dark_mode});\n"
+        ));
     }
     output
 }
@@ -159,6 +225,45 @@ mod tests {
             Some("current".into())
         );
         let source = "user_pref(\"browser.uidensity\", 1);\nuser_pref(\"browser.startup.homepage\", \"https://example.test/private\");";
-        assert_eq!(appearance(source), "user_pref(\"browser.uidensity\", 1);\n");
+        assert_eq!(
+            appearance(source, true),
+            "user_pref(\"browser.uidensity\", 1);\n"
+        );
+        let theme = r#"user_pref("extensions.activeThemeID", "firefox-compact-dark@mozilla.org");
+user_pref("browser.uiCustomization.state", "personal-site-widget");
+user_pref("browser.newtabpage.activity-stream.showSponsored", true);"#;
+        assert_eq!(
+            appearance(theme, true),
+            "user_pref(\"ui.systemUsesDarkTheme\", 1);\n"
+        );
+    }
+
+    #[test]
+    fn study_defaults_preserve_existing_bookmarks_and_preferences() {
+        let profile = std::env::temp_dir().join(format!("study-defaults-{}", std::process::id()));
+        fs::create_dir(&profile).unwrap();
+        fs::write(
+            profile.join("user.js"),
+            "user_pref(\"browser.uidensity\", 1);",
+        )
+        .unwrap();
+        firefox_study_defaults(&profile).unwrap();
+        let prefs = fs::read_to_string(profile.join("user.js")).unwrap();
+        assert!(prefs.contains("browser.uidensity") && prefs.contains(FIREFOX_DEFAULTS));
+        assert!(
+            !fs::read_to_string(profile.join("bookmarks.html"))
+                .unwrap()
+                .contains("HREF=")
+        );
+        fs::write(profile.join("places.sqlite"), b"study bookmarks").unwrap();
+        fs::remove_file(profile.join("bookmarks.html")).unwrap();
+        firefox_study_defaults(&profile).unwrap();
+        assert_eq!(fs::read_to_string(profile.join("user.js")).unwrap(), prefs);
+        assert_eq!(
+            fs::read(profile.join("places.sqlite")).unwrap(),
+            b"study bookmarks"
+        );
+        assert!(!profile.join("bookmarks.html").exists());
+        fs::remove_dir_all(profile).unwrap();
     }
 }

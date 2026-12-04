@@ -1,23 +1,42 @@
-# Invoked only after the user confirms the local scan.
+# Only known executable names leave this helper, via the desktop app's local pipe.
 $ErrorActionPreference = 'SilentlyContinue'
 [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
+$catalog = $env:STUDY_APP_CATALOG
+if (-not $catalog) { $catalog = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'products.txt') -Raw }
+$known = @{}
+foreach ($row in $catalog.Split([char]10)) {
+    $aliases = ($row.Trim() -split '\|')[2]
+    foreach ($exe in ($aliases -split ',')) { if ($exe) { $known[$exe] = $true } }
+}
+$localRoots = @{}
+foreach ($drive in [IO.DriveInfo]::GetDrives()) {
+    if ($drive.DriveType -in 'Fixed','Removable','Ram') { $localRoots[$drive.Name] = $true }
+}
+function Test-LocalPath([string]$path) {
+    $path -match '^[A-Za-z]:[\\/]' -and $localRoots.ContainsKey([IO.Path]::GetPathRoot($path))
+}
 $found = @{}
 function Add-Program([string]$name, [string]$path) {
-    if ("$name $path" -match '(?i)visual c\+\+|redistributable|\bdrivers?\b|driverstore|windowscalculator|windowscamera|\b(calculator|camera|notepad|snipping tool|paint|runtime|firmware)\b|Microsoft\.(VCLibs|UI.Xaml|NET.Native)') {return}
-    $path = [Environment]::ExpandEnvironmentVariables($path.Trim('"'))
-    if ([IO.Path]::GetExtension($path) -ine '.exe' -or -not [IO.Path]::IsPathRooted($path)) { return }
-    if ($path.StartsWith('\\') -or $path.StartsWith($env:WINDIR + '\',[StringComparison]::OrdinalIgnoreCase)) { return }
+    if ([string]::IsNullOrWhiteSpace($path)) { return }
+    $path = [Environment]::ExpandEnvironmentVariables($path.Trim().Trim('"'))
     $leaf = [IO.Path]::GetFileName($path)
+    if (-not $known.ContainsKey($leaf) -or -not (Test-LocalPath $path)) { return }
+    if ($path.StartsWith($env:WINDIR + '\',[StringComparison]::OrdinalIgnoreCase)) { return }
+    if ("$name $leaf" -match '(?i)visual c\+\+|redistributable|\bdrivers?\b|windowscalculator|windowscamera|\b(calculator|camera|notepad|snipping tool|paint|runtime|firmware)\b|Microsoft\.(VCLibs|UI.Xaml|NET.Native)' -or
+        $path -match '(?i)\\DriverStore\\') { return }
     if ($leaf -match '^(unins|uninstall|update|setup|install|crash|maintenance|study-assistant|pythonw?|node|pwsh|wscript|cscript)' -or $name -match '(?i)uninstall') { return }
     if (-not [IO.File]::Exists($path)) { return }
-    if (-not $found.ContainsKey($path)) { $found[$path] = [pscustomobject]@{name=$name;path=$path} }
+    $found[$leaf] = $true
 }
 $shell = New-Object -ComObject WScript.Shell
 foreach ($dir in @([Environment]::GetFolderPath('Programs'), [Environment]::GetFolderPath('CommonPrograms'))) {
+    if (-not (Test-LocalPath $dir)) { continue }
     Get-ChildItem -LiteralPath $dir -Recurse -File -Filter '*.lnk' | ForEach-Object {
         $link = $shell.CreateShortcut($_.FullName)
-        if ([IO.Path]::GetFileName($link.TargetPath) -ieq 'Update.exe' -and $link.Arguments -match '--processStart\s+"?((?:Discord(?:PTB|Canary)?|Claude|ChatGPT)\.exe)"?') {
+        if (-not (Test-LocalPath $link.TargetPath)) { return }
+        if ([IO.Path]::GetFileName($link.TargetPath) -ieq 'Update.exe' -and $link.Arguments -match '--processStart\s+"?([A-Z0-9._-]+\.exe)"?(?:\s|$)') {
             $appName = $Matches[1]
+            if (-not $known.ContainsKey($appName)) { return }
             $dir = Split-Path -Parent $link.TargetPath
             $version = Get-ChildItem -LiteralPath $dir -Directory -Filter 'app-*' | Sort-Object LastWriteTime -Descending | Select-Object -First 1
             if ($version) { Add-Program $_.BaseName (Join-Path $version.FullName $appName) }
@@ -44,6 +63,6 @@ Get-AppxPackage | Where-Object { -not $_.IsFramework -and -not $_.NonRemovable -
         }
     }
 }
-ConvertTo-Json -InputObject @($found.Values | Sort-Object name) -Depth 3 -Compress
+ConvertTo-Json -InputObject @($found.Keys | Sort-Object) -Compress
 
 

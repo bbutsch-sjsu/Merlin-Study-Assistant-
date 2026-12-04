@@ -16564,7 +16564,7 @@ bskey.social,pack-only,Social networks,upstream category membership,hagezi-socia
 bskgame.com,pack-only,Games,upstream category membership,ut1-games
 bsky-relay.c.theo.io,pack-only,Social networks,upstream category membership,hagezi-social
 bsky.app,debloat,Class discussions and public sources,bsky.app,hagezi-social | study-assistant
-bsky.social,pack-only,Social networks,upstream category membership,hagezi-social
+bsky.social,keep,Class collaboration and media infrastructure,bsky.social,hagezi-social | study-assistant
 bsplayer.com,pack-only,Games,upstream category membership,ut1-games
 bsplayer.org,pack-only,Games,upstream category membership,ut1-games
 bspquakeeditor.com,pack-only,Games,upstream category membership,ut1-games
@@ -27019,7 +27019,7 @@ discordactivities.com,pack-only,Social networks,upstream category membership,hag
 discordapp.com,keep,Link and media infrastructure,discordapp.com,hagezi-social | ut1-social_networks | study-assistant
 discordapp.io,pack-only,Social networks,upstream category membership,hagezi-social
 discordapp.net,keep,Link and media infrastructure,discordapp.net,hagezi-social | ut1-games | study-assistant
-discordcdn.com,pack-only,Social networks,upstream category membership,hagezi-social
+discordcdn.com,keep,Class collaboration and media infrastructure,discordcdn.com,hagezi-social | study-assistant
 discordian.social,pack-only,Social networks,upstream category membership,hagezi-social
 discordmerch.com,pack-only,Social networks,upstream category membership,hagezi-social
 discordsays.com,pack-only,Social networks,upstream category membership,hagezi-social
@@ -41190,7 +41190,7 @@ gry-online.pl,pack-only,Games,upstream category membership,ut1-games
 gry.hitz.pl,pack-only,Games,upstream category membership,ut1-games
 grydla-dzieci.pl,pack-only,Games,upstream category membership,ut1-games
 grylogiczne.onet.pl,pack-only,Games,upstream category membership,ut1-games
-grypstube.uni-greifswald.de,pack-only,Social networks,upstream category membership,hagezi-social
+grypstube.uni-greifswald.de,keep,University-hosted communities and media,grypstube.uni-greifswald.de,hagezi-social | study-assistant
 gs.leftic.club,pack-only,Social networks,upstream category membership,hagezi-social
 gs1.net,pack-only,Games,upstream category membership,ut1-games
 gs3merchant.tripod.com,pack-only,Games,upstream category membership,ut1-games
@@ -45352,7 +45352,7 @@ japanesemahjong.net,pack-only,Games,upstream category membership,ut1-games
 japanonlinegame.org,pack-only,Games,upstream category membership,ut1-games
 japwife.com,pack-only,Gambling,upstream category membership,ut1-gambling
 jaqueslondon.co.uk,pack-only,Games,upstream category membership,ut1-games
-jar.informatik.uni-oldenburg.de,pack-only,Social networks,upstream category membership,hagezi-social
+jar.informatik.uni-oldenburg.de,keep,University-hosted communities and media,jar.informatik.uni-oldenburg.de,hagezi-social | study-assistant
 jarci.w.interiowo.pl,pack-only,Games,upstream category membership,ut1-games
 jardinmagic.com,pack-only,Games,upstream category membership,ut1-games
 jaringan188.net,pack-only,Gambling,upstream category membership,ut1-gambling
@@ -54635,7 +54635,7 @@ mastodo.neoliber.al,pack-only,Social networks,upstream category membership,hagez
 mastodoh.com,pack-only,Social networks,upstream category membership,hagezi-social
 mastodom.social,pack-only,Social networks,upstream category membership,hagezi-social
 mastodon-belgium.be,pack-only,Social networks,upstream category membership,hagezi-social
-mastodon-projekt.uni-muenster.de,pack-only,Social networks,upstream category membership,hagezi-social
+mastodon-projekt.uni-muenster.de,keep,University-hosted communities and media,mastodon-projekt.uni-muenster.de,hagezi-social | study-assistant
 mastodon-sex.com,pack-only,Social networks,upstream category membership,hagezi-social
 mastodon-sheep-smile.com,pack-only,Social networks,upstream category membership,hagezi-social
 mastodon-swiss.org,pack-only,Social networks,upstream category membership,hagezi-social
@@ -75199,7 +75199,7 @@ social.reapers.de,pack-only,Social networks,upstream category membership,hagezi-
 social.rebellion.global,pack-only,Social networks,upstream category membership,hagezi-social
 social.redflag.ps,pack-only,Social networks,upstream category membership,hagezi-social
 social.regenpfeifer.net,pack-only,Social networks,upstream category membership,hagezi-social
-social.reutlingen.university,pack-only,Social networks,upstream category membership,hagezi-social
+social.reutlingen.university,keep,University-hosted communities and media,social.reutlingen.university,hagezi-social | study-assistant
 social.rheinland.international,pack-only,Social networks,upstream category membership,hagezi-social
 social.rickelobe.com,pack-only,Social networks,upstream category membership,hagezi-social
 social.ridetrans.it,pack-only,Social networks,upstream category membership,hagezi-social
@@ -76610,7 +76610,7 @@ sparkyland.com,pack-only,Games,upstream category membership,ut1-games
 sparkypants.com,pack-only,Games,upstream category membership,ut1-games
 sparkyssimsations.com,pack-only,Games,upstream category membership,ut1-games
 sparro.ws,pack-only,Games,upstream category membership,ut1-games
-sparrow.cs.uni-magdeburg.de,pack-only,Social networks,upstream category membership,hagezi-social
+sparrow.cs.uni-magdeburg.de,keep,University-hosted communities and media,sparrow.cs.uni-magdeburg.de,hagezi-social | study-assistant
 sparrownight.com,pack-only,Games,upstream category membership,ut1-games
 sparse.ca,pack-only,Games,upstream category membership,ut1-games
 spartan-slots-casino.com,pack-only,Gambling,upstream category membership,ut1-gambling

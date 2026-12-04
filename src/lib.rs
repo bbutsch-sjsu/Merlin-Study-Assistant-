@@ -1,28 +1,20 @@
-pub const APPS: &[&str] = &[
-    "firefox.exe",
-    "chrome.exe",
-    "msedge.exe",
-    "brave.exe",
-    "opera.exe",
-    "discord.exe",
-    "spotify.exe",
-    "steam.exe",
-];
+pub const PRODUCT_CATALOG: &str = include_str!("../catalog/products.txt");
+
+pub fn products() -> impl Iterator<Item = (&'static str, &'static str, &'static str)> {
+    PRODUCT_CATALOG.lines().filter_map(|line| {
+        let mut fields = line.split('|');
+        Some((fields.next()?, fields.next()?, fields.next()?))
+    })
+}
 
 pub fn product(exe: &str) -> Option<(&'static str, &'static str, &'static str)> {
-    include_str!("../catalog/products.txt")
-        .lines()
-        .find_map(|line| {
-            let mut fields = line.split('|');
-            let name = fields.next()?;
-            let category = fields.next()?;
-            let aliases = fields.next()?;
-            if aliases.split(',').any(|a| a.eq_ignore_ascii_case(exe)) {
-                Some((name, category, aliases.split(',').next()?))
-            } else {
-                None
-            }
-        })
+    products().find_map(|(name, category, aliases)| {
+        if aliases.split(',').any(|a| a.eq_ignore_ascii_case(exe)) {
+            Some((name, category, aliases.split(',').next()?))
+        } else {
+            None
+        }
+    })
 }
 
 #[cfg(windows)]

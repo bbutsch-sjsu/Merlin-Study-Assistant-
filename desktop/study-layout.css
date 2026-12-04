@@ -177,6 +177,13 @@ textarea:focus-visible, summary:focus-visible, h2:focus-visible {
 .browser-access button { padding: .4rem .85rem }
 .browser-access label { cursor: pointer }
 #setup { margin-top: .65rem }
+#site-settings { display: grid; gap: .5rem }
+#site-settings[hidden] { display: none }
+#site-query, #site-filter { width: 100%; min-width: 0 }
+#site-list { list-style: none; margin: 0; padding: 0 }
+#site-list li { padding: .6rem 0; border-bottom: 1px solid currentColor; overflow-wrap: anywhere }
+#site-list small, #site-cleanup label { display: block }
+.site-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem }
 #extension-path { width: 100%; margin-top: .35rem }
 
 .settings-fields { display: grid; gap: .45rem }
@@ -193,9 +200,16 @@ textarea:focus-visible, summary:focus-visible, h2:focus-visible {
 textarea { display: block; width: 100%; resize: vertical }
 input[type="checkbox"] { accent-color: var(--yellow) }
 
-.apps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .35rem .7rem; margin-block: .65rem }
-.apps label, #results label { overflow-wrap: anywhere }
-.apps input, #results input { margin-inline: 0 .4rem }
+.app-tools { display: grid; gap: .4rem; margin-block: .6rem; max-width: 38rem }
+.app-tools p { margin: 0 }
+.app-tools input[type="search"] { width: 100%; min-width: 0 }
+.app-actions { display: flex; flex-wrap: wrap; gap: .4rem }
+.apps section { margin-block: .8rem }
+.apps h3 { font-size: 1rem; margin: 0 0 .4rem }
+.app-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: .4rem 1rem }
+.app-choice, .app-choice small { overflow-wrap: anywhere; min-width: 0 }
+.app-choice small { display: block }
+.app-choice input { margin-inline: 0 .4rem }
 
 dialog {
   width: min(25rem, calc(100% - 32px));
@@ -214,10 +228,7 @@ dialog::backdrop { background: #0009 }
 .break-suggestion { margin: 1rem 0; padding-top: .85rem; border-top: 1px solid var(--edge) }
 .break-suggestion h3 { margin: 0 0 .3rem; font-size: 1.05rem }
 #break-invitation { color: var(--quiet); text-wrap: pretty }
-#results { max-height: 42vh; overflow: auto; margin-top: .5rem }
-#results label { display: flex; align-items: baseline; padding-block: .2rem }
-#results small { margin-left: auto; padding-inline: .5rem }
-.row { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .7rem }
+
 
 .colophon { color: var(--quiet); font-size: .88rem }
 #notice { margin-top: .95rem; color: var(--ink) }
@@ -233,7 +244,7 @@ dialog::backdrop { background: #0009 }
 .blocked-note button { margin-top: .35rem }
 
 @media (max-width: 299px) {
-  .session-grid, .apps { grid-template-columns: 1fr }
+  .session-grid { grid-template-columns: 1fr }
 }
 
 .dashboard {
@@ -339,10 +350,7 @@ dialog::backdrop { background: #0009 }
 .link-entry textarea, #link-list span { flex: 1; min-width: 0; overflow-wrap: anywhere }
 #link-list { list-style: none; padding: 0; margin: .35rem 0 }
 #link-list li { padding-block: .2rem }
-.dashboard .apps {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
-  max-width: 60rem;
-}
+.dashboard .apps { max-width: 60rem }
 
 @media (max-width: 480px) {
   .dashboard .sheet { padding: .7rem 1rem }

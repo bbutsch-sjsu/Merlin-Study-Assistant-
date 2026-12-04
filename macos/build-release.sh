@@ -25,8 +25,13 @@ for family in gecko chromium; do
   folder="$assets/$family"
   mkdir -p "$folder"
   cp "browser/$family.json" "$folder/manifest.json"
-  cp browser/{background.js,content.js,debloat-rules.js,study.css,blocked.html,blocked.js,blocked-wizard.png,LICENSE} desktop/{study-layout.css,study-assistant-logo.png} "$folder/"
+  cp browser/{background.js,site-policy.js,content.js,debloat-rules.js,study.css,blocked.html,blocked.js,blocked-wizard.png,LICENSE} desktop/{study-layout.css,study-assistant-logo.png} "$folder/"
 done
+if [[ -f browser/study-filters.xpi ]]; then
+  cp browser/study-filters.xpi "$assets/"
+fi
+mkdir -p "$app/Contents/Resources/catalog"
+cp catalog/web/sources/{hagezi-social.txt,LICENSE-HaGeZi.txt} "$app/Contents/Resources/catalog/"
 plutil -lint "$app/Contents/Info.plist"
 codesign --force --sign - "$bin/study-browser-link"
 codesign --force --sign - "$app"

@@ -37,16 +37,21 @@ try {
     foreach ($family in 'gecko','chromium') {
         $out = New-Item -ItemType Directory -Force -Path "$release/browser/$family"
         Copy-Item -LiteralPath "browser/$family.json" -Destination "$out/manifest.json" -Force
-        foreach ($asset in 'background.js','content.js','study.css','blocked.html','blocked.js','blocked-wizard.png','debloat-rules.js','LICENSE') {
+        foreach ($asset in 'background.js','site-policy.js','content.js','study.css','blocked.html','blocked.js','blocked-wizard.png','debloat-rules.js','LICENSE') {
             Copy-Item -LiteralPath "browser/$asset" -Destination $out -Force
         }
         foreach ($asset in 'study-layout.css','study-assistant-logo.png') {
             Copy-Item -LiteralPath "desktop/$asset" -Destination $out -Force
         }
     }
+    if (Test-Path -LiteralPath 'browser/study-filters.xpi' -PathType Leaf) {
+        Install-File 'browser/study-filters.xpi' "$release/browser/study-filters.xpi"
+    }
     Copy-Item -LiteralPath 'setup-release.ps1' -Destination "$release/setup-release.ps1" -Force
+    $catalog = New-Item -ItemType Directory -Force -Path "$release/catalog"
+    Copy-Item -LiteralPath 'catalog/web/sources/hagezi-social.txt','catalog/web/sources/LICENSE-HaGeZi.txt' -Destination $catalog -Force
     if ($PackageOnly) {
-        $files = 'study-assistant.exe','study-browser-link.exe','WebView2Loader.dll','study-assistant.ico','setup-release.ps1','browser'
+        $files = 'study-assistant.exe','study-browser-link.exe','WebView2Loader.dll','study-assistant.ico','setup-release.ps1','browser','catalog'
         $paths = $files | ForEach-Object { Join-Path $release $_ }
         Compress-Archive -LiteralPath $paths -DestinationPath 'dist/Study-Assistant-Windows-x64.zip' -Force
         return

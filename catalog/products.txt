@@ -24,3 +24,11 @@ TIDAL|Media|tidal.exe
 Plex|Media|plex.exe,plexamp.exe
 Claude|AI assistant|claude.exe
 ChatGPT (OpenAI)|AI assistant|chatgpt.exe
+Slack|Messaging|slack.exe
+Microsoft Teams|Meetings|ms-teams.exe,teams.exe
+Zoom Workplace|Meetings|zoom.exe
+VLC media player|Media|vlc.exe
+Microsoft Outlook|Email|outlook.exe,olk.exe
+Microsoft Word|Productivity|winword.exe
+Microsoft Excel|Productivity|excel.exe
+Microsoft PowerPoint|Productivity|powerpnt.exe

@@ -1,6 +1,19 @@
 (() => {
   const api = globalThis.browser || chrome;
   let policy = {}, style, expiry;
+  let blockedRule = StudySites.matcher(policy);
+  const host = location.hostname.toLowerCase().replace(/\.$/, "");
+  const youtube = ["www.youtube.com","youtube.com","m.youtube.com"].includes(host);
+  const reddit = /(^|\.)reddit\.com$/.test(host);
+  function cleanupEnabled() {
+    return policy.debloat && policy.end > Date.now() / 1000 &&
+      (!youtube || policy.youtube_cleanup !== false) && (!reddit || policy.reddit_cleanup !== false);
+  }
+  function updatePolicy(next) {
+    policy = next || {};
+    blockedRule = StudySites.matcher(policy);
+    apply();
+  }
   let panel, landingSite, landingTarget;
   function studyLanding(site, target) {
     landingSite=site;landingTarget=target;
@@ -24,7 +37,11 @@
   let blockedPanel;
   function showReview(rule) {
     if (!rule) { blockedPanel?.remove(); blockedPanel = null; return; }
-    if (!document.documentElement || blockedPanel?.isConnected) return;
+    if (!document.documentElement) return;
+    if (blockedPanel?.isConnected) {
+      blockedPanel.querySelector("p").textContent = "Your blocked websites rule for " + rule + " applies to this page.";
+      return;
+    }
     blockedPanel = document.createElement("aside");
     blockedPanel.setAttribute("style","position:fixed;inset:0;z-index:2147483647;display:grid;place-content:center;text-align:center;padding:1rem;background:#211e1b;color:#f0e6d5;font:18px/1.5 system-ui");
     const heading = document.createElement("h1"), reason = document.createElement("p"), review = document.createElement("button");
@@ -38,23 +55,21 @@
   function apply() {
     clearTimeout(expiry);
     const remaining = policy.end * 1000 - Date.now();
-    const host = location.hostname.toLowerCase().replace(/\.$/, "");
     let css = "", site="", target="";
-    const rule = remaining > 0 && !policy.exceptions?.includes(location.href.split("#")[0]) &&
-      (policy.sites || []).filter(s => host === s || host.endsWith("." + s)).sort((a,b) => b.length-a.length)[0];
+    const rule = remaining > 0 && blockedRule(location.href);
     showReview(rule);
     if (remaining > 0) {
       expiry = setTimeout(apply, remaining + 50);
       if (rule) {
         css = "body {visibility:hidden!important;pointer-events:none!important}";
-      } else if (policy.debloat) {
+      } else if (cleanupEnabled()) {
         const path=location.pathname;
-        if (["www.youtube.com","youtube.com","m.youtube.com"].includes(host)){
+        if (youtube){
           site="YouTube";
           if (/^\/(?:$|shorts(?:\/|$)|feed\/(?:shorts|trending|explore)(?:\/|$))/.test(path)) target="https://www.youtube.com/results?search_query=";
         } else if (["x.com","www.x.com","twitter.com","www.twitter.com","mobile.twitter.com"].includes(host)){
           site="X";if (/^\/(?:$|home\/?$|explore(?:\/|$))/.test(path))target="https://x.com/search?q=";
-        } else if (/(^|\.)reddit\.com$/.test(host)){
+        } else if (reddit){
           site="Reddit";if (/^\/(?:$|(?:best|hot|new|top|rising|explore)\/?$|r\/(?:all|popular)(?:\/|$))/.test(path))target="https://www.reddit.com/search/?q=";
         }
         const profile = DEBLOAT_PROFILES.find(p => p.hosts.includes(host));
@@ -75,10 +90,32 @@
     if (!style.isConnected) document.documentElement.append(style);
   }
   // YouTube recycles chip and navigation nodes during client-side navigation.
-  if (["youtube.com","www.youtube.com","m.youtube.com"].includes(location.hostname)){
+  if (youtube){
+    // Keep a selected playlist's normal advance. Outside playlists, stop the
+    // player from advancing on the final media event or its next-video countdown.
+    // Clicking Cancel leaves the student's YouTube account preference intact.
+    function stopNextVideo() {
+      return cleanupEnabled() && location.pathname === "/watch" &&
+        !new URLSearchParams(location.search).has("list") && !blockedRule(location.href);
+    }
+    function cancelCountdown() {
+      if (!stopNextVideo()) return;
+      const player = document.querySelector("#movie_player");
+      const button = player?.querySelector(".ytp-autonav-endscreen-upnext-cancel-button");
+      if (button && (player.classList.contains("autonav-endscreen") || player.querySelector("video")?.ended)) {
+        button.click();
+      }
+    }
+    document.addEventListener("ended", event => {
+      if (!event.target.matches?.("#movie_player:not(.ad-showing) video.html5-main-video") || !stopNextVideo()) return;
+      event.stopImmediatePropagation();
+      cancelCountdown();
+    }, true);
     let pending=false;
     function mark(){
       pending=false;
+      if (!cleanupEnabled()) return;
+      cancelCountdown();
       for(const e of document.querySelectorAll('yt-chip-cloud-chip-renderer,yt-chip-cloud-chip-renderer-view-model,yt-tab-shape,[role="tab"],ytd-guide-section-renderer #guide-section-title')){
         const label=(e.getAttribute("aria-label")||e.textContent).trim();
         const section=e.id==="guide-section-title";
@@ -86,16 +123,16 @@
         el?.toggleAttribute("data-study-yt-hide",section?/^more from youtube$/i.test(label):/^shorts$/i.test(label));
       }
     }
-    new MutationObserver(()=>{if(policy.debloat && policy.end>Date.now()/1000 && !pending){pending=true;setTimeout(mark,150)}}).observe(document,{subtree:true,childList:true,characterData:true});
+    new MutationObserver(()=>{if(cleanupEnabled() && !pending){pending=true;setTimeout(mark,150)}}).observe(document,{subtree:true,childList:true,characterData:true});
   }
   // Also catch pushState transitions in browsers without the Navigation API.
   let lastURL=location.href;
   setInterval(()=>{if(location.href!==lastURL){lastURL=location.href;apply()}},350);
   new MutationObserver(()=>{if(landingTarget && (!panel?.isConnected || !document.documentElement?.hasAttribute("data-study-landing")))studyLanding(landingSite,landingTarget)}).observe(document,{childList:true,subtree:true});
   api.storage.onChanged.addListener((changes, area) => {
-    if (area === "local" && changes.studyPolicy) {policy = changes.studyPolicy.newValue || {};apply();}
+    if (area === "local" && changes.studyPolicy) updatePolicy(changes.studyPolicy.newValue);
   });
-  api.storage.local.get("studyPolicy").then(value => {policy = value.studyPolicy || {};apply();});
+  api.storage.local.get("studyPolicy").then(value => updatePolicy(value.studyPolicy));
   document.addEventListener("DOMContentLoaded", apply, {once:true});
   document.addEventListener("yt-navigate-finish", apply);
   window.addEventListener("popstate", apply);
