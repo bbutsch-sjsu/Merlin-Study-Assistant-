@@ -99,13 +99,20 @@ try {
     const {context} = await cmd('browsingContext.create',{type:'tab'});
     await cmd('browsingContext.navigate',{context,url,wait:'none'});
     await until((blocked?'block page for ':'fixture content for ')+url, async () => {
-      const expression = blocked
-        ? 'location.protocol==="moz-extension:" && location.pathname==="/blocked.html" && location.hash.slice(1)==='+JSON.stringify(url)+' && document.querySelector("#heading")?.textContent==="Page blocked"'
-        : 'location.href==='+JSON.stringify(url)+' && document.querySelector("#fixture")?.textContent==="Study lesson"';
-      const r = await cmd('script.evaluate',{expression,target:{context},awaitPromise:false});
+      // Verify the redirect from tab metadata. Firefox protects extension documents
+      // from script injection. Only read page content on the ordinary local origin.
+      const tree = await cmd('browsingContext.getTree',{maxDepth:0});
+      const current = tree.contexts.find(tab => tab.context === context)?.url;
+      if (!current) return false;
+      if (blocked) {
+        const dest = new URL(current);
+        return dest.protocol === 'moz-extension:' && dest.pathname === '/blocked.html' && dest.hash.slice(1) === url;
+      }
+      if (current !== url) return false;
+      const r = await cmd('script.evaluate',{expression:'document.querySelector("#fixture")?.textContent==="Study lesson"',target:{context},awaitPromise:false});
       return r.result?.value === true;
     },10000);
-    await cmd('browsingContext.close',{context});
+    // Leave the test tabs open until this isolated Firefox process exits.
   }
   await navigate(lesson,true);
   assert(!hits.includes('/lesson?unit=1'), 'Blocked lesson reached the origin before the grant');
