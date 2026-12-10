@@ -40,19 +40,8 @@ pub fn epoch() -> u64 {
 pub fn atomic(path: &Path, bytes: &[u8]) -> io::Result<()> {
     let tmp = path.with_extension(format!("{}.tmp", std::process::id()));
     fs::write(&tmp, bytes)?;
-    // On Windows an inventory reader or antivirus can briefly hold the destination
-    // without delete sharing. Retry replacement without truncating the saved file.
-    #[cfg(windows)]
-    for _ in 0..5 {
-        match fs::rename(&tmp, path) {
-            Err(e) if matches!(e.raw_os_error(), Some(5 | 32 | 33)) =>
-                std::thread::sleep(std::time::Duration::from_millis(8)),
-            result => return result,
-        }
-    }
     fs::rename(tmp, path)
 }
-fn cleanup_enabled_by_default() -> bool { true }
 #[derive(Serialize, Deserialize, Debug, Default, Clone, PartialEq)]
 #[serde(default)]
 pub struct Policy {
@@ -67,10 +56,6 @@ pub struct Policy {
     pub allowed_pages: Vec<String>,
     pub youtube_cleanup: bool,
     pub reddit_cleanup: bool,
-    #[serde(default = "cleanup_enabled_by_default")]
-    pub x_cleanup: bool,
-    #[serde(default = "cleanup_enabled_by_default")]
-    pub discord_cleanup: bool,
 }
 #[derive(Serialize, Deserialize, Default)]
 pub struct Presence {
@@ -416,10 +401,6 @@ impl Browser {
     }
 
     pub fn launch(&self, root: &Path) -> io::Result<u32> {
-        self.launch_page(root, "about:newtab")
-    }
-
-    pub fn launch_page(&self, root: &Path, page: &'static str) -> io::Result<u32> {
         #[cfg(target_os = "macos")]
         self.register_host()?;
         // Firefox's launcher may hand off to another PID before the add-on connects.
@@ -435,7 +416,7 @@ impl Browser {
         };
         #[cfg(windows)]
         let running = presence(root, self.kind).map(|p| p.pid);
-        if let Some(pid) = running.filter(|&pid| self.kind != BrowserKind::Firefox && show(pid)) {
+        if let Some(pid) = running.filter(|&pid| show(pid)) {
             return Ok(pid);
         }
         let name = self.kind.name();
@@ -443,9 +424,6 @@ impl Browser {
         let auto_setup = self.kind == BrowserKind::LibreWolf;
         let profile = self.profile(root);
         if !profile.exists() {
-            if self.kind == BrowserKind::Firefox {
-                clear_firefox_tabs(root)?;
-            }
             fs::create_dir_all(&profile)?;
             layout::seed(&profile, name, gecko);
         }
@@ -457,7 +435,7 @@ impl Browser {
         if gecko {
             c.args(["-no-remote", "-profile"])
                 .arg(&profile)
-                .arg(page);
+                .arg("about:newtab");
         } else {
             c.arg(self.chromium_profile_argument(root))
                 .args(["--no-first-run", "--no-default-browser-check"]);
@@ -511,36 +489,6 @@ impl Browser {
 
 // Firefox opens parent.lock exclusively. Windows Restart Manager can identify
 // the owner even after Study Assistant restarts or Firefox's launcher exits.
-fn clear_firefox_tabs(root: &Path) -> io::Result<()> {
-    match fs::remove_file(BrowserKind::Firefox.tabs_path(root)) {
-        Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(()),
-        result => result,
-    }
-}
-
-pub fn reset_firefox_profile(root: &Path) -> io::Result<()> {
-    let root = root.canonicalize()?;
-    let profile = root.join("Profiles").join("Firefox");
-    if profile.canonicalize()? != profile {
-        return Err(io::Error::other("The profile folder points to a different location."));
-    }
-    #[cfg(windows)]
-    let open = match fs::File::open(profile.join("parent.lock")) {
-        Ok(_) => false,
-        Err(e) => e.kind() != io::ErrorKind::NotFound,
-    };
-    #[cfg(target_os = "macos")]
-    let open = crate::macos::profile_pid("org.mozilla.firefox", profile.as_os_str()).is_some();
-    if open {
-        return Err(io::Error::other("Close the study browser and try again."));
-    }
-    clear_firefox_tabs(&root)?;
-    fs::remove_dir_all(&profile)?;
-    fs::create_dir(&profile)?;
-    layout::seed(&profile, "Firefox", true);
-    layout::firefox_study_defaults(&profile)
-}
-
 #[cfg(windows)]
 fn firefox_lock_owner(profile: &Path) -> Option<u32> {
     use std::os::windows::ffi::OsStrExt;

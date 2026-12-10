@@ -5,10 +5,7 @@ use std::{
 };
 
 unsafe extern "C" {
-    fn studyGuardMenuQuit();
     fn studyAppPath(bundle: *const c_char, out: *mut c_char, size: usize) -> i32;
-    fn studyAppIcon(path: *const c_char, out: *mut c_char, size: usize) -> i32;
-    fn studyInstalledBundleId(path: *const c_char, out: *mut c_char, size: usize) -> i32;
     fn studyDefault(out: *mut c_char, size: usize) -> i32;
     fn studyIdentity(pid: i32, out: *mut c_char, size: usize) -> i32;
     fn studyRunningAppLocation(pid: i32, out: *mut c_char, size: usize) -> i32;
@@ -29,7 +26,6 @@ fn read(f: impl FnOnce(*mut c_char, usize) -> i32) -> Option<String> {
             .into_owned()
     })
 }
-pub fn guard_menu_quit() { unsafe { studyGuardMenuQuit() } }
 pub fn support() -> io::Result<PathBuf> {
     std::env::var_os("HOME")
         .map(|p| PathBuf::from(p).join("Library/Application Support"))
@@ -70,22 +66,12 @@ fn create_desktop_shortcut(root: &Path, executable: &Path, home: &Path) {
         .is_err_and(|e| e.kind() == io::ErrorKind::NotFound)
     {
         // symlink fails atomically if a file, application or alias already owns this name.
-        let _ = std::os::unix::fs::symlink(bundle, desktop.join("Academic Enhancement Wizard.app"));
+        let _ = std::os::unix::fs::symlink(bundle, desktop.join("Study Assistant.app"));
     }
 }
 pub fn app(bundle: &str) -> Option<PathBuf> {
     let id = CString::new(bundle).ok()?;
     read(|p, n| unsafe { studyAppPath(id.as_ptr(), p, n) }).map(PathBuf::from)
-}
-pub fn icon_png(path: &str) -> Option<String> {
-    let path = CString::new(path).ok()?;
-    let mut bytes = [0 as c_char; 16384];
-    (unsafe { studyAppIcon(path.as_ptr(),bytes.as_mut_ptr(),bytes.len()) } != 0)
-        .then(|| unsafe { CStr::from_ptr(bytes.as_ptr()) }.to_string_lossy().into_owned())
-}
-pub fn installed_bundle_id(path: &str) -> Option<String> {
-    let path = CString::new(path).ok()?;
-    read(|p,n| unsafe { studyInstalledBundleId(path.as_ptr(),p,n) })
 }
 pub fn default_browser() -> Option<String> {
     read(|p, n| unsafe { studyDefault(p, n) })
@@ -102,7 +88,7 @@ pub fn pick_application() -> io::Result<Option<PathBuf>> {
                 .map_err(|_| io::Error::other("The application path could not be read."))?;
             Ok(Some(PathBuf::from(value)))
         }
-        _ => Err(io::Error::other("Choose a runnable application other than Academic Enhancement Wizard.")),
+        _ => Err(io::Error::other("Choose a runnable application other than Study Assistant.")),
     }
 }
 pub fn profile_pid(bundle: &str, profile_argument: &std::ffi::OsStr) -> Option<u32> {
@@ -154,7 +140,6 @@ pub fn catalog_id(bundle: &str) -> Option<&'static str> {
         .iter()
         .find(|(b, _)| b.eq_ignore_ascii_case(bundle))
         .map(|(_, id)| *id)
-        .or_else(|| crate::product(bundle).filter(|(_,_,id)| !id.ends_with(".exe")).map(|(_,_,id)| id))
 }
 #[derive(Default)]
 pub struct ForegroundGuard {
@@ -172,9 +157,7 @@ impl ForegroundGuard {
         let products = CATALOG.iter().copied().filter(|(_, id)| apps.iter().any(|app| app == id));
         let files = apps.iter().filter(|app| Path::new(app).is_absolute())
             .map(|app| (app.as_str(), app.as_str()));
-        let bundles = apps.iter().filter(|id| !Path::new(id).is_absolute() && !id.ends_with(".exe") && catalog_id(id).is_some())
-            .map(|id| (id.as_str(), id.as_str()));
-        for (target, id) in products.chain(files).chain(bundles) {
+        for (target, id) in products.chain(files) {
             if !active() {
                 break;
             }
@@ -229,13 +212,13 @@ mod tests {
         fs::create_dir(&dir).unwrap();
         fs::create_dir_all(&root).unwrap();
         fs::create_dir_all(&desktop).unwrap();
-        let link = desktop.join("Academic Enhancement Wizard.app");
-        let bundle = dir.join("Applications/Academic Enhancement Wizard.app");
+        let link = desktop.join("Study Assistant.app");
+        let bundle = dir.join("Applications/Study Assistant.app");
         let executable = bundle.join("Contents/MacOS/study-assistant");
         let marker = root.join("desktop-shortcut-attempted");
         create_desktop_shortcut(
             &root,
-            &dir.join("Downloads/Academic Enhancement Wizard.app/Contents/MacOS/study-assistant"),
+            &dir.join("Downloads/Study Assistant.app/Contents/MacOS/study-assistant"),
             &dir,
         );
         assert!(!marker.exists());

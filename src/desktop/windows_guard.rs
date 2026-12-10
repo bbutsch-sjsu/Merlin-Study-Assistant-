@@ -33,7 +33,7 @@ pub(crate) fn executable(pid: u32) -> Option<String> {
 
 fn selected<'a>(path: &'a str, apps: &[String]) -> Option<&'a str> {
     let exe = Path::new(path).file_name()?.to_str()?;
-    let id = crate::steam::identify(Path::new(path)).or_else(|| product(exe).map(|(_, _, id)| id));
+    let id = product(exe).map(|(_, _, id)| id);
     apps.iter()
         .any(|item| {
             item.eq_ignore_ascii_case(exe)

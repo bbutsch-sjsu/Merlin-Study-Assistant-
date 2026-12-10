@@ -6,7 +6,7 @@ try {
     $game = New-Item -Path (Join-Path $dir 'steam.exe') -ItemType File
     $camera = New-Item -Path (Join-Path $dir 'Camera') -ItemType Directory
     $discord = New-Item -Path (Join-Path $camera 'Discord.exe') -ItemType File
-    $notes = New-Item -Path (Join-Path $dir 'NodeStudio.exe') -ItemType File
+    $notes = New-Item -Path (Join-Path $dir 'notes.exe') -ItemType File
     $installer = New-Item -Path (Join-Path $dir 'setup.exe') -ItemType File
     $roblox = New-Item -Path (Join-Path $dir 'robloxplayerbeta.exe') -ItemType File
     $shellLinks = New-Object -ComObject WScript.Shell
@@ -38,7 +38,7 @@ try {
         }
     }
     $records = (& "$PSScriptRoot/../catalog/scan.ps1") | ConvertFrom-Json
-    if ($notes.FullName -notin $records -or $records.Count -ne 5 -or $playable.FullName -notin $records -or $game.FullName -notin $records -or $discord.FullName -notin $records -or $roblox.FullName -notin $records) {
+    if ($records.Count -ne 3 -or $game.Name -notin $records -or $discord.Name -notin $records -or $roblox.Name -notin $records) {
         throw 'Unexpected discovery results in fixture'
     }
     'PASS: scan handled direct launch shortcuts and quoted icon paths, deduplicated repeated records, and excluded missing binaries and installers.'

@@ -1,7 +1,6 @@
 param([switch]$PackageOnly)
 
 $ErrorActionPreference = 'Stop'
-$release = $null
 Push-Location $PSScriptRoot
 try {
     $toolsDir = Join-Path $env:LOCALAPPDATA 'StudyAssistantBuild'
@@ -15,37 +14,50 @@ try {
     }
     cargo build --release --locked --bin study-assistant --bin study-browser-link
     if ($LASTEXITCODE) { throw 'Rust desktop build failed' }
-    $distRoot = (New-Item -ItemType Directory -Path 'dist' -Force).FullName
-    $stageName = 'package-' + [guid]::NewGuid().ToString('N')
-    $release = (New-Item -ItemType Directory -Path (Join-Path $distRoot $stageName)).FullName
+    $inputs = @('target/release/study-assistant.exe','target/release/study-browser-link.exe') + @(Get-ChildItem browser -File | Sort-Object Name | ForEach-Object FullName)
+    $hashes = ($inputs | ForEach-Object { (Get-FileHash -LiteralPath $_).Hash }) -join ''
+    $sha = [System.Security.Cryptography.SHA256]::Create()
+    try {
+        $releaseHash = [BitConverter]::ToString($sha.ComputeHash([Text.Encoding]::ASCII.GetBytes($hashes))).Replace('-','').Substring(0,12)
+    } finally { $sha.Dispose() }
+    $release = Join-Path 'dist' "focus-$releaseHash"
+    New-Item -ItemType Directory -Path $release -Force | Out-Null
+    function Install-File($source, $destination) {
+        if ((Test-Path -LiteralPath $destination) -and
+            (Get-FileHash -LiteralPath $source).Hash -eq (Get-FileHash -LiteralPath $destination).Hash) { return }
+        Copy-Item -LiteralPath $source -Destination $destination -Force
+    }
     $loader = Get-ChildItem target\release\build -Recurse -Filter WebView2Loader.dll |
         Where-Object { $_.Directory.Name -eq 'x64' } | Select-Object -First 1
     if (-not $loader) { throw 'WebView2 x64 loader is missing from the build' }
-    Copy-Item -LiteralPath $loader.FullName -Destination $release
-    Copy-Item -LiteralPath 'target/release/study-assistant.exe','desktop/study-assistant.ico','target/release/study-browser-link.exe' -Destination $release
-    $out = New-Item -ItemType Directory -Path "$release/browser/gecko" -Force
-    Copy-Item -LiteralPath 'browser/gecko.json' -Destination "$out/manifest.json"
-    foreach ($asset in 'background.js','site-policy.js','content.js','study.css','blocked.html','blocked.js','blocked-wizard.png','debloat-rules.js','LICENSE') {
-        Copy-Item -LiteralPath "browser/$asset" -Destination $out
+    Install-File $loader.FullName "$release/WebView2Loader.dll"
+    Install-File 'target/release/study-assistant.exe' "$release/study-assistant.exe"
+    Install-File 'desktop/study-assistant.ico' "$release/study-assistant.ico"
+    Install-File 'target/release/study-browser-link.exe' "$release/study-browser-link.exe"
+    foreach ($family in 'gecko','chromium') {
+        $out = New-Item -ItemType Directory -Force -Path "$release/browser/$family"
+        Copy-Item -LiteralPath "browser/$family.json" -Destination "$out/manifest.json" -Force
+        foreach ($asset in 'background.js','site-policy.js','content.js','study.css','blocked.html','blocked.js','blocked-wizard.png','debloat-rules.js','LICENSE') {
+            Copy-Item -LiteralPath "browser/$asset" -Destination $out -Force
+        }
+        foreach ($asset in 'study-layout.css','study-assistant-logo.png') {
+            Copy-Item -LiteralPath "desktop/$asset" -Destination $out -Force
+        }
     }
-    Copy-Item -LiteralPath 'desktop/study-layout.css','desktop/study-assistant-logo.png' -Destination $out
     if (Test-Path -LiteralPath 'browser/study-filters.xpi' -PathType Leaf) {
-        Copy-Item -LiteralPath 'browser/study-filters.xpi' -Destination "$release/browser"
+        Install-File 'browser/study-filters.xpi' "$release/browser/study-filters.xpi"
     }
-    Copy-Item -LiteralPath 'Install Academic Enhancement Wizard.cmd','setup-release.ps1','windows-package.ps1','uninstall.ps1' -Destination $release
-    $version = (Select-String -Path Cargo.toml -Pattern '^version = "([^"]+)"' | Select-Object -First 1).Matches[0].Groups[1].Value
-    Set-Content -LiteralPath "$release/version.txt" -Value $version -Encoding ascii
+    Copy-Item -LiteralPath 'setup-release.ps1' -Destination "$release/setup-release.ps1" -Force
     $catalog = New-Item -ItemType Directory -Force -Path "$release/catalog"
     Copy-Item -LiteralPath 'catalog/web/sources/hagezi-social.txt','catalog/web/sources/LICENSE-HaGeZi.txt' -Destination $catalog -Force
-    Copy-Item -LiteralPath 'catalog/apps/LICENSE-Scoop.txt','catalog/apps/LICENSE-Ludusavi.txt' -Destination $catalog -Force
     if ($PackageOnly) {
-        $files = 'study-assistant.exe','study-browser-link.exe','WebView2Loader.dll','study-assistant.ico','Install Academic Enhancement Wizard.cmd','setup-release.ps1','windows-package.ps1','uninstall.ps1','version.txt','browser','catalog'
+        $files = 'study-assistant.exe','study-browser-link.exe','WebView2Loader.dll','study-assistant.ico','setup-release.ps1','browser','catalog'
         $paths = $files | ForEach-Object { Join-Path $release $_ }
         Compress-Archive -LiteralPath $paths -DestinationPath 'dist/Study-Assistant-Windows-x64.zip' -Force
         return
     }
     & "$release/setup-release.ps1"
-    $shortcutPath = Join-Path ([Environment]::GetFolderPath('Desktop')) 'Academic Enhancement Wizard.lnk'
+    $shortcutPath = Join-Path ([Environment]::GetFolderPath('Desktop')) 'Study Assistant - Rust Prototype.lnk'
     $shortcut = (New-Object -ComObject WScript.Shell).CreateShortcut($shortcutPath)
     # Windows keeps a separate copy of a shortcut when the user pins it.
     $pinPath = Join-Path $env:APPDATA 'Microsoft/Internet Explorer/Quick Launch/User Pinned/TaskBar/Study Assistant - Rust Prototype.lnk'
@@ -61,9 +73,5 @@ try {
         }
     }
 } finally {
-    if ($release -and [IO.Path]::GetDirectoryName($release) -eq $distRoot -and
-        [IO.Path]::GetFileName($release) -eq $stageName -and $stageName -match '^package-[a-f0-9]{32}$') {
-        Remove-Item -LiteralPath $release -Recurse -Force
-    }
     Pop-Location
 }

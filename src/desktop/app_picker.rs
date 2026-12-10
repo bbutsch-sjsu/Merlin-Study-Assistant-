@@ -24,31 +24,11 @@ fn application_path(path: &Path) -> bool {
             .is_some_and(|e| e.eq_ignore_ascii_case(APP_EXTENSION))
 }
 
-fn registry_id(path: &str) -> Option<&'static str> {
-    #[cfg(windows)]
-    {
-        let file = Path::new(path);
-        study_window_host::steam::identify(file).or_else(|| {
-            let (_,_,id) = study_window_host::product(file.file_name()?.to_str()?)?;
-            Some(id)
-        })
-    }
-    #[cfg(target_os = "macos")]
-    { study_window_host::macos::installed_bundle_id(path).as_deref().and_then(study_window_host::macos::catalog_id) }
-}
-
 // Keep the saved choice if the application is temporarily uninstalled.
 pub fn is_custom(program: &Program) -> bool {
     program.category == "Custom"
         && application_path(Path::new(&program.path))
-        && (program.id == app_id(&program.path) || registry_id(&program.path) == Some(program.id.as_str())
-            || (!Path::new(&program.path).exists() && crate::discovery::catalog_contains(&program.id)))
-}
-
-pub fn from_scanned(path: &str) -> Option<Program> {
-    let file = Path::new(path);
-    if !application_path(file) { return None; }
-    Some(Program { name: file.file_stem()?.to_str()?.into(), id: app_id(path), path: path.into(), category: "Custom".into() })
+        && program.id == app_id(&program.path)
 }
 
 pub fn pick(owner: isize) -> io::Result<Option<Program>> {
@@ -67,7 +47,7 @@ pub fn pick(owner: isize) -> io::Result<Option<Program>> {
         .to_owned();
     Ok(Some(Program {
         name,
-        id: registry_id(&path).map(str::to_owned).unwrap_or_else(||app_id(&path)),
+        id: app_id(&path),
         path,
         category: "Custom".into(),
     }))
@@ -81,7 +61,7 @@ fn choose_path(owner: isize) -> io::Result<Option<PathBuf>> {
         CommDlgExtendedError, GetOpenFileNameW, OFN_DONTADDTORECENT, OFN_EXPLORER,
         OFN_FILEMUSTEXIST, OFN_NOCHANGEDIR, OFN_PATHMUSTEXIST, OPENFILENAMEW,
     };
-    let title: Vec<u16> = "Choose an app to block\0".encode_utf16().collect();
+    let title: Vec<u16> = "Choose an app to minimize\0".encode_utf16().collect();
     let filter: Vec<u16> = "Applications (*.exe)\0*.exe\0\0".encode_utf16().collect();
     let mut buffer = vec![0u16; 32768];
     let mut dialog = OPENFILENAMEW {
@@ -125,7 +105,7 @@ fn windows_application(selected: &Path) -> io::Result<PathBuf> {
             .unwrap_or(false)
     {
         return Err(io::Error::other(
-            "Choose an application outside Academic Enhancement Wizard.",
+            "Choose an application outside Study Assistant.",
         ));
     }
     // QueryFullProcessImageName returns a Win32 path. Match its representation
