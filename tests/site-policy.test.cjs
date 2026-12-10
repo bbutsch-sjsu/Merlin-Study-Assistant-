@@ -83,7 +83,7 @@ function contentFixture(address, sitePolicy) {
     listeners.ended({target: {matches: () => true}, stopImmediatePropagation() {stopped = true;}});
     return stopped;
   }
-  return {policy, endsVideo, context, delays, connected: tag => elements.find(e => e.tag === tag && e.isConnected)};
+  return {policy, endsVideo, context, delays, navigate(path) {context.location.pathname=path; listeners["yt-navigate-finish"]();}, connected: tag => elements.find(e => e.tag === tag && e.isConnected)};
 }
 
 test("a 30-day session schedules cleanup expiry without overflowing the browser timer", async () => {
@@ -123,7 +123,6 @@ test("Reddit cleanup can be switched off independently while an exact block stil
 
 for (const [site, page] of [
   ["youtube", "https://www.youtube.com/"], ["reddit", "https://www.reddit.com/"],
-  ["github", "https://github.com/dashboard"], ["pinterest", "https://www.pinterest.com/"],
   ["discord", "https://discord.com/channels/@me"], ["discord", "https://canary.discord.com/channels/@me"]
 ]) {
   test("independent cleanup on " + page, async () => {
@@ -131,7 +130,8 @@ for (const [site, page] of [
     const f = contentFixture(page, active);
     await Promise.resolve();
     assert.ok(f.connected("style"));
-    const selected = {...active, youtube_cleanup:false, reddit_cleanup:false, github_cleanup:false, pinterest_cleanup:false,
+    assert.equal(f.connected("section"), undefined);
+    const selected = {...active, youtube_cleanup:false, reddit_cleanup:false,
       discord_cleanup:false, [site + "_cleanup"]:true};
     f.policy(selected);
     assert.ok(f.connected("style"));
@@ -168,6 +168,7 @@ test("native fragments apply and acknowledge one complete policy per connection"
   vm.runInContext(source("background.js"), context);
   const start = '{"end":' + (Math.floor(Date.now()/1000) + 60) + ',';
   const end = '"sites":["blocked.example"],"revision":7}';
+  await new Promise(resolve => setImmediate(resolve));
   const first = connections[0];
   await first.onMessage.handler({policyFragment: start, finalFragment: false});
   assert.deepEqual(first.messages, ["hello"]);
@@ -181,27 +182,21 @@ test("native fragments apply and acknowledge one complete policy per connection"
   assert.deepEqual(JSON.parse(JSON.stringify(second.messages)), ["hello",{appliedRevision: 7, policyVersion: 2}]);
 });
 
-test("GitHub discovery cleanup preserves project routes and releases the landing on opt-out", async () => {
-  const active = {end:Date.now()/1000 + 60, debloat:true};
-  const f = contentFixture("https://github.com/trending/python", active);
-  await Promise.resolve();
-  assert.ok(f.connected("section"));
-  f.policy({...active, github_cleanup:false});
-  assert.equal(f.connected("section"), undefined);
-  for (const path of ["/class/assignment", "/class/assignment/issues", "/class/assignment/pull/1", "/login", "/search"]) {
-    const project = contentFixture("https://github.com"+path, active);
+test("retired sites get no cleanup, but still honor website blocks", async () => {
+  for (const page of ["https://www.pinterest.com/ideas/", "https://github.com/trending"]) {
+    const policy = {end:Date.now()/1000+60, debloat:true};
+    const f = contentFixture(page,policy);
     await Promise.resolve();
-    assert.equal(project.connected("section"), undefined);
-    assert.equal(project.connected("style"), undefined);
+    assert.equal(f.connected("style"),undefined);
+    f.policy({...policy,blocked_pages:[page]});
+    assert.ok(f.connected("aside"));
   }
 });
 
-test("Pinterest feed hiding is limited to the home page", async () => {
-  const active = {end:Date.now()/1000 + 60, debloat:true};
-  for (const path of ["/search/pins/?q=architecture","/student/design-board/","/pin/123/"]) {
-    const f = contentFixture("https://www.pinterest.com"+path, active);
-    await Promise.resolve();
-    assert.equal(f.connected("section"), undefined);
-    assert.ok(!f.connected("style").textContent.includes("pinGrid"));
-  }
+test("YouTube sidebar cleanup survives navigation to native search", async () => {
+  const yt=contentFixture("https://www.youtube.com/",{end:Date.now()/1000+60,debloat:true});
+  await Promise.resolve();
+  yt.navigate("/results");
+  assert.ok(yt.connected("style").textContent.includes("/reporthistory"));
+  assert.equal(yt.connected("section"),undefined);
 });

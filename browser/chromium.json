@@ -1,6 +1,6 @@
 {
   "name": "Academic Enhancement Wizard filters",
-  "version": "0.4.0",
+  "version": "0.4.2",
   "manifest_version": 3,
   "permissions": [
     "nativeMessaging",
@@ -24,10 +24,7 @@
         "debloat-rules.js",
         "content.js"
       ],
-      "run_at": "document_start",
-      "css": [
-        "study.css"
-      ]
+      "run_at": "document_start"
     }
   ],
   "background": {

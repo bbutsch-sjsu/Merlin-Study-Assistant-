@@ -41,13 +41,19 @@ const DEBLOAT_PROFILES = [
 		rules: [
 			{
 				id: "feed",
-				label: "Home feed",
+				label: "Discovery and sidebar links",
 				selectors: [
-					'ytd-browse[page-subtype="home"]',
+					'ytd-mini-guide-entry-renderer[aria-label="Subscriptions" i]', "ytd-guide-renderer #footer", "#guide #footer", "ytd-guide-renderer #footer-links",
+                    'ytd-guide-entry-renderer:has(a[href^="/feed/subscriptions"])',
+                    'ytd-mini-guide-entry-renderer:has(a[href^="/feed/subscriptions"])',
+                    'ytd-guide-entry-renderer:has(a[href^="/reporthistory"])',
+                    'ytd-guide-section-renderer:has(a[href^="/playables"])',
+                    'ytd-guide-section-renderer:has(a[href^="/feed/storefront"])',
+                    'ytd-guide-section-renderer:has(a[href^="/gaming"])',
 					'ytd-browse[page-subtype="trending"]',
 					'ytd-browse[page-subtype="explore"]'
 				],
-				redirectPaths: ["/", "/feed/trending", "/feed/explore"]
+				redirectPaths: ["/feed/trending", "/feed/explore"]
 			},
 			{
 				id: "sidebar",
@@ -155,7 +161,7 @@ const DEBLOAT_PROFILES = [
 				label: "Sidebar promos & ads",
 				selectors: [
 					"shreddit-ad-post",
-					"shreddit-sidebar-ad",
+					"shreddit-sidebar-ad", "[data-study-reddit-promo]", "shreddit-sidebar-signup", "reddit-sidebar-signup", '[data-testid="sidebar-signup"]',
 					"shreddit-comments-page-ad",
 					"shreddit-comment-tree-ad",
 					".promotedlink",
@@ -223,7 +229,7 @@ const DEBLOAT_PROFILES = [
 					'button[aria-label="Start an Activity"]',
 					'button[aria-label="Apps"]',
 					'[class*="nowPlayingColumn"]',
-					'a[href="/quest-home"]',
+					'a[href^="/quest-home"]', 'a[href^="/quests"]', 'a[href^="/channels/@me/quests"]', 'nav [aria-label="Quests" i]',
 					'a[href^="/discovery/quests"]',
 					'[data-list-item-id*="quest"]'
 				],
@@ -234,7 +240,8 @@ const DEBLOAT_PROFILES = [
 				label: "Nitro promos & shop",
 				selectors: [
 					'a[href="/store"]',
-					'a[href="/shop"]',
+					'a[href="/shop"]', 'a[href^="/shop/"]', 'a[href^="/channels/@me/shop"]', 'a[href^="/channels/@me/store"]',
+                    '[data-list-item-id$="___shop"]', 'nav [aria-label="Shop" i]',
 					'li:has(> div > a[href="/store"])',
 					'li:has(> div > a[href="/shop"])',
 					'button[aria-label="Send a gift"]',

@@ -1,4 +1,5 @@
 """Exercise a real one-minute hover countdown in a disposable Windows WebView2 profile."""
+from contextlib import suppress
 import json
 import os
 import socket
@@ -8,15 +9,19 @@ import tempfile
 import time
 import urllib.request
 from pathlib import Path
+import psutil
 import websocket
-from desktop_smoke import until
+from desktop_smoke import profile_processes, until
 
 def main(exe):
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
         with socket.socket() as port_picker:
             port_picker.bind(("127.0.0.1", 0))
             port = port_picker.getsockname()[1]
-        env = dict(os.environ, LOCALAPPDATA=tmp, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=f"--remote-debugging-port={port}")
+        root = Path(tmp)/'StudyAssistantPrototype/Desktop'
+        root.mkdir(parents=True)
+        (root/'settings.json').write_text(json.dumps({'dedicated_browser': True}))
+        env = dict(os.environ, LOCALAPPDATA=tmp, MOZ_HEADLESS="1", WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=f"--remote-debugging-port={port}")
         proc = subprocess.Popen([exe], env=env)
         ws = None
         try:
@@ -37,7 +42,9 @@ def main(exe):
                 return r["result"].get("value")
             until(lambda:js("typeof prefs!=='undefined' && prefs.developer_mode===true"))
             js("get('profile-wizard').close();document.querySelector('[data-page=settings]').click();get('developer-mode').click()")
-            until(lambda: json.loads((Path(tmp)/'StudyAssistantPrototype/Desktop/settings.json').read_text())['developer_mode'] is False)
+            until(lambda: json.loads((root/'settings.json').read_text()).get('developer_mode') is False)
+            js("send('start',{minutes:3})")
+            until(lambda: js("!get('end').hidden"))
             js("document.querySelector('[data-window=close]').click()")
             until(lambda: js("get('quit-dialog').open && get('dev-quit').hidden"))
             js("send('developerquit');send('confirmquit')")
@@ -94,6 +101,12 @@ def main(exe):
             if ws: ws.close()
             if proc.poll() is None: proc.terminate()
             proc.wait(timeout=8)
+            for browser in profile_processes(root/'Profiles/Firefox'):
+                with suppress(psutil.Error):
+                    for child in browser.children(recursive=True):
+                        with suppress(psutil.Error):
+                            child.terminate()
+                    browser.terminate()
 
 if __name__=="__main__":
     main(Path(sys.argv[1]).resolve())

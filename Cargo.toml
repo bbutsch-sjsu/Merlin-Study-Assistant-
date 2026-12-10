@@ -3,6 +3,9 @@ name = "study-window-host"
 version = "0.1.0"
 edition = "2024"
 
+[features]
+developer-runtime = []
+
 [dependencies]
 same-file = "1"
 tao = { version = "0.34.8", default-features = false, features = ["rwh_06"] }
@@ -12,5 +15,6 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.59", features = ["Win32_UI_Shell", "Win32_UI_Controls_Dialogs", "Win32_System_Diagnostics_ToolHelp", "Win32_Foundation", "Win32_System_Registry", "Win32_System_RestartManager", "Win32_System_Threading", "Win32_UI_WindowsAndMessaging"] }
+simple-dns = "0.11"
+windows-sys = { version = "0.59", features = ["Win32_Networking_WinInet", "Win32_Networking_WinHttp", "Win32_UI_Shell", "Win32_UI_Controls_Dialogs", "Win32_System_Diagnostics_ToolHelp", "Win32_Foundation", "Win32_System_Registry", "Win32_System_RestartManager", "Win32_System_Threading", "Win32_UI_WindowsAndMessaging", "Win32_UI_Accessibility"] }
 

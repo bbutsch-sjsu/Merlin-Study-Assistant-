@@ -42,13 +42,13 @@ impl AppGroup {
     }
 }
 
-#[derive(Default)]
+#[derive(Default, Serialize, Deserialize)]
 pub struct Scan {
     pub paths: BTreeMap<String, String>,
     pub details: BTreeMap<String, AppDetails>,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, Deserialize)]
 pub struct AppDetails {
     pub name: String,
     pub category: String,
@@ -92,6 +92,11 @@ pub struct Inventory {
 }
 
 impl Inventory {
+    pub fn restore(file: &std::path::Path) -> Self {
+        let scan = std::fs::read(file).ok().and_then(|bytes| serde_json::from_slice(&bytes).ok());
+        Self { scan, ..Self::default() }
+    }
+
     pub fn installed(&self) -> impl Iterator<Item = &String> {
         self.scan.iter().flat_map(|scan| scan.paths.keys())
     }
@@ -144,6 +149,25 @@ mod inventory_tests {
         assert!(inventory.begin(true));
         inventory.finish(Ok(Scan::default()));
         assert_eq!(inventory.installed().count(), 0);
+    }
+
+    #[test]
+    fn restored_inventory_is_available_during_the_first_refresh() {
+        let path = std::env::temp_dir().join(format!("study-cache-test-{}.json", std::process::id()));
+        let scan = Scan {
+            paths: BTreeMap::from([("lesson".into(), "lesson".into())]),
+            details: BTreeMap::new(),
+        };
+        std::fs::write(&path, serde_json::to_vec(&scan).unwrap()).unwrap();
+        let mut inventory = Inventory::restore(&path);
+        assert!(inventory.begin(false));
+        assert!(inventory.installed().any(|id| id == "lesson"));
+        inventory.finish(Err("scan unavailable".into()));
+        assert!(inventory.installed().any(|id| id == "lesson"));
+        std::fs::write(&path, b"invalid").unwrap();
+        let mut empty = Inventory::restore(&path);
+        assert!(empty.scan.is_none() && empty.begin(false));
+        std::fs::remove_file(path).unwrap();
     }
 
     #[test]

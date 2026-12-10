@@ -1,3 +1,9 @@
+#[cfg(windows)]
+#[path = "../desktop/session_proxy.rs"]
+mod session_proxy;
+#[cfg(windows)]
+#[path = "../desktop/local_dns.rs"]
+mod local_dns;
 use same_file::Handle;
 use serde::{Deserialize, de::DeserializeOwned};
 use serde_json::json;
@@ -51,6 +57,7 @@ fn browser_process() -> Option<(u32, BrowserKind)> {
             break;
         };
         if let Some(kind) = BrowserKind::from_exe(name) {
+            let kind=BrowserKind::from_process(pid).unwrap_or(kind);
             return Some((pid, kind));
         }
         pid = *parent;
@@ -150,6 +157,28 @@ fn send_update(out: &mut impl Write, update: &serde_json::Value) -> io::Result<(
 }
 
 fn main() -> io::Result<()> {
+    #[cfg(windows)]
+    if env::args().nth(1).as_deref()==Some("--configure-browsers"){
+        use study_window_host::study_browser::{components,WINDOWS_DATA_FOLDER};
+        let root=PathBuf::from(env::var_os("LOCALAPPDATA").ok_or_else(||io::Error::other("Missing user data folder"))?).join(WINDOWS_DATA_FOLDER);
+        let choices=env::args().skip(2).map(|s|match s.as_str(){"firefox"=>Ok(BrowserKind::Firefox),"chromium"=>Ok(BrowserKind::Chromium),_=>Err(io::Error::other("Unknown browser choice"))}).collect::<io::Result<Vec<_>>>()?;
+        for k in &choices { components::provision(*k)?; }
+        return components::save(&root,&choices)
+    }
+    #[cfg(windows)]
+    if env::args().nth(1).as_deref()==Some("--session-websites") {
+        let root=PathBuf::from(env::var_os("LOCALAPPDATA").ok_or_else(||io::Error::other("Missing Windows data folder"))?).join(study_window_host::study_browser::WINDOWS_DATA_FOLDER);
+        if let Err(e)=session_proxy::helper(&root){println!("error {e}");return Err(e)} return Ok(())
+    }
+    #[cfg(windows)]
+    if env::args().nth(1).as_deref() == Some("--dns-forward") {
+        let upstream = env::args().nth(2).and_then(|s| s.parse().ok())
+            .ok_or_else(|| io::Error::other("Expected upstream DNS IP:port after --dns-forward"))?;
+        let port = env::args().nth(3).map_or(Ok(53), |s| s.parse::<u16>()).map_err(io::Error::other)?;
+        let root = PathBuf::from(env::var_os("LOCALAPPDATA").ok_or_else(|| io::Error::other("Missing LOCALAPPDATA"))?)
+            .join(study_window_host::study_browser::WINDOWS_DATA_FOLDER);
+        return local_dns::run(upstream, port, root);
+    }
     if env::args_os().nth(1).as_deref() == Some(std::ffi::OsStr::new("--setup")) {
         let args: Vec<_> = env::args_os().skip(2).collect();
         if args.len() != 3 {
@@ -170,7 +199,7 @@ fn main() -> io::Result<()> {
     let launched_profile = env::var_os("STUDY_ASSISTANT_DATA").is_some();
     let browser = browser_process();
     // Firefox can keep the add-on installed. Only the launched study profile can apply rules.
-    if !launched_profile && matches!(browser, Some((_, BrowserKind::Firefox))) {
+    if !launched_profile && matches!(browser, Some((_, BrowserKind::Firefox | BrowserKind::Chromium))) {
         return Ok(());
     }
     let root = env::var_os("STUDY_ASSISTANT_DATA")
@@ -182,7 +211,7 @@ fn main() -> io::Result<()> {
                 .join("Study Assistant");
             #[cfg(windows)]
             PathBuf::from(env::var_os("LOCALAPPDATA").unwrap_or_default())
-                .join("StudyAssistantPrototype/Desktop")
+                .join(study_window_host::study_browser::WINDOWS_DATA_FOLDER)
         });
     let (tx, rx) = std::sync::mpsc::channel();
     std::thread::spawn(move || {
@@ -263,19 +292,24 @@ fn main() -> io::Result<()> {
             .err()
             .and_then(|e| e.raw_os_error())
             == Some(32);
-        let policy_changed = alive && policy_file.refresh(&policy_path);
+        let policy_changed = (launched_profile || alive) && policy_file.refresh(&policy_path);
         let active = alive && policy_file.value.end > epoch();
-        let policy = if active {
+        let policy = if active || launched_profile {
             &policy_file.value
         } else {
             &inactive
         };
         settings.refresh(&settings_path);
         let memory = launched_profile && settings.value.remember_tabs;
-        if last_active != Some(active) || (active && policy_changed) || last_memory != Some(memory)
+        if last_active != Some(active) || ((active || launched_profile) && policy_changed) || last_memory != Some(memory)
         {
             revision += 1;
             let mut update = json!(policy);
+            if !active {
+                update["end"] = json!(0);
+                update["session_id"] = json!(0);
+                update["temporary_links"] = json!([]);
+            }
             update["revision"] = json!(revision);
             update["rememberTabs"] = json!(memory);
             if let Some((pid, kind)) = browser {
@@ -299,7 +333,7 @@ fn main() -> io::Result<()> {
                 &serde_json::to_vec(&Presence {
                     pid,
                     at: epoch(),
-                    session_id: policy.session_id,
+                    session_id: if active { policy.session_id } else { 0 },
                     policy_revision: policy.policy_revision,
                 })?,
             );

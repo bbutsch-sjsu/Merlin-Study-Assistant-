@@ -1,4 +1,7 @@
 #![windows_subsystem = "windows"]
+#[cfg(windows)]
+#[path = "../desktop/session_proxy_client.rs"]
+mod session_proxy_client;
 #[path = "../desktop/app_picker.rs"]
 mod app_picker;
 #[path = "../desktop/discovery.rs"]
@@ -42,6 +45,7 @@ use wry::{NewWindowResponse, WebContext, WebView, WebViewBuilder};
 #[derive(Serialize, Deserialize)]
 #[serde(default)]
 struct Settings {
+    dedicated_browser: bool,
     minutes: u16,
     developer_mode: bool,
     apps: Vec<String>,
@@ -53,8 +57,6 @@ struct Settings {
     page_rules: BTreeMap<String, bool>,
     youtube_cleanup: bool,
     reddit_cleanup: bool,
-    github_cleanup: bool,
-    pinterest_cleanup: bool,
     discord_cleanup: bool,
     theme: String,
     browser: Option<BrowserKind>,
@@ -69,6 +71,7 @@ struct Settings {
 impl Default for Settings {
     fn default() -> Self {
         Self {
+            dedicated_browser: false,
             minutes: 25,
             developer_mode: true,
             apps: vec![],
@@ -79,8 +82,6 @@ impl Default for Settings {
             page_rules: BTreeMap::new(),
             youtube_cleanup: true,
             reddit_cleanup: true,
-            github_cleanup: true,
-            pinterest_cleanup: true,
             discord_cleanup: true,
             theme: "system".into(),
             browser: Some(BrowserKind::Firefox),
@@ -124,10 +125,14 @@ enum Action {
     Open,
     Theme { theme: String },
     ImportPasswords,
+    OpenProfile { browser: Option<BrowserKind> },
+    OpenStudyProfile { browser: BrowserKind },
     ResetProfile,
     InstallFirefox,
     Debloat { enabled: bool },
     RememberTabs { enabled: bool },
+    ManageBrowser { browser: BrowserKind, add: bool, #[serde(default)] erase: bool },
+    StudyBrowser { browser: Option<BrowserKind> },
     BlurTimer { enabled: bool },
     BrownNoise { enabled: bool, volume: u8 },
     AppsOpened,
@@ -136,10 +141,14 @@ enum Action {
 
 }
 enum UiEvent {
+    #[cfg(windows)]
+    WebsiteStatus(u64,Result<(),String>),
     Command(Action),
     Scanned(Result<discovery::Scan, String>),
     AppIcons(BTreeMap<String,String>),
-    FirefoxInstalled(std::io::Result<Browser>),
+    BrowserInstalled(std::io::Result<Browser>),
+    #[cfg(windows)]
+    ComponentChanged(BrowserKind,bool,std::io::Result<Option<Browser>>),
     AppPicked(std::io::Result<Option<Program>>),
 }
 
@@ -293,7 +302,9 @@ struct App {
     window: Window,
     ui: WebView,
     browsers: Vec<Browser>,
-    installing_firefox: bool,
+    installing_browser: bool,
+    #[cfg(windows)]
+    components: Vec<BrowserKind>,
     picking_app: bool,
 
     proxy: EventLoopProxy<UiEvent>,
@@ -309,6 +320,12 @@ struct App {
     guard: ForegroundGuard,
     app_controls_available: bool,
     minimize_open_pending: bool,
+    #[cfg(windows)]
+    next_app_sweep: Instant,
+    #[cfg(windows)]
+    animal_crossing: study_window_host::AnimalCrossingGuard,
+    #[cfg(windows)]
+    websites: session_proxy_client::Client,
     last_second: Option<u64>,
 }
 impl App {
@@ -326,6 +343,10 @@ impl App {
         } else {
             "Study session in progress."
         };
+        #[cfg(windows)]
+        let label = if left > 0 && !session.paused && self.animal_crossing.blocks_new_launches() {
+            "Animal Crossing is blocked for this study session. You can open it again when the timer ends."
+        } else { label };
         let completed = session.done.then(|| {
             let minutes = session.settings.minutes;
             json!({"minutes": minutes, "breakMinutes": suggested_break(minutes)})
@@ -369,17 +390,16 @@ impl App {
                 .map_or_else(|| study_browser::epoch() + session.left(), |p| p.end)
         };
         let mut policy = Policy {
+            device_dns: false,
             policy_revision: self.policy.as_ref().map_or(0, |p| p.policy_revision),
             end,
             session_id: if end > 0 { session.id } else { 0 },
-            sites: if end > 0 { self.effective_domains.0.clone() } else { Vec::new() },
-            allowed_domains: if end > 0 { self.effective_domains.1.clone() } else { Vec::new() },
+            sites: self.effective_domains.0.clone(),
+            allowed_domains: self.effective_domains.1.clone(),
             allowed_pages: session.settings.page_rules.iter().filter(|(_, b)| !**b).map(|(p, _)| p.clone()).collect(),
             blocked_pages: session.settings.page_rules.iter().filter(|(_, b)| **b).map(|(p, _)| p.clone()).collect(),
             youtube_cleanup: session.settings.youtube_cleanup,
             reddit_cleanup: session.settings.reddit_cleanup,
-            github_cleanup: session.settings.github_cleanup,
-            pinterest_cleanup: session.settings.pinterest_cleanup,
             discord_cleanup: session.settings.discord_cleanup,
             debloat: session.settings.debloat,
             temporary_links: if end > 0 { session.temporary_links.clone() } else { Vec::new() },
@@ -392,6 +412,11 @@ impl App {
             )
             .is_ok()
             {
+                #[cfg(windows)]
+                if !session.settings.dedicated_browser {
+                    let relevant=self.policy.as_ref().is_none_or(|p|p.session_id!=policy.session_id || p.sites!=policy.sites || p.allowed_domains!=policy.allowed_domains);
+                    if relevant {self.websites.update((end>0).then(||policy.clone()));}
+                }
                 self.policy = Some(policy)
             } else {
                 self.notice("Could not sync browser rules.")
@@ -403,11 +428,13 @@ impl App {
         if self.firefox_launch.is_some_and(|t| t.elapsed() < Duration::from_secs(3)) {
             return;
         }
+        #[cfg(windows)]
+        if !self.session.borrow().settings.browser.is_some_and(|k|self.components.contains(&k)) {self.notice("Add this study browser in Settings first.");return}
         match self.browser() {
             // On macOS a Chromium launch can hand off to an existing profile and exit.
             // Resolve that profile in Browser::launch instead of activating the cached PID.
             Some(b) if b.kind != BrowserKind::Firefox && (!cfg!(target_os = "macos") || b.kind.gecko())
-                && study_browser::show(self.launched_pid) => return,
+                && b.has_live_pid(self.launched_pid) && study_browser::show(self.launched_pid) => return,
             Some(b) => match b.launch(self.path.parent().unwrap()) {
                 Ok(pid) => {
                     let now = Instant::now();
@@ -418,41 +445,66 @@ impl App {
                 }
                 Err(e) => self.notice(&e.to_string()),
             },
-            None if self.session.borrow().settings.browser == Some(BrowserKind::Firefox) =>
-                self.notice("Choose Set up Firefox to open your study profile."),
-            None => self.notice("Choose a supported study browser in Settings.")
+            #[cfg(windows)]
+            None => self.notice("This browser is missing. Add it again in Settings."),
+            #[cfg(target_os = "macos")]
+            None => self.notice("Firefox is not installed. Choose Install Firefox in study browser setup.")
         }
     }
     fn browser(&self) -> Option<&Browser> {
-        self.browsers.iter().find(|b| b.kind == BrowserKind::Firefox)
+        self.browsers.iter().find(|b| Some(b.kind) == self.session.borrow().settings.browser)
     }
+    fn selected_study_browser(&self) -> Option<BrowserKind> {
+        let session = self.session.borrow();
+        if cfg!(windows) && !session.settings.dedicated_browser {
+            return None;
+        }
+        session.settings.browser
+    }
+
     fn browser_ui(&self) {
+        #[cfg(windows)]
+        {
+            let root = self.path.parent().unwrap();
+            let installed: Vec<_> = self.browsers.iter().map(|b| b.kind).collect();
+            let folders: Vec<_> = self.components.iter().filter(|k| k.profile_path(root).is_dir()).collect();
+            let _ = self.ui.evaluate_script(&format!("window.studyComponents?.({},{},{},{})",
+                json!(self.components), json!(installed), self.installing_browser, json!(folders)));
+        }
         let browser = self.browser();
+        let selected = self.selected_study_browser();
+        let kind = selected.unwrap_or(BrowserKind::Firefox);
+        let profile_exists = selected.is_some_and(|kind| kind.profile_path(self.path.parent().unwrap()).is_dir());
         let filters_path = study_browser::assets().ok()
-            .map(|assets| BrowserKind::Firefox.filters_setup_path(&assets));
+            .map(|assets| kind.filters_setup_path(&assets)).filter(|path| path.is_file() || path.join("manifest.json").is_file());
         let _ = self.ui.evaluate_script(&format!(
             "window.restoreBrowserSettings({}, {}, {}, {}, {})",
-            json!(browser.map(|b| b.kind.name())), json!(filters_path), self.installing_firefox,
-            self.path.parent().unwrap().join("Profiles/Firefox").is_dir(),
-            json!(self.path.parent().unwrap().join("Profiles/Firefox"))
+            json!(browser.map(|b| b.kind.name())), json!(filters_path), self.installing_browser,
+            profile_exists,
+            json!(selected.map(BrowserKind::name))
         ));
     }
-    fn install_firefox(&mut self) {
-        if self.installing_firefox || (self.session.borrow().left() > 0
-            && self.session.borrow().settings.browser != Some(BrowserKind::Firefox)) {
+    fn install_study_browser(&mut self) {
+        let kind=self.session.borrow().settings.browser.unwrap_or(BrowserKind::Firefox);
+        if self.installing_browser {
             return;
         }
-        self.installing_firefox = true;
+        self.installing_browser = true;
         self.browser_ui();
         let proxy = self.proxy.clone();
         std::thread::spawn(move || {
-            let _ = proxy.send_event(UiEvent::FirefoxInstalled(Browser::install_firefox()));
+            let result=match kind {
+                #[cfg(windows)]
+                BrowserKind::Chromium=>Browser::install_chromium(),
+                _=>Browser::install_firefox(),
+            };
+            let _ = proxy.send_event(UiEvent::BrowserInstalled(result));
         });
     }
     fn settings_ui(&self) {
         let _ = self.ui.evaluate_script(&format!(
-            "window.restoreSettings({})",
-            json!(self.session.borrow().settings)
+            "window.restoreSettings({}, {})",
+            json!(self.session.borrow().settings), cfg!(windows)
         ));
         self.inventory_ui();
         self.browser_ui();
@@ -480,6 +532,7 @@ impl App {
         }
         self.inventory_ui();
         let proxy = self.proxy.clone();
+        let cache = self.path.with_file_name("app-inventory-v1.json");
         let custom = self.session.borrow().settings.programs.clone();
         std::thread::spawn(move || {
             let result = discovery::scan().map(|mut scan| {
@@ -497,6 +550,12 @@ impl App {
                 }
                 scan
             }).map_err(|_| "Could not read the local app inventory. Try scanning again.".to_owned());
+            // Only a complete, successful scan replaces the previous snapshot.
+            if let Ok(scan) = &result {
+                if let Ok(bytes) = serde_json::to_vec(scan) {
+                    let _ = study_browser::atomic(&cache, &bytes);
+                }
+            }
             let mut paths = result.as_ref().map(|scan| scan.paths.clone()).unwrap_or_default();
             let _ = proxy.send_event(UiEvent::Scanned(result));
             paths.extend(custom.into_iter().map(|p| (p.id,p.path)));
@@ -539,22 +598,13 @@ impl App {
         self.persist();
     }
     fn choose_browser(&mut self, browser: Option<BrowserKind>) {
-        if self.session.borrow().left() > 0 {
-            self.notice("End the study session before changing browsers.");
-        } else if browser.is_some_and(|kind| !self.browsers.iter().any(|b| b.kind == kind)) {
-            self.notice("That study browser is unavailable.");
-        } else {
-            let previous = self.browser().map(|b| b.kind);
-            self.session.borrow_mut().settings.browser = browser;
-            if self.browser().map(|b| b.kind) != previous {
-                self.launched_pid = 0;
-                self.firefox_launch = None;
-                self.browser_pid = 0;
-                self.next_presence = Instant::now();
-            }
-            self.persist();
-        }
-        self.browser_ui();
+        if self.session.borrow().left()>0 || self.installing_browser {return}
+        if !matches!(browser,None|Some(BrowserKind::Firefox|BrowserKind::Chromium)){return}
+        #[cfg(windows)]
+        if browser.is_some_and(|k|!self.components.contains(&k) || !self.browsers.iter().any(|b|b.kind==k)){self.notice("Add this study browser in Settings first.");return}
+        {let mut s=self.session.borrow_mut();s.settings.dedicated_browser=browser.is_some();s.settings.browser=Some(browser.unwrap_or(BrowserKind::Firefox));}
+        self.firefox_launch=None;self.browser_pid=0;self.launched_pid=0;self.next_presence=Instant::now();
+        self.persist();self.settings_ui();
     }
     fn set_site_rule(&mut self, address: &str, scope: &str, blocked: Option<bool>) {
         let key = match scope {
@@ -585,6 +635,19 @@ impl App {
             "window.studySites.changed({}, {}, {}, {})", json!(key), json!(scope), json!(blocked), saved
         ));
     }
+    #[cfg(windows)]
+    fn sync_game(&mut self) {
+        let s = self.session.borrow();
+        let until = s.deadline.filter(|end| !s.paused && *end > Instant::now());
+        let target = until.and_then(|end| s.settings.apps.iter().find(|p| {
+            let path = std::path::Path::new(p);
+            path.is_absolute() && path.file_name().and_then(|n| n.to_str())
+                .is_some_and(|n| n.eq_ignore_ascii_case("AnimalCrossing.exe"))
+        }).map(|p| (p.as_str(), end)));
+        if self.animal_crossing.sync(target) {
+            self.notice("Animal Crossing window blocking is on, but Windows could not block new launches.");
+        }
+    }
     fn command(&mut self, action: Action) {
         if self.session.borrow_mut().finish_if_due() {
             self.links_ui("", false, &[]);
@@ -592,8 +655,16 @@ impl App {
         }
         match action {
             Action::DeveloperMode { enabled } => {
-                self.session.borrow_mut().settings.developer_mode = enabled;
+                let mut s = self.session.borrow_mut();
+                s.settings.developer_mode = enabled;
+                if !enabled && s.paused {
+                    s.paused = false;
+                    self.guard = Default::default();
+                    self.minimize_open_pending = true;
+                }
+                drop(s);
                 self.persist();
+                self.settings_ui();
             }
             Action::Ready => {
                 self.settings_ui();
@@ -601,7 +672,7 @@ impl App {
                 self.next_presence = Instant::now();
             }
             Action::Start { minutes }
-                if (1..=MAX_SESSION_MINUTES).contains(&minutes) && self.session.borrow().left() == 0 =>
+                if !self.installing_browser && (1..=MAX_SESSION_MINUTES).contains(&minutes) && self.session.borrow().left() == 0 =>
             {
                 {
                     let mut s = self.session.borrow_mut();
@@ -612,12 +683,17 @@ impl App {
                     s.done = false;
                     s.paused = false;
                 }
+                #[cfg(windows)]
+                self.sync_game();
                 self.guard = Default::default();
                 self.minimize_open_pending = true;
                 self.persist();
                 self.write_policy();
                 self.scan_apps(false);
-                self.launch();
+                #[cfg(target_os = "macos")]
+                if self.browser().is_some() { self.launch(); }
+                #[cfg(windows)]
+                if self.session.borrow().settings.dedicated_browser { self.launch(); }
             }
             Action::End => {
                 let mut s = self.session.borrow_mut();
@@ -655,7 +731,7 @@ impl App {
             Action::DismissCompletion => self.session.borrow_mut().done = false,
             Action::Pause => {
                 let mut s = self.session.borrow_mut();
-                if s.left() > 0 {
+                if s.settings.developer_mode && s.left() > 0 {
                     s.paused = !s.paused;
                     self.minimize_open_pending = !s.paused;
                 }
@@ -708,8 +784,6 @@ impl App {
                 match site.as_str() {
                     "youtube" => session.settings.youtube_cleanup = enabled,
                     "reddit" => session.settings.reddit_cleanup = enabled,
-                    "github" => session.settings.github_cleanup = enabled,
-                    "pinterest" => session.settings.pinterest_cleanup = enabled,
                     "discord" => session.settings.discord_cleanup = enabled,
                     _ => return,
                 }
@@ -717,19 +791,39 @@ impl App {
                 self.persist();
             }
             Action::PickApp => self.pick_app(),
-            Action::Open if self.browser().is_none()
-                && self.session.borrow().settings.browser == Some(BrowserKind::Firefox) => self.install_firefox(),
             Action::Open => self.launch(),
             Action::Theme { theme } if ["dark", "light", "system"].contains(&theme.as_str()) => {
                 self.window.set_theme(theme_value(&theme));
                 self.session.borrow_mut().settings.theme = theme;
                 self.persist();
             }
-            Action::ResetProfile => {
+            #[cfg(windows)]
+            Action::OpenStudyProfile { browser } if !self.installing_browser && self.components.contains(&browser) => {
+                if self.selected_study_browser() == Some(browser) {
+                    self.launch();
+                } else if let Some(b) = self.browsers.iter().find(|b| b.kind == browser) {
+                    if let Err(e) = b.launch(self.path.parent().unwrap()) { self.notice(&e.to_string()); }
+                } else {
+                    self.notice("Repair this browser in Settings before opening its study profile.");
+                }
+                self.settings_ui();
+            }
+            Action::OpenProfile { browser } => {
+                let kind = browser.or_else(|| self.selected_study_browser());
+                #[cfg(windows)]
+                let kind = kind.filter(|k| self.components.contains(k));
+                let error = match kind {
+                    Some(kind) if !self.installing_browser => kind.open_profile_folder(self.path.parent().unwrap())
+                        .err().map(|error| format!("Could not open the study profile. {error}")),
+                    _ => Some("Select a dedicated study browser first.".to_string()),
+                };
+                let _ = self.ui.evaluate_script(&format!("window.studyProfileStatus({})", json!(error.unwrap_or_default())));
+            }
+            Action::ResetProfile if (!cfg!(windows) || self.session.borrow().settings.dedicated_browser) && self.session.borrow().settings.browser==Some(BrowserKind::Firefox) => {
                 let root = self.path.parent().unwrap();
                 let status = if self.session.borrow().left() > 0 {
                     "End your study session before resetting the profile.".to_string()
-                } else if self.installing_firefox || self.firefox_launch.is_some() ||
+                } else if self.installing_browser || self.firefox_launch.is_some() ||
                     self.browser().is_some_and(|b| b.has_live_pid(self.launched_pid)) {
                     "Close your study browser and try again.".to_string()
                 } else {
@@ -739,9 +833,9 @@ impl App {
                     }
                 };
                 self.browser_ui();
-                let _ = self.ui.evaluate_script(&format!("window.profileResetStatus({})", json!(status)));
+                let _ = self.ui.evaluate_script(&format!("window.studyProfileStatus({})", json!(status)));
             }
-            Action::ImportPasswords => {
+            Action::ImportPasswords if (!cfg!(windows) || self.session.borrow().settings.dedicated_browser) && self.session.borrow().settings.browser==Some(BrowserKind::Firefox) => {
                 if let Some(b) = self.browser() {
                     match b.launch_page(self.path.parent().unwrap(), "about:logins") {
                         Ok(pid) => { self.launched_pid = pid; self.next_presence = Instant::now(); self.browser_ui(); }
@@ -749,7 +843,7 @@ impl App {
                     }
                 }
             }
-            Action::InstallFirefox => self.install_firefox(),
+            Action::InstallFirefox if !cfg!(windows) => self.install_study_browser(),
             Action::BrownNoise { enabled, volume } if volume <= 100 => {
                 let mut session = self.session.borrow_mut();
                 session.settings.brown_noise = enabled;
@@ -761,6 +855,26 @@ impl App {
                 self.session.borrow_mut().settings.blur_timer = enabled;
                 self.persist();
             }
+            #[cfg(windows)]
+            Action::ManageBrowser {browser,add,erase} if !self.installing_browser && self.session.borrow().left()==0 && study_browser::components::supported(browser) => {
+                let root=self.path.parent().unwrap().to_path_buf();
+                let mut kinds=self.components.clone();
+                if !add && !kinds.contains(&browser){return}
+                if add && kinds.contains(&browser) && self.browsers.iter().any(|b|b.kind==browser){return}
+                self.installing_browser=true; self.settings_ui();
+                let proxy=self.proxy.clone();
+                std::thread::spawn(move||{
+                    let result=(||->std::io::Result<Option<Browser>>{
+                        let installed=if add{Some(study_browser::components::provision(browser)?)}else{None};
+                        if !add && erase {study_browser::components::delete_profile(&root,browser)?}
+                        kinds.retain(|k|*k!=browser);if add{kinds.push(browser)}
+                        study_browser::components::save(&root,&kinds)?;
+                        Ok(installed)
+                    })();
+                    let _=proxy.send_event(UiEvent::ComponentChanged(browser,add,result));
+                });
+            }
+            Action::StudyBrowser { browser } if cfg!(windows) => self.choose_browser(browser),
             Action::RememberTabs { enabled } => {
                 self.session.borrow_mut().settings.remember_tabs = enabled;
                 self.persist();
@@ -792,10 +906,14 @@ impl App {
             Action::Scan => self.scan_apps(true),
             _ => {}
         }
+        #[cfg(windows)]
+        self.sync_game();
         self.write_policy();
         self.render();
     }
     fn tick(&mut self) {
+        #[cfg(windows)]
+        self.sync_game();
         if Instant::now() >= self.next_presence {
             #[cfg(target_os = "macos")]
             {
@@ -809,7 +927,7 @@ impl App {
             let root = self.path.parent().unwrap();
             let browser = self.browser();
             let missing_profile = browser.is_some_and(|b| b.kind == BrowserKind::Firefox)
-                && !root.join("Profiles/Firefox").is_dir();
+                && !BrowserKind::Firefox.profile_path(root).is_dir();
             let presence = browser.filter(|_| !missing_profile).and_then(|b| study_browser::presence(root, b.kind));
             let browser_pid = presence.as_ref().map_or(0, |p| p.pid);
             #[cfg(target_os = "macos")]
@@ -865,17 +983,32 @@ impl App {
                 && !s.paused
                 && !s.settings.apps.is_empty()
                 && self.app_controls_available
-                && self.firefox_launch.is_none()
+                && (cfg!(windows) || self.firefox_launch.is_none())
             {
+                let apps = &s.settings.apps[..];
+                // Firefox can hand off to a different PID during launch. Give just
+                // Firefox that grace period while continuing to guard other apps.
+                #[cfg(windows)]
+                let launch_safe;
+                #[cfg(windows)]
+                let apps = if self.firefox_launch.is_some() {
+                    launch_safe = apps.iter().filter(|id| !id.rsplit(['/', '\\']).next().is_some_and(|exe| exe.eq_ignore_ascii_case("firefox.exe"))).cloned().collect::<Vec<_>>();
+                    &launch_safe[..]
+                } else { apps };
+                #[cfg(windows)]
+                if Instant::now() >= self.next_app_sweep {
+                    self.minimize_open_pending = true;
+                    self.next_app_sweep = Instant::now() + Duration::from_millis(750);
+                }
                 if self.minimize_open_pending {
                     self.minimize_open_pending = false;
                     let exempt = if self.browser_pid != 0 { self.browser_pid } else { self.launched_pid };
-                    if let Some(app) = self.guard.minimize_open(&s.settings.apps, exempt, || s.left() > 0) {
+                    if let Some(app) = self.guard.minimize_open(apps, exempt, || s.left() > 0) {
                         self.notice(&format!("Could not block the {app} window."));
                     }
                 }
                 if let Some((app, false)) = self.guard.sample_except(
-                    &s.settings.apps,
+                    apps,
                     if self.browser_pid != 0 {
                         self.browser_pid
                     } else {
@@ -896,6 +1029,10 @@ impl App {
             self.window.request_user_attention(Some(tao::window::UserAttentionType::Informational));
         }
         if finished { self.write_policy(); }
+        if left == 0 && self.quit.open {
+            self.quit = QuitGuard::default();
+            let _ = self.ui.evaluate_script("document.getElementById('quit-dialog').close()");
+        }
         if finished || self.last_second != Some(left) {
             self.render()
         }
@@ -913,6 +1050,8 @@ fn run() -> Result<(), Box<dyn Error>> {
     #[cfg(target_os = "macos")]
     let smoke_test = env::args_os().any(|arg| arg == "--smoke-test");
     #[cfg(target_os = "macos")]
+    let session_probe = if smoke_test { env::var("AEW_MAC_SESSION_PROBE").ok().map(|v| v.parse::<u16>()).transpose()? } else { None };
+    #[cfg(target_os = "macos")]
     let root = if smoke_test {
         env::temp_dir().join(format!("study-smoke-{}", std::process::id()))
     } else {
@@ -921,7 +1060,7 @@ fn run() -> Result<(), Box<dyn Error>> {
     #[cfg(windows)]
     let root =
         PathBuf::from(env::var_os("LOCALAPPDATA").ok_or("Windows user directory unavailable")?)
-            .join("StudyAssistantPrototype/Desktop");
+            .join(study_window_host::study_browser::WINDOWS_DATA_FOLDER);
     fs::create_dir_all(&root)?;
     #[cfg(target_os = "macos")]
     let instance_lock = {
@@ -982,13 +1121,19 @@ fn run() -> Result<(), Box<dyn Error>> {
     if !settings.debloat {
         settings.youtube_cleanup = false;
         settings.reddit_cleanup = false;
-        settings.github_cleanup = false;
-        settings.pinterest_cleanup = false;
         settings.discord_cleanup = false;
         settings.debloat = true;
     }
     settings.minutes = settings.minutes.clamp(1, MAX_SESSION_MINUTES);
-    settings.browser = Some(BrowserKind::Firefox);
+    if !cfg!(windows) || settings.browser!=Some(BrowserKind::Chromium){settings.browser=Some(BrowserKind::Firefox); }
+    #[cfg(windows)]
+    let components=match study_browser::components::read(&root){
+        Ok(kinds)=>kinds,
+        Err(e) if e.kind()==std::io::ErrorKind::NotFound=>settings.browser.filter(|_|settings.dedicated_browser).into_iter().collect(),
+        Err(_)=>Vec::new(),
+    };
+    #[cfg(windows)]
+    if !settings.browser.is_some_and(|k|components.contains(&k) && Browser::installed(None).iter().any(|b|b.kind==k)){settings.dedicated_browser=false;}
     migrate_site_rules(&mut settings);
     let effective_domains = site_catalog::effective_domains(&settings.domain_rules);
     settings.noise_volume = settings.noise_volume.min(100);
@@ -1100,11 +1245,13 @@ fn run() -> Result<(), Box<dyn Error>> {
         window,
         ui,
         browsers: Browser::installed(default),
-        installing_firefox: false,
+        installing_browser: false,
+        #[cfg(windows)]
+        components,
         picking_app: false,
 
         proxy: events.create_proxy(),
-        inventory: Default::default(),
+        inventory: discovery::Inventory::restore(&path.with_file_name("app-inventory-v1.json")),
         policy: None,
         effective_domains,
         browser_pid: 0,
@@ -1116,10 +1263,18 @@ fn run() -> Result<(), Box<dyn Error>> {
         guard: Default::default(),
         app_controls_available: !cfg!(target_os = "macos"),
         minimize_open_pending: false,
+        #[cfg(windows)]
+        next_app_sweep: Instant::now(),
+        #[cfg(windows)]
+        animal_crossing: Default::default(),
+        #[cfg(windows)]
+        websites: {let proxy=events.create_proxy();session_proxy_client::Client::new(move|id,status|{let _=proxy.send_event(UiEvent::WebsiteStatus(id,status));})},
         last_second: None,
     };
     #[cfg(target_os = "macos")]
     study_window_host::macos::guard_menu_quit();
+    #[cfg(target_os = "macos")]
+    if session_probe == Some(0) { app.browsers.clear(); } // Exercise a Mac with no available Firefox.
     let mut next = Instant::now();
     events.run(move |event, _, flow| {
         match event {
@@ -1128,6 +1283,11 @@ fn run() -> Result<(), Box<dyn Error>> {
                 ..
             }
             | Event::UserEvent(UiEvent::Command(Action::Close)) => {
+                if app.session.borrow().left() == 0 {
+                    app.write_policy();
+                    *flow = ControlFlow::Exit;
+                    return;
+                }
                 if !app.quit.open {
                     app.quit.open = true;
                     let _ = app.ui.evaluate_script(&format!("window.promptQuit({})",app.session.borrow().settings.developer_mode));
@@ -1161,6 +1321,30 @@ fn run() -> Result<(), Box<dyn Error>> {
             }
             #[cfg(target_os = "macos")]
             Event::UserEvent(UiEvent::Command(Action::Ready)) if smoke_test => {
+                if let Some(port) = session_probe {
+                    app.command(Action::Ready);
+                    let js = include_str!("../../macos/session-probe.js").replace("__PORT__", &port.to_string());
+                    app.ui.evaluate_script(&js).expect("run packaged dashboard probe");
+                    return;
+                }
+                *flow = ControlFlow::Exit;
+                return;
+            }
+            #[cfg(windows)]
+            Event::UserEvent(UiEvent::WebsiteStatus(id,status)) => {
+                if app.session.borrow().id == id && app.session.borrow().left()>0 {
+                    let text=match status {
+                        Ok(())=>"Website blocking is active in browsers using Windows network settings.".to_owned(),
+                        Err(e)=>format!("Website blocking is unavailable. Your timer and app controls are still running. {e}")
+                    };
+                    let _=app.ui.evaluate_script(&format!("window.websiteStatus?.({})",json!(text)));
+                }
+            }
+            #[cfg(target_os = "macos")]
+            Event::UserEvent(UiEvent::Command(cmd @ Action::Start { .. })) if session_probe == Some(0) => {
+                app.command(cmd);
+                assert!(app.session.borrow().left() > 0 && !app.installing_browser && app.launched_pid == 0,
+                    "Starting the timer without Firefox must not install or launch a browser");
                 *flow = ControlFlow::Exit;
                 return;
             }
@@ -1174,21 +1358,32 @@ fn run() -> Result<(), Box<dyn Error>> {
                     Err(error) => app.notice(&error.to_string()),
                 }
             }
-            Event::UserEvent(UiEvent::FirefoxInstalled(result)) => {
-                app.installing_firefox = false;
+            #[cfg(windows)]
+            Event::UserEvent(UiEvent::ComponentChanged(kind,add,result)) => {
+                app.installing_browser=false;
+                match result{
+                    Ok(installed)=>{
+                        app.components.retain(|k|*k!=kind);
+                        if add{app.components.push(kind)}
+                        if let Some(b)=installed{app.browsers.retain(|v|v.kind!=kind);app.browsers.push(b);}
+                        if !add && app.session.borrow().settings.browser==Some(kind){
+                            app.session.borrow_mut().settings.dedicated_browser=false;
+                            app.launched_pid=0;app.browser_pid=0;app.firefox_launch=None;app.persist();
+                        }
+                    }
+                    Err(e)=>app.notice(&e.to_string()),
+                }
+                app.settings_ui(); app.render();
+            }
+            Event::UserEvent(UiEvent::BrowserInstalled(result)) => {
+                app.installing_browser = false;
                 match result {
                     Ok(browser) => {
+                        let installed_kind=browser.kind;
                         if !app.browsers.iter().any(|b| b.kind == browser.kind) {
                             app.browsers.push(browser);
                         }
-                        if app.session.borrow().left() == 0 {
-                            app.choose_browser(Some(BrowserKind::Firefox));
-                            app.launch();
-                        } else if app.session.borrow().settings.browser == Some(BrowserKind::Firefox) {
-                            app.launch();
-                        } else {
-                            app.notice("Firefox is ready to select after this session.");
-                        }
+                        if app.session.borrow().settings.browser==Some(installed_kind){app.launch();}
                     }
                     Err(error) => app.notice(&error.to_string()),
                 }
@@ -1204,6 +1399,18 @@ fn run() -> Result<(), Box<dyn Error>> {
             _ => {}
         }
         if Instant::now() >= next {
+            #[cfg(target_os = "macos")]
+            if let Some(port) = session_probe.filter(|p| *p != 0) {
+                if fs::remove_file(app.path.with_file_name("smoke-start-session")).is_ok() {
+                    app.ui.evaluate_script(&format!(r#"
+                        get("link-input").value = "http://localhost:{port}/lesson?unit=1";
+                        get("add-links").click();
+                        get("duration-unit").value = "1";
+                        get("minutes").value = "1";
+                        get("start").click();
+                    "#)).expect("exercise the session controls");
+                }
+            }
             app.tick();
             next = Instant::now()
                 + Duration::from_millis(if app.session.borrow().deadline.is_some() {

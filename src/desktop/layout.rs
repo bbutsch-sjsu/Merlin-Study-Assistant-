@@ -39,6 +39,7 @@ pub(super) fn seed(profile: &Path, browser: &str, gecko: bool) {
         }
     } else {
         let vendor = match browser {
+            "Chromium" => "Chromium",
             "Edge" => {
                 if cfg!(windows) {
                     "Microsoft/Edge"

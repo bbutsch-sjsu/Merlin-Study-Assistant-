@@ -31,6 +31,17 @@ mod firefox_install;
 #[path = "layout.rs"]
 mod layout;
 
+#[cfg(windows)]
+pub const WINDOWS_DATA_FOLDER: &str = if cfg!(feature = "developer-runtime") {
+    "StudyAssistantDeveloper/Desktop"
+} else {
+    "StudyAssistantPrototype/Desktop"
+};
+
+#[cfg(windows)]
+#[path = "browser_components.rs"]
+pub mod components;
+
 pub fn epoch() -> u64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
@@ -56,6 +67,7 @@ fn cleanup_enabled_by_default() -> bool { true }
 #[derive(Serialize, Deserialize, Debug, Default, Clone, PartialEq)]
 #[serde(default)]
 pub struct Policy {
+    pub device_dns: bool,
     pub end: u64,
     pub session_id: u64,
     pub policy_revision: u64,
@@ -67,10 +79,6 @@ pub struct Policy {
     pub allowed_pages: Vec<String>,
     pub youtube_cleanup: bool,
     pub reddit_cleanup: bool,
-    #[serde(default = "cleanup_enabled_by_default")]
-    pub github_cleanup: bool,
-    #[serde(default = "cleanup_enabled_by_default")]
-    pub pinterest_cleanup: bool,
     #[serde(default = "cleanup_enabled_by_default")]
     pub discord_cleanup: bool,
 }
@@ -95,9 +103,7 @@ pub fn presence(root: &Path, browser: BrowserKind) -> Option<Presence> {
         #[cfg(target_os = "macos")]
         let running = BrowserKind::from_bundle(&crate::macos::identity(p.pid)?)?;
         #[cfg(windows)]
-        let path = crate::windows_guard::executable(p.pid)?;
-        #[cfg(windows)]
-        let running = BrowserKind::from_exe(Path::new(&path).file_name()?.to_str()?)?;
+        let running = BrowserKind::from_process(p.pid)?;
         (running == browser).then_some(p)
     })
 }
@@ -149,23 +155,26 @@ pub enum BrowserKind {
     LibreWolf,
     Firefox,
     Chrome,
+    Chromium,
     Edge,
     Brave,
 }
 
 impl BrowserKind {
-    pub const ALL: [Self; 5] = [
+    pub const ALL: [Self; 6] = [
         Self::LibreWolf,
         Self::Firefox,
         Self::Chrome,
         Self::Edge,
         Self::Brave,
+        Self::Chromium,
     ];
 
     fn details(self) -> (&'static str, &'static str, &'static str) {
         match self {
             Self::LibreWolf => ("LibreWolf", "librewolf.exe", "LibreWolf/librewolf.exe"),
             Self::Firefox => ("Firefox", "firefox.exe", "Mozilla Firefox/firefox.exe"),
+            Self::Chromium => ("Chromium","chrome.exe","Chromium/Application/chrome.exe"),
             Self::Chrome => (
                 "Chrome",
                 "chrome.exe",
@@ -192,10 +201,52 @@ impl BrowserKind {
         matches!(self, Self::LibreWolf | Self::Firefox)
     }
 
+    #[cfg(windows)]
+    pub fn from_process(pid:u32)->Option<Self>{
+        let path=crate::windows_guard::executable(pid)?;
+        Self::from_path(Path::new(&path))
+    }
+    #[cfg(windows)]
+    fn from_path(path:&Path)->Option<Self>{
+        let exe=path.file_name()?.to_str()?;
+        if exe.eq_ignore_ascii_case("chrome.exe") && path.parent()?.parent()?.file_name()?.eq_ignore_ascii_case("Chromium"){return Some(Self::Chromium)}
+        Self::from_exe(exe)
+    }
+
     pub fn from_exe(exe: &str) -> Option<Self> {
         Self::ALL
             .into_iter()
             .find(|kind| kind.details().1.eq_ignore_ascii_case(exe))
+    }
+
+    pub fn profile_path(self, root: &Path) -> PathBuf {
+        root.join("Profiles").join(self.name())
+    }
+
+    pub fn open_profile_folder(self, root: &Path) -> io::Result<()> {
+        let profile = self.profile_path(root);
+        let expected = self.profile_path(&root.canonicalize()?);
+        if profile.canonicalize()? != expected || !profile.is_dir() {
+            return Err(io::Error::other("The study profile folder is missing or redirected."));
+        }
+        #[cfg(windows)]
+        {
+            use std::os::windows::ffi::OsStrExt;
+            use windows_sys::Win32::UI::{Shell::ShellExecuteW, WindowsAndMessaging::SW_SHOWNORMAL};
+            let folder: Vec<u16> = profile.as_os_str().encode_wide().chain([0]).collect();
+            let result = unsafe {
+                ShellExecuteW(std::ptr::null_mut(), std::ptr::null(), folder.as_ptr(),
+                    std::ptr::null(), std::ptr::null(), SW_SHOWNORMAL)
+            };
+            if result as isize <= 32 {
+                return Err(io::Error::other("Windows could not open the study profile folder."));
+            }
+        }
+        #[cfg(target_os = "macos")]
+        if !Command::new("/usr/bin/open").arg(&profile).status()?.success() {
+            return Err(io::Error::other("Finder could not open the study profile folder."));
+        }
+        Ok(())
     }
 
     pub fn tabs_path(self, root: &Path) -> PathBuf {
@@ -233,6 +284,7 @@ impl BrowserKind {
     }
     #[cfg(target_os = "macos")]
     fn installed_path(self) -> Option<PathBuf> {
+        if self == Self::Chromium { return None; }
         if self == Self::Firefox
             && let Ok(applications) = firefox_applications()
         {
@@ -286,6 +338,7 @@ impl BrowserKind {
         .filter_map(env::var_os)
         .map(|dir| PathBuf::from(dir).join(relative));
         registered.chain(standard).find(|path| {
+            if Self::from_path(path)!=Some(self){return false}
             path.file_name()
                 .and_then(|name| name.to_str())
                 .is_some_and(|name| name.eq_ignore_ascii_case(exe))
@@ -302,6 +355,17 @@ fn firefox_applications() -> io::Result<PathBuf> {
 }
 
 impl Browser {
+    #[cfg(windows)]
+    pub fn install_chromium() -> io::Result<Self> {
+        let kind=BrowserKind::Chromium;
+        if let Some(path)=kind.installed_path(){return Ok(Self{kind,path})}
+        let winget=PathBuf::from(env::var_os("LOCALAPPDATA").ok_or_else(||io::Error::other("Windows account directory unavailable"))?).join("Microsoft/WindowsApps/winget.exe");
+        let result=Command::new(winget).args(["install","--id","Hibbiki.Chromium","--exact","--source","winget","--scope","user","--silent","--disable-interactivity","--accept-package-agreements","--accept-source-agreements"])
+            .creation_flags(0x08000000).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).status()
+            .map_err(|_|io::Error::other("Chromium setup needs Windows App Installer (WinGet). Firefox is also available."))?;
+        let path=kind.installed_path().ok_or_else(||io::Error::other(format!("Chromium setup did not finish ({result}). Check your internet connection and try again.")))?;
+        Ok(Self{kind,path})
+    }
     pub fn install_firefox() -> io::Result<Self> {
         let kind = BrowserKind::Firefox;
         let path = match kind.installed_path() {
@@ -322,7 +386,7 @@ impl Browser {
     }
 
     fn profile(&self, root: &Path) -> PathBuf {
-        root.join("Profiles").join(self.kind.name())
+        self.kind.profile_path(root)
     }
 
     pub fn has_live_pid(&self, pid: u32) -> bool {
@@ -334,8 +398,7 @@ impl Browser {
             .as_deref()
             .and_then(BrowserKind::from_bundle);
         #[cfg(windows)]
-        let kind = crate::windows_guard::executable(pid)
-            .and_then(|path| BrowserKind::from_exe(Path::new(&path).file_name()?.to_str()?));
+        let kind = BrowserKind::from_process(pid);
         kind == Some(self.kind)
     }
 
@@ -395,7 +458,7 @@ impl Browser {
         let path = PathBuf::from(String::from_utf16_lossy(
             &buf[..len.saturating_sub(1) as usize],
         ));
-        let kind = BrowserKind::from_exe(path.file_name()?.to_str()?)?;
+        let kind = BrowserKind::from_path(&path)?;
         path.is_file().then_some(Self { path, kind })
     }
 
@@ -443,10 +506,17 @@ impl Browser {
         let name = self.kind.name();
         let gecko = self.kind.gecko();
         let addon = match self.kind {
-            BrowserKind::Firefox if page != "about:logins" => assets().ok()
-                .map(|dir| dir.join("study-filters.xpi"))
-                .filter(|xpi| xpi.is_file() && !self.profile(root)
-                    .join("extensions/study-filters@study-assistant.local.xpi").is_file()),
+            BrowserKind::Firefox => {
+                let dir = assets()?;
+                let xpi = dir.join("study-filters.xpi");
+                if xpi.is_file() {
+                    (!self.profile(root).join("extensions/study-filters@study-assistant.local.xpi").is_file()).then_some(xpi)
+                } else if dir.join("gecko/manifest.json").is_file() {
+                    Some(dir.join("gecko"))
+                } else {
+                    return Err(io::Error::new(io::ErrorKind::NotFound, "Study browser filters are missing"));
+                }
+            },
             BrowserKind::LibreWolf => Some(assets()?.join("gecko")),
             _ => None,
         };
@@ -470,12 +540,19 @@ impl Browser {
         } else {
             c.arg(self.chromium_profile_argument(root))
                 .args(["--no-first-run", "--no-default-browser-check"]);
+            if self.kind == BrowserKind::Chromium {
+                let ext=assets()?.join("chromium");
+                if !ext.join("manifest.json").is_file(){return Err(io::Error::other("The Chromium study extension is missing from this build."))}
+                let mut load=std::ffi::OsString::from("--load-extension=");load.push(&ext);
+                c.arg(load).arg("chrome://newtab/");
+            } else {
             let scheme = if self.kind == BrowserKind::Edge {
                 "edge"
             } else {
                 "chrome"
             };
             c.arg(format!("{scheme}://extensions/"));
+            }
         }
         if addon.is_some() {
             c.env("MOZ_MARIONETTE", "1").env(
@@ -528,7 +605,7 @@ fn clear_firefox_tabs(root: &Path) -> io::Result<()> {
 
 pub fn reset_firefox_profile(root: &Path) -> io::Result<()> {
     let root = root.canonicalize()?;
-    let profile = root.join("Profiles").join("Firefox");
+    let profile = BrowserKind::Firefox.profile_path(&root);
     if profile.canonicalize()? != profile {
         return Err(io::Error::other("The profile folder points to a different location."));
     }
@@ -639,6 +716,7 @@ impl Browser {
             BrowserKind::Firefox => "Mozilla",
             BrowserKind::LibreWolf => "LibreWolf",
             BrowserKind::Chrome => "Google/Chrome",
+            BrowserKind::Chromium => "Chromium",
             BrowserKind::Brave => "BraveSoftware/Brave-Browser",
             BrowserKind::Edge => "Microsoft Edge",
         };

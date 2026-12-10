@@ -47,7 +47,6 @@ Each row specifies both sides of the decision. Preserving the intended task matt
 | TikTok / Twitch / Kick | General destination, discovery, autoplay chains, suggested streams, raids, chat and gifting | An explicitly allowed lecture, clip or stream, player controls, subtitles and transcript when available |
 | Bluesky / Mastodon / Tumblr / VK | Discover, trending tags, suggested accounts, activity badges and endless related posts | Direct sources, thread context, institutional accounts and intentional search |
 | LinkedIn | Feed, impressions and reactions prompts, suggested connections, news and job-recommendation carousels | Assigned company or professional profile, saved job, learning video, direct message and search |
-| Pinterest / visual portfolios | Home inspiration, infinite related images, shopping pins and suggested creators | A selected board, pin or portfolio, attribution, original image and outbound source |
 | Vimeo / Dailymotion / Bilibili | Home discovery, trending, autoplay next, related videos, overlays and scrolling comments over video | Direct course video, embedded player, captions, transcript, search and playback controls |
 | Spotify / music / podcasts | Discovery, charts, suggested shows, social activity, recommendations after the queue and autoplay radio | Chosen album, study playlist or assigned episode, queue, volume, transcript and transport controls |
 | Journalism / blogs / newsletters | Most-read widgets, related-story rails, breaking-news tickers, autoplay video, newsletter popups and endless next articles | The full cited article, authorship, date, corrections, charts, references, search and legitimate subscriber login |
@@ -61,7 +60,7 @@ Each row specifies both sides of the decision. Preserving the intended task matt
 
 ### What is in the build today
 
-YouTube, Reddit and GitHub have study-search landing screens for selected feed routes, plus CSS rules for distracting elements. The extension also applies Discord selectors for discovery, activities and upsells. YouTube rules cover Shorts, More from YouTube, comments, related videos and end-screen elements. Outside a selected playlist, the content script intercepts the end of the video and cancels the next-video countdown when available. GitHub keeps repositories, issues, pull requests and search available. Pinterest hides home-feed and shopping elements while preserving search and boards. All five supported sites have independent cleanup settings. Discord server allowlists and arbitrary profile route rules remain proposals. Other rows above are proposed work. Selectors can vary by login state, language and site redesign. [Current content script](../../browser/content.js) · [Selector profiles](../../browser/debloat-rules.js)
+Cleanup runs during a study session on the native site. YouTube keeps Home, search and playback while hiding sidebar discovery, Shorts and watch recommendations. Reddit keeps discussions and search while hiding aggregate feeds, ads and the sidebar sign-up promotion. Discord hides Shop and Quests in the browser and keeps chats and servers. Each site has its own switch. Coverage can vary by layout and language. [Current content script](../../browser/content.js) · [Selector profiles](../../browser/debloat-rules.js)
 
 ## What to exclude from broad blocking
 

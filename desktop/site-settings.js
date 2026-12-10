@@ -5,6 +5,7 @@ window.studySites = (() => {
   let catalog = null;
   let domains = new Map();
   let pages = new Map();
+  let wholeSitesOnly = false;
   let page = 0;
   const pageSize = 10;
   const familiarSites = ["youtube.com", "reddit.com", "instagram.com", "tiktok.com", "discord.com",
@@ -102,13 +103,13 @@ window.studySites = (() => {
   el("site-query").oninput = () => {
     page = 0;
     const value = el("site-query").value.trim();
-    el("site-scope").value = /^https?:\/\//i.test(value) || /[/?#]/.test(value) ? "page" : "domain";
+    el("site-scope").value = !wholeSitesOnly && (/^https?:\/\//i.test(value) || /[/?#]/.test(value)) ? "page" : "domain";
     message("");
     render();
   };
   el("site-scope").onchange = render;
   el("site-filter").onchange = () => { page = 0; render(); };
-  for (const site of ["youtube", "reddit", "github", "pinterest", "discord"]) {
+  for (const site of ["youtube", "reddit", "discord"]) {
     const toggle = el("cleanup-" + site);
     toggle.onclick = () => {
       const enabled = toggle.getAttribute("aria-pressed") !== "true";
@@ -125,8 +126,11 @@ window.studySites = (() => {
     },
     restore(settings) {
       domains = new Map(Object.entries(settings.domain_rules));
-      pages = new Map(Object.entries(settings.page_rules));
-      for (const site of ["youtube", "reddit", "github", "pinterest", "discord"]) {
+      wholeSitesOnly = Boolean(settings.personal_browser);
+      el("site-scope").disabled = wholeSitesOnly;
+      if (wholeSitesOnly) el("site-scope").value = "domain";
+      pages = new Map(Object.entries(wholeSitesOnly ? {} : settings.page_rules));
+      for (const site of ["youtube", "reddit", "discord"]) {
         showCleanup(el("cleanup-" + site), settings[site + "_cleanup"]);
       }
       render();

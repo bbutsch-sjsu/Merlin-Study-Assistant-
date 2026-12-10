@@ -24,15 +24,13 @@ async function apply(next, grants) {
   const updated = {
     end: active ? next.end : 0,
     session_id: active ? next.session_id : 0,
-    sites: active ? next.sites || [] : [],
-    allowed_domains: active ? next.allowed_domains || [] : [],
-    allowed_pages: active ? next.allowed_pages || [] : [],
-    blocked_pages: active ? next.blocked_pages || [] : [],
+    sites: next.sites || [],
+    allowed_domains: next.allowed_domains || [],
+    allowed_pages: next.allowed_pages || [],
+    blocked_pages: next.blocked_pages || [],
     debloat: active && next.debloat,
     youtube_cleanup: next.youtube_cleanup !== false,
     reddit_cleanup: next.reddit_cleanup !== false,
-    github_cleanup: next.github_cleanup !== false,
-    pinterest_cleanup: next.pinterest_cleanup !== false,
     discord_cleanup: next.discord_cleanup !== false,
     temporary_links: active ? next.temporary_links || [] : [],
     exceptions: []
@@ -142,7 +140,7 @@ function connect() {
     remember = false;
     saved = undefined;
     holds.clear();
-    serial(() => apply({end: 0, sites: [], debloat: false}, []));
+    serial(() => apply({...policy, end: 0}, []));
     retry = setTimeout(connect, 5000);
   });
   current.postMessage("hello");
@@ -153,7 +151,7 @@ async function recovery(message, sender) {
   if (id == null || sender.frameId !== 0) return false;
   if (message.action === "review") {
     const url = webUrl(sender.url);
-    if (url && policy.end > Date.now()/1000 && blockedRule(url)) {
+    if (url && blockedRule(url)) {
       await api.tabs.create({url: blockPage + "#" + url});
       return true;
     }
@@ -186,7 +184,10 @@ api.alarms.create("connection", {periodInMinutes: 1});
 api.alarms.onAlarm.addListener(alarm => {
   if (alarm.name === "connection") connect();
   if (alarm.name === "study-expiry") serial(async () => {
-    if (policy.end <= Date.now() / 1000) await apply({end: 0}, []);
+    if (policy.end <= Date.now() / 1000) await apply({...policy, end: 0}, []);
   });
 });
-connect();
+serial(async () => {
+  const {studyPolicy} = await api.storage.local.get("studyPolicy");
+  if (studyPolicy) await apply({...studyPolicy, end: 0}, []);
+}).finally(connect);

@@ -36,7 +36,7 @@ pub fn product(exe: &str) -> Option<(&'static str, &'static str, &'static str)> 
 #[path = "desktop/windows_guard.rs"]
 mod windows_guard;
 #[cfg(windows)]
-pub use windows_guard::ForegroundGuard;
+pub use windows_guard::{ForegroundGuard, AnimalCrossingGuard};
 #[cfg(target_os = "macos")]
 #[path = "desktop/macos.rs"]
 pub mod macos;

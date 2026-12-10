@@ -29,6 +29,19 @@ jobs:
         env:
           RUSTUP_TOOLCHAIN: stable
         run: bash macos/build-release.sh
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify timer consent, Firefox blocking and exception expiry in the extracted Mac release
+        timeout-minutes: 10
+        env:
+          AEW_DISPOSABLE_MAC: '1'
+        run: |
+          firefox=/Applications/Firefox.app/Contents/MacOS/firefox
+          if [[ ! -x "$firefox" ]]; then brew install --cask firefox; fi
+          "$firefox" --version
+          ditto -x -k "dist/Study-Assistant-macOS-${{ matrix.arch }}.zip" "$RUNNER_TEMP/wizard-release"
+          node macos/session-e2e.mjs "$RUNNER_TEMP/wizard-release/Academic Enhancement Wizard.app" "$firefox"
       - uses: actions/upload-artifact@v4
         with:
           name: Study-Assistant-macOS-${{ matrix.arch }}
@@ -50,6 +63,14 @@ jobs:
           ./tests/scan_fixture.ps1
       - name: Build Windows ZIP
         run: ./install.ps1 -PackageOnly
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify one-click website blocking and crash recovery on Windows
+        timeout-minutes: 6
+        run: |
+          Expand-Archive -LiteralPath dist/Study-Assistant-Windows-x64.zip -DestinationPath "$env:RUNNER_TEMP/website-smoke-package"
+          node tests/windows_websites.cjs "$env:RUNNER_TEMP/website-smoke-package/study-assistant.exe"
       - name: Test Windows install and uninstall
         run: powershell -NoProfile -ExecutionPolicy Bypass -File tests/windows_install.ps1 dist/Study-Assistant-Windows-x64.zip
       - name: Exercise Firefox per-user installer

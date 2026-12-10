@@ -38,7 +38,7 @@ function studySound(save) {
     if (url.startsWith("blob:")) URL.revokeObjectURL(url);
     enabled.checked = false;
     save(false, volume.valueAsNumber);
-    status.textContent = "Brown noise could not play. Turn it on again to retry.";
+    status.textContent = "Noise blocker could not play. Turn it on again to retry.";
   }
 
   async function update() {

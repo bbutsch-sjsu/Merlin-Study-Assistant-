@@ -26,13 +26,13 @@ function cancel() {
 function render() {
   const seconds = Math.ceil((policy?.end || 0) - Date.now()/1000);
   const rule = target && blockedRule(target.href);
-  const blocked = seconds > 0 && rule;
+  const blocked = !!rule;
   el("heading").textContent = blocked ? "Page blocked" : target && policy ? "Page available" : "Page details unavailable";
-  el("why").textContent = blocked ? "Your blocked websites rule for " + rule + " applies to this page."
+  el("why").textContent = blocked ? "Your study browser blocks " + rule + "."
     : !target ? "The original web address could not be recovered." : !policy ? "Waiting for the study browser to connect." :
     seconds <= 0 ? "Your study session has ended." : "Your session allows this page.";
-  el("time").textContent = blocked ? Math.ceil(seconds/60) + (seconds > 60 ? " minutes" : " minute") + " left in this session" : "";
-  el("school").hidden = !blocked;
+  el("time").textContent = blocked && seconds > 0 ? Math.ceil(seconds/60) + (seconds > 60 ? " minutes" : " minute") + " left in this session" : blocked ? "You can change this rule in Browser filters." : "";
+  el("school").hidden = !blocked || seconds <= 0;
   el("visit").hidden = !target || !policy || !!blocked;
   if (target) { el("target").textContent = target.href; el("target").hidden = false; }
   if (!blocked && !attempt?.finishing) cancel();

@@ -25,7 +25,7 @@ done
 folder="$assets/gecko"
 mkdir -p "$folder"
 cp browser/gecko.json "$folder/manifest.json"
-cp browser/{background.js,site-policy.js,content.js,debloat-rules.js,study.css,blocked.html,blocked.js,blocked-wizard.png,LICENSE} desktop/{study-layout.css,study-assistant-logo.png} "$folder/"
+cp browser/{background.js,site-policy.js,content.js,debloat-rules.js,blocked.html,blocked.js,blocked-wizard.png,LICENSE} desktop/{study-layout.css,study-assistant-logo.png} "$folder/"
 if [[ -f browser/study-filters.xpi ]]; then
   cp browser/study-filters.xpi "$assets/"
 fi

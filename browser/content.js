@@ -5,10 +5,8 @@
   const host = location.hostname.toLowerCase().replace(/\.$/, "");
   const youtube = ["www.youtube.com","youtube.com","m.youtube.com"].includes(host);
   const reddit = /(^|\.)reddit\.com$/.test(host);
-  const github = host === "github.com" || host === "www.github.com";
-  const pinterest = host === "pinterest.com" || host.endsWith(".pinterest.com");
   const profile = DEBLOAT_PROFILES.find(p => p.hosts.includes(host));
-  const siteKey = youtube ? "youtube" : reddit ? "reddit" : github ? "github" : pinterest ? "pinterest"
+  const siteKey = youtube ? "youtube" : reddit ? "reddit"
     : profile?.site === "discord.com" ? "discord" : null;
   function cleanupEnabled() {
     return policy.debloat && policy.end > Date.now() / 1000 &&
@@ -19,27 +17,7 @@
     blockedRule = StudySites.matcher(policy);
     apply();
   }
-  let panel, landingSite, landingTarget;
-  function studyLanding(site, target) {
-    landingSite=site;landingTarget=target;
-    if (!target) {
-      document.documentElement?.removeAttribute("data-study-landing");
-      panel?.remove();panel=undefined;return;
-    }
-    if (!document.documentElement) return;
-    document.documentElement.setAttribute("data-study-landing","");
-    if (panel?.isConnected) return;
-    panel=document.createElement("section");
-    panel.id="study-assistant-landing";panel.setAttribute("aria-label","Study search");
-    const heading=document.createElement("h1");heading.textContent=site+" study search";
-    const description=document.createElement("p");description.textContent="The feed is hidden during your study session.";
-    const form=document.createElement("form"),input=document.createElement("input"),button=document.createElement("button");
-    input.type="search";input.required=true;input.placeholder="Search "+site;input.setAttribute("aria-label",input.placeholder);
-    button.textContent="Search";form.append(input,button);
-    form.addEventListener("submit",event=>{event.preventDefault();if(input.value.trim())location.assign(target+encodeURIComponent(input.value.trim()))});
-    panel.append(heading,description,form);document.documentElement.append(panel);
-  }
-  let blockedPanel;
+  let blockedPanel, queueRedditPromo, queueYouTube;
   function showReview(rule) {
     if (!rule) { blockedPanel?.remove(); blockedPanel = null; return; }
     if (!document.documentElement) return;
@@ -60,42 +38,40 @@
   function apply() {
     clearTimeout(expiry);
     const remaining = policy.end * 1000 - Date.now();
-    let css = "", site="", target="";
-    const rule = remaining > 0 && blockedRule(location.href);
+    let css = "";
+    const rule = blockedRule(location.href);
     showReview(rule);
     if (remaining > 0) {
       // Browsers store timeout delays in a signed 32-bit integer.
       expiry = setTimeout(apply, Math.min(remaining + 50, 0x7fffffff));
+    }
+    {
       if (rule) {
         css = "body {visibility:hidden!important;pointer-events:none!important}";
       } else if (cleanupEnabled()) {
         const path=location.pathname;
-        if (youtube){
-          site="YouTube";
-          if (/^\/(?:$|shorts(?:\/|$)|feed\/(?:shorts|trending|explore)(?:\/|$))/.test(path)) target="https://www.youtube.com/results?search_query=";
-        } else if (github && /^\/(?:explore\/?$|trending(?:\/|$))/.test(path)){
-          site="GitHub";target="https://github.com/search?q=";
-        } else if (reddit){
-          site="Reddit";if (/^\/(?:$|(?:best|hot|new|top|rising|explore)\/?$|r\/(?:all|popular)(?:\/|$))/.test(path))target="https://www.reddit.com/search/?q=";
+        queueRedditPromo?.(); queueYouTube?.();
+        if (youtube && /^\/shorts\/[\w-]+\/?$/.test(path)) {
+          const watch = new URL(location.href);
+          watch.searchParams.set("v",path.split("/")[2]);
+          watch.pathname="/watch";
+          location.replace(watch.href);
+          return;
         }
         const rules = profile?.rules.flatMap(r => r.selectors || []) || [];
-        if (profile?.site === "reddit.com" && /^\/(?:|r\/(?:popular|all))\/?$/.test(location.pathname))
+        if (profile?.site === "reddit.com" && /^\/(?:explore|r\/(?:popular|all))\/?$/.test(location.pathname))
           rules.push("shreddit-feed", "#siteTable");
-        if(site==="YouTube")rules.push('a[href^="/shorts"]','ytd-guide-section-renderer:has(a[href*="youtube.com/premium"])','ytd-guide-section-renderer:has(a[href*="music.youtube.com"])','ytd-rich-item-renderer:has(a[href^="/shorts/"])','yt-chip-cloud-chip-renderer:has([title="Shorts"])','yt-chip-cloud-chip-renderer[title="Shorts"]','[role="tab"][aria-label="Shorts"]','yt-tab-shape[tab-title="Shorts"]','[data-study-yt-hide]');
-        if(site==="Reddit")rules.push('popular-communities-sidebar','community-recommendation-unit','[aria-label="Popular Communities"]','shreddit-async-loader[bundlename*="popular-communities"]');
-        if (github && ["/", "/dashboard", "/dashboard/"].includes(path)) {
-          rules.push("#dashboard-feed", "feed-container", '[data-testid="dashboard-feed"]',
-            'aside[aria-label="Explore repositories"]');
-        }
-        if (pinterest) {
-          if (path === "/") rules.push('[data-test-id="homefeed"]', 'main [data-test-id="pinGrid"]', '[role="main"] [data-test-id="pinGrid"]');
-          if (path.startsWith("/pin/")) rules.push('[data-test-id="relatedPins"]', '[data-test-id="more-like-this"]');
-          rules.push('[data-test-id="shoppingModule"]', '[data-test-id="shop-the-look"]');
+        if (youtube && /^\/feed\/(?:subscriptions|explore|trending)(?:\/|$)/.test(path))
+          rules.push("ytd-browse ytd-rich-grid-renderer", "ytd-browse ytd-section-list-renderer");
+        if(youtube)rules.push('a[href^="/shorts"]','ytd-guide-section-renderer:has(a[href*="youtube.com/premium"])','ytd-guide-section-renderer:has(a[href*="music.youtube.com"])','ytd-rich-item-renderer:has(a[href^="/shorts/"])','yt-chip-cloud-chip-renderer:has([title="Shorts"])','yt-chip-cloud-chip-renderer[title="Shorts"]','[role="tab"][aria-label="Shorts"]','yt-tab-shape[tab-title="Shorts"]','[data-study-yt-hide]');
+        if(reddit)rules.push('popular-communities-sidebar','community-recommendation-unit','[aria-label="Popular Communities"]','shreddit-async-loader[bundlename*="popular-communities"]');
+        if (siteKey==="discord" && /^\/(?:channels\/@me\/)?(?:shop|store|quests?|quest-home|discovery\/quests)(?:\/|$)/.test(path)) {
+          location.replace("https://"+host+"/channels/@me");
         }
         css = rules.map(selector => selector + "{display:none!important}").join("\n");
       }
     }
-    studyLanding(site,target);
+
     if (!css) {style?.remove();style = undefined;return;}
     if (!document.documentElement) return;
     if (!style) style = document.createElement("style");
@@ -133,15 +109,49 @@
         const label=(e.getAttribute("aria-label")||e.textContent).trim();
         const section=e.id==="guide-section-title";
         const el=section?e.closest("ytd-guide-section-renderer"):e;
-        el?.toggleAttribute("data-study-yt-hide",section?/^more from youtube$/i.test(label):/^shorts$/i.test(label));
+        el?.toggleAttribute("data-study-yt-hide",section?/^(?:explore|subscriptions|more from youtube)$/i.test(label):/^shorts$/i.test(label));
       }
     }
-    new MutationObserver(()=>{if(cleanupEnabled() && !pending){pending=true;setTimeout(mark,150)}}).observe(document,{subtree:true,childList:true,characterData:true});
+    queueYouTube = ()=>{if(cleanupEnabled() && !pending){pending=true;setTimeout(mark,150)}};
+    new MutationObserver(queueYouTube).observe(document,{subtree:true,childList:true,characterData:true});
+  }
+  // Some logged-out Reddit layouts have no stable card ID. Match the promotion
+  // by its headline and sign-in choices, never a whole sidebar or login page.
+  if (reddit) {
+    let queued = false;
+    const roots = new Set();
+    const markPromo = () => {
+      queued = false;
+      const added = [...roots]; roots.clear();
+      if (!cleanupEnabled() || /^\/(?:login|register)(?:\/|$)/.test(location.pathname)) return;
+      const headings = "h1,h2,h3,h4,[role=heading],strong,p,span,div";
+      for (const root of added) for (const h of [root,...root.querySelectorAll(headings)]) {
+        if (h.childElementCount > 4 || !/^join the most real place on the internet[.!]?$/i.test(h.textContent.trim().replace(/\s+/g," "))) continue;
+        for (let card=h.parentElement, i=0; card && i<8; card=card.parentElement,i++) {
+          if (card.matches("body,main,aside,nav,dialog,[role=dialog],shreddit-post,shreddit-comment") || card.querySelector("shreddit-post,shreddit-comment,nav")) break;
+          if (/continue with (google|apple|phone|email)/i.test(card.textContent)) {
+            card.setAttribute("data-study-reddit-promo",""); break;
+          }
+        }
+      }
+    };
+    const queue = node => {
+      if (!cleanupEnabled() || !node?.querySelectorAll) return;
+      roots.add(node);
+      if (!queued) { queued=true; setTimeout(markPromo,120); }
+    };
+    new MutationObserver(records=>{
+      for(const r of records) {
+        if (r.type==="characterData") queue(r.target.parentElement);
+        else for(const n of r.addedNodes) queue(n.nodeType===1?n:n.parentElement);
+      }
+    }).observe(document,{subtree:true,childList:true,characterData:true});
+    queueRedditPromo = () => queue(document.documentElement);
   }
   // Also catch pushState transitions in browsers without the Navigation API.
   let lastURL=location.href;
   setInterval(()=>{if(location.href!==lastURL){lastURL=location.href;apply()}},350);
-  new MutationObserver(()=>{if(landingTarget && (!panel?.isConnected || !document.documentElement?.hasAttribute("data-study-landing")))studyLanding(landingSite,landingTarget)}).observe(document,{childList:true,subtree:true});
+
   api.storage.onChanged.addListener((changes, area) => {
     if (area === "local" && changes.studyPolicy) updatePolicy(changes.studyPolicy.newValue);
   });

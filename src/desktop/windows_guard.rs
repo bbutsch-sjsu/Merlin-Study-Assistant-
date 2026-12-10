@@ -213,3 +213,177 @@ mod tests {
         assert!(selected(r"C:\Discord\discord-helper.exe", &apps).is_none());
     }
 }
+use std::{
+    cell::RefCell,
+    fs::{File, OpenOptions},
+    os::windows::fs::OpenOptionsExt,
+    time::{Duration, Instant},
+};
+use windows_sys::Win32::UI::{
+    Accessibility::{HWINEVENTHOOK, SetWinEventHook, UnhookWinEvent},
+    WindowsAndMessaging::{
+        EVENT_SYSTEM_FOREGROUND, WINEVENT_OUTOFCONTEXT, WINEVENT_SKIPOWNPROCESS,
+    },
+};
+
+thread_local! {
+    static GAME: RefCell<Option<(String, Instant)>> = const { RefCell::new(None) };
+}
+
+unsafe extern "system" fn game_activated(
+    _: HWINEVENTHOOK,
+    _: u32,
+    hwnd: HWND,
+    _: i32,
+    _: i32,
+    _: u32,
+    _: u32,
+) {
+    if hwnd.is_null() {
+        return;
+    }
+    GAME.with(|target| {
+        let target = target.borrow();
+        let Some((path, until)) = target.as_ref() else {
+            return;
+        };
+        if Instant::now() < *until
+            && unsafe { GetForegroundWindow() } == hwnd
+            && executable(owner(hwnd)).as_deref() == Some(path.as_str())
+            && unsafe { GetForegroundWindow() } == hwnd
+        {
+            unsafe { ShowWindowAsync(hwnd, SW_MINIMIZE) };
+        }
+    });
+}
+
+fn game_running(path: &str) -> bool {
+    use windows_sys::Win32::Foundation::INVALID_HANDLE_VALUE;
+    use windows_sys::Win32::System::Diagnostics::ToolHelp::*;
+    unsafe {
+        let snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+        if snap == INVALID_HANDLE_VALUE {
+            return false;
+        }
+        let mut info: PROCESSENTRY32W = std::mem::zeroed();
+        info.dwSize = std::mem::size_of_val(&info) as u32;
+        let mut has = Process32FirstW(snap, &mut info);
+        let mut found = false;
+        while has != 0 {
+            let len = info
+                .szExeFile
+                .iter()
+                .position(|&c| c == 0)
+                .unwrap_or(info.szExeFile.len());
+            if String::from_utf16_lossy(&info.szExeFile[..len])
+                .eq_ignore_ascii_case("AnimalCrossing.exe")
+                && executable(info.th32ProcessID).as_deref() == Some(path)
+            {
+                found = true;
+                break;
+            }
+            has = Process32NextW(snap, &mut info);
+        }
+        CloseHandle(snap);
+        found
+    }
+}
+
+#[derive(Default)]
+pub struct AnimalCrossingGuard {
+    target: Option<(String, Instant)>,
+    hook: HWINEVENTHOOK,
+    file: Option<File>,
+    retry: Option<Instant>,
+    warned: bool,
+}
+
+impl AnimalCrossingGuard {
+    pub fn blocks_new_launches(&self) -> bool {
+        self.file.is_some()
+    }
+
+    pub fn sync(&mut self, target: Option<(&str, Instant)>) -> bool {
+        if self.target.as_ref().map(|(p, t)| (p.as_str(), *t)) != target {
+            self.clear();
+            if let Some((p, t)) = target {
+                self.target = Some((p.to_owned(), t));
+                GAME.with(|g| *g.borrow_mut() = Some((p.to_lowercase(), t)));
+                self.hook = unsafe {
+                    SetWinEventHook(
+                        EVENT_SYSTEM_FOREGROUND,
+                        EVENT_SYSTEM_FOREGROUND,
+                        std::ptr::null_mut(),
+                        Some(game_activated),
+                        0,
+                        0,
+                        WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS,
+                    )
+                };
+            }
+        }
+        let Some((p, _)) = target else { return false };
+        if self.file.is_some() || self.retry.is_some_and(|at| Instant::now() < at) {
+            return false;
+        }
+        self.retry = Some(Instant::now() + Duration::from_millis(500));
+        if game_running(&p.to_lowercase()) {
+            return false;
+        }
+        // Only hold the selected image. No file contents or permissions are changed.
+        match OpenOptions::new().read(true).share_mode(0).open(p) {
+            Ok(file) => {
+                self.file = Some(file);
+                false
+            }
+            Err(_) => !std::mem::replace(&mut self.warned, true),
+        }
+    }
+    fn clear(&mut self) {
+        self.file = None;
+        GAME.with(|g| *g.borrow_mut() = None);
+        if !self.hook.is_null() {
+            unsafe { UnhookWinEvent(self.hook) };
+            self.hook = std::ptr::null_mut()
+        }
+        self.target = None;
+        self.retry = None;
+        self.warned = false;
+    }
+}
+impl Drop for AnimalCrossingGuard {
+    fn drop(&mut self) {
+        self.clear()
+    }
+}
+#[cfg(test)]
+mod game_launch_tests {
+    use super::*;
+    #[test]
+    fn selected_copy_is_locked_only_until_release_or_drop() {
+        let dir = std::env::temp_dir().join(format!("study-game-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let game = dir.join("AnimalCrossing.exe");
+        let other = dir.join("other.exe");
+        for path in [&game, &other] {
+            std::fs::write(path, b"fixture").unwrap();
+        }
+        let until = Instant::now() + Duration::from_secs(60);
+        let mut guard = AnimalCrossingGuard::default();
+        for _ in 0..2 {
+            assert!(!guard.sync(Some((game.to_str().unwrap(), until))));
+            assert!(guard.blocks_new_launches());
+            assert_eq!(File::open(&game).unwrap_err().raw_os_error(), Some(32));
+            assert!(File::open(&other).is_ok());
+            guard.sync(None);
+            assert!(!guard.blocks_new_launches());
+            assert!(File::open(&game).is_ok());
+        }
+        guard.sync(Some((game.to_str().unwrap(), until)));
+        drop(guard);
+        assert!(File::open(&game).is_ok());
+        std::fs::remove_file(game).unwrap();
+        std::fs::remove_file(other).unwrap();
+        std::fs::remove_dir(dir).unwrap();
+    }
+}

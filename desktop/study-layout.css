@@ -208,8 +208,74 @@ input[type="checkbox"] { accent-color: var(--yellow) }
 
 .app-tools { display: grid; gap: .4rem; margin-block: .6rem; max-width: 38rem }
 .app-tools p { margin: 0 }
+#app-scan-feedback { display:flex; align-items:center; gap:.5rem; min-height:1.35rem; font-size:.85rem }
+#app-scan-progress { width:3.5rem; height:.35rem; accent-color:var(--yellow) }
 .app-tools input[type="search"] { width: 100%; min-width: 0 }
 .app-actions { display: flex; flex-wrap: wrap; gap: .4rem }
+
+.app-tools {
+  --key-face: #3b3226;
+  --key-hover: #4c3e2c;
+  --key-edge: #8a7659;
+  --key-shadow: #100e0b;
+  --key-gold: #e1b86a;
+  --key-gold-hover: #f0cc83;
+  --key-highlight: #ffffff30;
+}
+[data-theme="light"] .app-tools {
+  --key-face: #f2e1c6;
+  --key-hover: #f9ecd8;
+  --key-edge: #8c7354;
+  --key-shadow: #b49a78;
+  --key-highlight: #ffffffa0;
+}
+.app-tools .app-actions { gap: .55rem; align-items: end }
+.app-tools .app-actions button,
+.app-tools .app-actions select {
+  min-height: 2.35rem;
+  max-width: 100%;
+  padding: .35rem .65rem;
+  border: 1px solid var(--key-edge);
+  border-radius: 1px;
+  background: var(--key-face);
+  box-shadow: inset 0 1px var(--key-highlight), 0 3px var(--key-shadow);
+}
+.app-tools .app-keys button { display: inline-flex; align-items: center; gap: .4rem }
+.app-tools .app-actions :is(button, select):not(:disabled):hover { background: var(--key-hover) }
+.app-tools .app-actions button:not(:disabled):active {
+  transform: translateY(2px);
+  box-shadow: inset 0 1px var(--key-highlight), 0 1px var(--key-shadow);
+}
+.app-group-section {
+  margin-block: .55rem .35rem;
+  padding-block: .6rem;
+  border-block: 1px solid var(--edge);
+}
+.app-group-section h3 { margin: 0 0 .45rem; font-size: 1rem }
+.app-group-section .app-group-actions[hidden] { display: none }
+.app-list-controls { display: grid; gap: .25rem }
+.app-group-actions label { display: grid; gap: .25rem; color: var(--quiet); font-size: .9em }
+.app-group-actions select { color: var(--ink) }
+.app-tools .app-actions #recommend {
+  color: #211711;
+  background: var(--key-gold);
+  border-color: #d3a75a;
+  font-weight: 700;
+}
+.app-tools .app-actions #recommend:not(:disabled):hover { background: var(--key-gold-hover) }
+.app-tools .app-actions :focus-visible { outline: 2px solid var(--link); outline-offset: 4px }
+.scan-glyph {
+  width: .88rem;
+  height: .74rem;
+  flex: none;
+  background:
+    linear-gradient(currentColor,currentColor) left top / 100% 1px,
+    linear-gradient(currentColor,currentColor) center / 100% 1px,
+    linear-gradient(currentColor,currentColor) left bottom / 100% 1px;
+  background-repeat: no-repeat;
+}
+.add-glyph { flex: none; font: 1.15em/1 system-ui, sans-serif }
+
 
 dialog {
   width: min(25rem, calc(100% - 32px));
@@ -292,7 +358,6 @@ dialog::backdrop { background: #0009 }
 }
 .dashboard .clock { font-size: clamp(2.1rem, 10vw, 6.5rem) }
 .dashboard .settings-fields { max-width: 48rem }
-.about-heading { display: flex; align-items: baseline; gap: .65rem }
 .about-plate {
   display: grid;
   grid-template-columns: minmax(0, max-content) minmax(0, 1fr);
@@ -336,7 +401,15 @@ dialog::backdrop { background: #0009 }
 
 #temporary-links { max-width: 38rem; margin-top: 1rem; padding-top: .75rem; border-top: 1px solid var(--edge) }
 #temporary-links h3 { margin: 0; font-size: 1rem }
-#temporary-links .link-entry { align-items: stretch }
+#temporary-links .link-entry { align-items: flex-start }
+#link-input {
+  field-sizing: content;
+  resize: none;
+  min-block-size: clamp(3.5rem, 8vh, 5rem);
+  max-block-size: clamp(5rem, 22vh, 12rem);
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+}
 #link-list:empty { display: none }
 #temporary-links .hint { max-width: none; margin: .2rem 0 .5rem }
 #link-status:empty { margin: 0 }
@@ -391,7 +464,12 @@ dialog::backdrop { background: #0009 }
 .recovery { min-height:100vh; display:grid; align-content:center; }
 .recovery .sheet { width:min(100%, 36rem); max-width:none; padding:clamp(1.25rem,5vw,2.25rem); }
 .recovery h1 { font-size:clamp(1.8rem,5vw,2.5rem); margin:0 0 .4rem; line-height:1.15; }
-.recovery .wizard { float:right; margin:0 0 .5rem .75rem; }
+.recovery .brand { justify-content:center; min-height:0; font-size:.95rem; letter-spacing:0; }
+.recovery .chapter { margin-top:1rem; text-align:center; }
+.recovery .chapter p { margin-inline:auto; }
+.recovery .wizard { display:block; width:clamp(7.5rem,25vmin,12rem); height:auto; margin:0 auto .8rem; image-rendering:pixelated; }
+.recovery .chapter .target { max-width:100%; margin:1rem auto; border-inline-start:0; border-radius:.3rem; }
+.recovery .hint { margin-top:.25rem; }
 .recovery .target { clear:both; margin:1rem 0; padding:.7rem; overflow-wrap:anywhere; font: .92rem/1.5 monospace; background:var(--field); border-inline-start:3px solid var(--edge); }
 .recovery details { margin-top:1.5rem; padding-top:1rem; border-top:1px solid var(--edge); }
 .recovery summary { color:var(--link); cursor:pointer; }
@@ -406,9 +484,7 @@ dialog::backdrop { background: #0009 }
 .dashboard #profile-wizard form { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1rem }
 .dashboard .settings-fields > p, .dashboard #site-settings > p { max-width: 62ch }
 
-#app-advanced { margin: .6rem 0 }
-#app-advanced summary { cursor: pointer; width: fit-content }
-#app-advanced label { display: block; margin-top: .45rem }
+#app-advanced { display: block; width: fit-content; margin: .6rem 0; cursor: pointer }
 .dashboard #apps li { display:flex; align-items:center; padding:.12rem 0; border-color:var(--edge) }
 .dashboard .app-choice { display:grid; grid-template-columns:2.25rem minmax(0,1fr) auto; align-items:center; gap:.65rem; flex:1; min-width:0; text-align:left; padding:.4rem .25rem; border:0; background:transparent; color:var(--ink); font:inherit; box-shadow:none }
 .dashboard .app-choice:hover { background:var(--field) }
@@ -416,7 +492,7 @@ dialog::backdrop { background: #0009 }
 .app-identity { display:grid; gap:.1rem; min-width:0 }
 .app-identity small { color:var(--quiet); font-size:.8em; overflow-wrap:anywhere }
 .dashboard .app-icon { width:2.25rem; height:2.25rem; display:grid; place-items:center; font-weight:bold; background:transparent }
-.dashboard .app-icon img { width:100%; height:100%; object-fit:contain }
+.dashboard .app-icon img { width:32px; height:32px; object-fit:scale-down }
 
 .app-choice .app-state { font-size:.8em }
 .app-choice[data-selected=true] .app-state { font-weight:bold }
@@ -437,11 +513,18 @@ dialog::backdrop { background: #0009 }
 .dashboard .sheet > header, .dashboard .sheet > main { max-width:58rem; margin-inline:auto }
 .dashboard .sheet { padding: .85rem clamp(1rem,3vw,1.75rem) 1.25rem }
 .dashboard .contents { display:flex; gap:.35rem; flex-wrap:wrap }
-.contents button, .profile-actions button, .profile-path button { border-radius:.4rem; padding:.36rem .6rem }
+.contents button, .profile-actions button, #open-profile { border-radius:.4rem; padding:.36rem .6rem }
 .dashboard .contents button { color:var(--quiet); border-color:var(--edge); font-size:.88rem; line-height:1.35 }
 .dashboard .contents button[aria-current=page] { background:var(--yellow); color:var(--button-ink); border-color:var(--yellow) }
 .dashboard .chapter h2 { font-size:1.45rem }
-.dashboard #session { max-width:34rem; margin-top:1rem }
+.dashboard #session {
+  max-width: 34rem;
+  margin-top: 1rem;
+  padding: clamp(.7rem, 3vw, 2.5rem);
+  border: 1px solid var(--edge);
+  border-radius: .8rem;
+  background: var(--field);
+}
 .dashboard .session-grid { grid-template-columns:minmax(0,1fr) minmax(8rem,11rem); gap:1rem; align-items:center }
 .dashboard .clock { font-size:clamp(2.65rem,7vw,3.65rem); margin-inline-start:-.045em }
 .dashboard .long-clock { font-size:min(3.4rem,18cqw) }
@@ -459,10 +542,21 @@ dialog::backdrop { background: #0009 }
 #site-block, .app-choice[data-selected=true] .app-state { background:var(--block-bg); color:var(--block-ink) }
 .app-choice .app-state { padding:.18rem .6rem; border-radius:1rem; font-weight:700 }
 #scope-help { overflow-wrap:anywhere }
-.profile-actions,.profile-path { display:flex; gap:.45rem; flex-wrap:wrap }
-.profile-path input { flex:1; min-width:8rem }
+.profile-actions { display:flex; gap:.45rem; flex-wrap:wrap; margin-top:.4rem }
 #reset-profile { color:var(--block-ink); background:var(--block-bg) }
-@media(max-width:370px){ .dashboard .session-grid { grid-template-columns:minmax(0,1fr) 8rem } .dashboard .contents { gap:.2rem } .dashboard .contents button { padding:.3rem .4rem } }
+@media (max-width: 480px) {
+  .dashboard .contents { gap: .25rem }
+  .dashboard .contents button { padding-inline: .28rem }
+}
+@media (max-width: 370px) {
+  .window-header .brand { font-size: .95em }
+  .window-buttons button { width: 32px }
+  .dashboard #duration { grid-template-columns: minmax(0, 1fr); gap: .2rem }
+  .dashboard #duration .caption { margin: 0 }
+  .dashboard .session-grid { grid-template-columns: minmax(0, 1fr) 8rem }
+  .dashboard .contents { gap: .2rem }
+  .dashboard .contents button { padding: .3rem .35rem; font-size: .8rem }
+}
 
 @media (min-width: 760px) {
   .dashboard .sheet:has(#session:not([hidden])) {
@@ -472,12 +566,9 @@ dialog::backdrop { background: #0009 }
     display: grid;
     max-width: none;
     grid-template-columns: minmax(15rem, .85fr) minmax(0, 1.15fr);
-    grid-template-areas: "title title" "timer timer" "status status" "browser links";
+    column-gap: clamp(1.25rem, 3vw, 2.5rem);
+    grid-template-areas: "title title" "timer timer" "website website" "status status" "picker links" "browser links";
     margin-top: 1.5rem;
-    padding: clamp(1.5rem, 3vw, 2.5rem);
-    border: 1px solid var(--edge);
-    border-radius: .8rem;
-    background: var(--field);
   }
   #session-heading { grid-area: title }
   .dashboard #session .session-grid {
@@ -492,7 +583,9 @@ dialog::backdrop { background: #0009 }
   .dashboard #session .long-clock { font-size: min(18cqw, 5rem) }
   #session .session-actions { gap: .55rem }
   #session .session-actions button { min-height: 2.55rem }
+  #session #website-status { grid-area: website }
   #session #phase { grid-area: status; margin: 0 0 1rem }
+  #session #browser-mode { grid-area: picker; min-width: 0 }
   #session .browser-access, #session #temporary-links {
     margin: 0;
     padding-top: 1.4rem;
@@ -506,3 +599,14 @@ dialog::backdrop { background: #0009 }
   }
   #session #temporary-links { grid-area: links; max-width: none; min-width: 0 }
 }
+/* Session browser selection is independent of browser preferences and menus. */
+#browser-mode { border: 0; margin: 0; padding: .5rem 0; }
+#browser-mode legend { font-weight: 600; }
+#browser-mode button { margin: .25rem .25rem .25rem 0; }
+#browser-mode button[aria-pressed=true] { background: var(--allow-bg); color: var(--allow-ink); outline: 1px solid currentColor; }
+
+#browser-mode button:disabled { opacity: .45; cursor: default; }
+#manage-browsers [data-component] { display:flex; flex-wrap:wrap; align-items:center; margin:.8rem 0; gap:.4rem .65rem; }
+#manage-browsers [data-component] strong { flex-basis:100% }
+#manage-browsers .open-component { order:-1 }
+#manage-browsers [data-component] strong { order:-2 }
