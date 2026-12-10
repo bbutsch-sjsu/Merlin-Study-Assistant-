@@ -13,7 +13,7 @@ import psutil
 import websocket
 from desktop_smoke import profile_processes, until
 
-def main(exe):
+def main(exe, ending=False):
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
         with socket.socket() as port_picker:
             port_picker.bind(("127.0.0.1", 0))
@@ -40,14 +40,16 @@ def main(exe):
                 r=rpc("Runtime.evaluate",dict(expression=code,returnByValue=True))
                 assert "exceptionDetails" not in r,r
                 return r["result"].get("value")
-            until(lambda:js("typeof prefs!=='undefined' && prefs.developer_mode===true"))
-            js("get('profile-wizard').close();document.querySelector('[data-page=settings]').click();get('developer-mode').click()")
-            until(lambda: json.loads((root/'settings.json').read_text()).get('developer_mode') is False)
+            until(lambda:js("typeof prefs!=='undefined' && prefs.developer_mode===false"))
+            assert js("!get('developer-mode').checked")
             js("send('start',{minutes:3})")
             until(lambda: js("!get('end').hidden"))
-            js("document.querySelector('[data-window=close]').click()")
+            trigger = "get('end').click()" if ending else "document.querySelector('[data-window=close]').click()"
+            js(trigger)
             until(lambda: js("get('quit-dialog').open && get('dev-quit').hidden"))
             js("send('developerquit');send('confirmquit')")
+            if ending:
+                assert js("get('hold-quit').textContent==='Hover to end session' && isActive")
             def move_to(element):
                 event = "pointerenter" if element == "hold-quit" else "pointerleave"
                 js(f"get('hold-quit').dispatchEvent(new PointerEvent('{event}', {{pointerType:'mouse'}}))")
@@ -73,7 +75,7 @@ def main(exe):
             assert paused >= 1 and js("get('quit-progress').value") == paused
             js("get('stay').click()")
             until(lambda: js("!get('quit-dialog').open && get('quit-progress').value===0"))
-            js("document.querySelector('[data-window=close]').click()")
+            js(trigger)
             until(lambda: js("get('quit-dialog').open"))
             began = time.monotonic()
             resume_hover()
@@ -89,14 +91,20 @@ def main(exe):
             deadline = time.monotonic() + 90
             while proc.poll() is None and time.monotonic() < deadline:
                 try:
+                    if ending and js("!isActive && !get('quit-dialog').open"):
+                        break
                     if js("heldAt===null"):
                         resume_hover()
                 except (websocket.WebSocketConnectionClosedException, ConnectionError):
                     break
                 time.sleep(0.3)
+            if ending:
+                assert proc.poll() is None and js("!isActive && !get('completion').open && !get('start').hidden")
+                assert json.loads((root/'study-profile-policy.json').read_text())['end']==0
+                js("document.querySelector('[data-window=close]').click()")
             assert proc.wait(timeout=5) == 0
             assert time.monotonic() - began >= 62
-            print("PASS hover pauses, resumes from the same value, resets on dismissal, and quits after 60 seconds over the button.")
+            print("PASS hover pauses, resumes from the same value, resets on dismissal, and completes the requested action after 60 seconds over the button.")
         finally:
             if ws: ws.close()
             if proc.poll() is None: proc.terminate()
@@ -109,4 +117,4 @@ def main(exe):
                     browser.terminate()
 
 if __name__=="__main__":
-    main(Path(sys.argv[1]).resolve())
+    main(Path(sys.argv[1]).resolve(), "--end-session" in sys.argv[2:])

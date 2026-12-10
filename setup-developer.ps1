@@ -4,8 +4,11 @@ $ErrorActionPreference = 'Stop'
 $runtime = Join-Path $PSScriptRoot 'dist/developer'
 # Keep the open developer window running while staging the next launch.
 $locked=@(Get-Process -Name 'study-assistant','study-browser-link' -ErrorAction SilentlyContinue | ForEach-Object {if($_.Path){[IO.Path]::GetDirectoryName($_.Path)}})
-if($runtime -in $locked){$runtime=Join-Path $runtime 'next'}
-if($runtime -in $locked){throw 'Close the older developer window before refreshing both runtime folders.'}
+$baseRuntime=$runtime
+for($slot=1; $runtime -in $locked; $slot++){
+    $name=if($slot -eq 1){'next'}else{"next-$slot"}
+    $runtime=Join-Path $baseRuntime $name
+}
 $installed = (Get-ItemProperty -LiteralPath 'HKCU:/Software/Microsoft/Windows/CurrentVersion/Uninstall/StudyAssistant' -ErrorAction SilentlyContinue).InstallLocation
 if ($installed -and [IO.Path]::GetFullPath($installed) -eq [IO.Path]::GetFullPath($runtime)) { throw 'The developer directory is registered as an installed app.' }
 [IO.Directory]::CreateDirectory($runtime) | Out-Null

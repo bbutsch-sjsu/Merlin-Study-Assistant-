@@ -5,7 +5,7 @@ function Resolve-StudyDestination([string]$Folder) {
     $folder=[Environment]::ExpandEnvironmentVariables($Folder.Trim())
     if($folder -notmatch '^[a-zA-Z]:[\\/]'){throw 'Choose a full folder path on a local drive.'}
     $full=[IO.Path]::GetFullPath($folder).TrimEnd('\')
-    if($full.Length -le 3 -or $full -eq $PSScriptRoot){throw 'Choose a dedicated application folder.'}
+    if($full.Length -le 3 -or $full -eq $PSScriptRoot -or $full.StartsWith($PSScriptRoot + '\',[StringComparison]::OrdinalIgnoreCase)){throw 'Choose a dedicated application folder.'}
     Assert-StudyPackagePath (Join-Path $full 'study-assistant.exe') $full
     return $full
 }
@@ -95,7 +95,12 @@ if ($Wizard){
     $enabled=@()
     $choices=Join-Path $env:LOCALAPPDATA 'StudyAssistantPrototype/Desktop/study-browsers.json'
     if(Test-Path -LiteralPath $choices){try{$enabled=Get-Content -LiteralPath $choices -Raw | ConvertFrom-Json}catch{}}
-    Show-StudySetupWizard $InstallDirectory {param($folder,$ff,$cr) Install-StudyApplication $folder $true $ff $cr} {param($folder,$desktop,$menu,$remove) Set-StudyShortcuts (Resolve-StudyDestination $folder) $desktop $menu $remove} -EnabledBrowsers $enabled
+    Show-StudySetupWizard $InstallDirectory {param($folder,$ff,$cr) Install-StudyApplication $folder $true $ff $cr} {
+        param($folder,$desktop,$menu,$remove,$launch)
+        $dest=Resolve-StudyDestination $folder
+        Set-StudyShortcuts $dest $desktop $menu $remove
+        if($launch){Start-Process -FilePath (Join-Path $dest 'study-assistant.exe') -WorkingDirectory $dest}
+    } -EnabledBrowsers $enabled
 }else{
     Install-StudyApplication $InstallDirectory
     Set-StudyShortcuts (Resolve-StudyDestination $InstallDirectory) $true $true $true

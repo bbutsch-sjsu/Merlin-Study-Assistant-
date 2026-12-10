@@ -221,7 +221,7 @@
         </figure>
         <fieldset><legend>Developer options</legend>
           <label><input id="developer-mode" type="checkbox" aria-describedby="developer-help"> Developer mode</label>
-          <p class="hint" id="developer-help">Show Pause and Resume for app controls and “Quit immediately” in the exit prompt.</p>
+          <p class="hint" id="developer-help">Show Pause and Resume for app controls, and buttons to end a session or quit immediately.</p>
         </fieldset>
       </section>
     </main>
@@ -412,8 +412,14 @@ function beginHold(input){
     if(renderQuitCountdown()>=60)send("confirmquit");
   },100);
 }
-window.promptQuit=dev=>{
+window.promptQuit=(dev,ending=false)=>{
   if(quit.open)return;
+  get("quit-title").textContent=ending?"End this session early?":"Are you sure you want to quit?";
+  get("quit-session").textContent=ending?"Your timer and session restrictions will end. The Wizard will stay open.":"Quitting will end your current study session.";
+  get("stay").textContent=ending?"Keep studying":"Stay here";
+  hold.textContent=ending?"Hover to end session":"Hover to quit";
+  get("quit-progress").setAttribute("aria-label",ending?"End session countdown progress":"Quit countdown progress");
+  get("dev-quit").textContent=ending?"Developer mode · End session immediately":"Developer mode · Quit immediately";
   get("dev-quit").hidden=!dev;get("quit-session").hidden=!isActive;
   quit.showModal();get("stay").focus();
 };

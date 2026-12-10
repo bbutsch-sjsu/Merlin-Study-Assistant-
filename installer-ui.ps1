@@ -49,6 +49,7 @@ function Show-StudySetupWizard([string]$InitialPath,[scriptblock]$InstallAction,
             (Add-StudyControl $f CheckBox 'Create a desktop shortcut' 24 155 510 26)
             (Add-StudyControl $f CheckBox 'Add to the Start menu' 24 184 510 26)
             (Add-StudyControl $f CheckBox 'Add an uninstall shortcut in the installation folder' 24 213 520 26)
+            (Add-StudyControl $f CheckBox 'Launch Academic Enhancement Wizard' 24 242 520 26)
         )
         foreach($c in $checks){$c.Checked=$true}
         $progress=Add-StudyControl $f ProgressBar '' 24 171 520 18
@@ -88,7 +89,7 @@ function Show-StudySetupWizard([string]$InitialPath,[scriptblock]$InstallAction,
                     2 {$state.Page=3;$state.Busy=$true;& $paint
                         & $InstallAction $path.Text $ff.Checked $cr.Checked
                         $state.Busy=$false;$state.Page=4;& $paint;break}
-                    4 {& $FinishAction $path.Text $checks[0].Checked $checks[1].Checked $checks[2].Checked
+                    4 {& $FinishAction $path.Text $checks[0].Checked $checks[1].Checked $checks[2].Checked $checks[3].Checked
                         $state.Done=$true;$f.Close();break}
                 }
             }catch{

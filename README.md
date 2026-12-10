@@ -1,14 +1,18 @@
 # Academic Enhancement Wizard
 
-Sessions can run from one minute to **720 hours (30 days)**. Choose minutes or hours beside Duration. Closing the app during an active session opens a confirmation. The app closes immediately when the timer is idle. Hover over **Hover to quit** for a total of one minute. Moving the pointer away or switching windows pauses the countdown. Choosing **Stay here** resets it. **Settings → Developer mode** is on by default and adds a separate **Quit immediately** button. Turning it off keeps the countdown requirement.
+Sessions can run from one minute to **720 hours (30 days)**. Choose minutes or hours beside Duration. During a session, **End session** and **Quit** both ask you to hover for a total of one minute. Moving away or switching windows pauses the countdown. Canceling resets it. Ending a session leaves the Wizard open. Quitting closes it. Developer mode starts off in the installed app and on in the developer build. Enabling it under **About → Developer options** adds an immediate action to each prompt. An existing preference is kept on update. The app closes immediately when the timer is idle.
 
-## Work on the project
+## Install on Windows
+
+[Download the latest Windows installer](https://github.com/bbutsch-sjsu/Merlin-Study-Assistant-/releases/latest/download/Academic-Enhancement-Wizard-Setup.exe). Run the EXE, choose an install folder and any optional browsers, then click **Finish** to open the app. No extraction or developer tools are needed. Developer mode starts off. Downloads from this private repository require an account with access.
+
+## Developer setup
 
 Clone the private repository after accepting your GitHub invitation. Both platforms use the same Cargo project. Rust source lives in `src/`, the dashboard in `desktop/`, and the browser extension in `browser/`.
 
 | Platform | Prerequisites | Build from the repository root |
 | --- | --- | --- |
-| Windows x64 | Rust, the Edge WebView2 Evergreen Runtime, and binutils on PATH if using the GNU Rust toolchain | Run `.\install.ps1` in PowerShell. It builds the app, sets up native messaging for your account, and creates the desktop shortcut. |
+| Windows x64 | Rust, the Edge WebView2 Evergreen Runtime, and binutils on PATH if using the GNU Rust toolchain | Run `.\install.ps1 -Developer` in PowerShell for the separate dev shortcut, dev settings and developer-mode default. |
 | macOS | Stable Rust, Xcode Command Line Tools, and Python 3 | Run `bash macos/build-release.sh`. It builds, tests, and packages the app for the architecture of your shell. |
 
 On Windows, open **Academic Enhancement Wizard** from the desktop. On macOS, extract the ZIP from `dist/` and move **Academic Enhancement Wizard.app** to Applications. Use **Settings** to set up Firefox, import passwords, and choose the appearance.
@@ -19,7 +23,9 @@ The [website policy review](catalog/web/README.md) includes the full domain cata
 
 ## Get a packaged build
 
-In GitHub, open **Actions → Desktop release → Run workflow** on the default branch, or push a version tag beginning with `v`. Open the completed run and choose the artifact for your machine. Each artifact contains one install ZIP.
+For a release, tag the tested commit with the Cargo version prefixed by `v`. The Windows job prepares a draft GitHub Release with the standalone EXE. The Mac packages are attached once their native checks pass. Review the assets and publish the draft.
+
+For a test build, open **Actions → Desktop release → Run workflow** on the default branch, or push a version tag beginning with `v`. Open the completed run and choose the artifact for your machine. Each artifact contains one install ZIP.
 
 | Artifact | Choose it for |
 | --- | --- |
@@ -45,9 +51,9 @@ Study sessions use a dedicated Firefox profile. Previously used browser profiles
 
 ### Windows x64
 
-Extract the Windows ZIP and open **Academic Enhancement Wizard Setup.exe**. Click **Next**, choose an installation folder, select any optional study browsers, and click **Install**. On the final page, select a desktop shortcut, a Start menu entry, or an uninstall shortcut in the application folder, then click **Finish**. The app always appears in **Control Panel → Programs and Features** for the current account. Uninstall keeps your preferences unless you check the removal option. Study browser profiles and their saved data stay on disk.
+Run the standalone installer from the release page. For the internal test ZIP, extract it and open **Academic Enhancement Wizard Setup.exe**. Click **Next**, choose an installation folder, select any optional study browsers, and click **Install**. On the final page, select a desktop shortcut, a Start menu entry, or an uninstall shortcut in the application folder, then click **Finish**. The app always appears in **Control Panel → Programs and Features** for the current account. Uninstall keeps your preferences unless you check the removal option. Study browser profiles and their saved data stay on disk.
 
-To build the same ZIP locally, run `.\install.ps1 -PackageOnly`. It writes `dist/Study-Assistant-Windows-x64.zip` without registering the browser connection or creating shortcuts.
+To build the standalone EXE and its test ZIP locally, run `.\install.ps1 -PackageOnly`. It writes `dist/Academic-Enhancement-Wizard-Setup.exe` and `dist/Study-Assistant-Windows-x64.zip` without registering the browser connection or creating shortcuts.
 
 ## Study browser
 

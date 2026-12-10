@@ -52,6 +52,9 @@ try {
         $files = 'study-assistant.exe','study-browser-link.exe','WebView2Loader.dll','study-assistant.ico','Academic Enhancement Wizard Setup.exe','setup-release.ps1','windows-package.ps1','installer-ui.ps1','uninstall.ps1','version.txt','browser','catalog'
         $paths = $files | ForEach-Object { Join-Path $release $_ }
         Compress-Archive -LiteralPath $paths -DestinationPath 'dist/Study-Assistant-Windows-x64.zip' -Force
+        $framework = Join-Path $env:WINDIR 'Microsoft.NET/Framework64/v4.0.30319'
+        & "$framework/csc.exe" /nologo /target:winexe /platform:x64 /optimize+ /reference:System.IO.Compression.dll /reference:System.IO.Compression.FileSystem.dll /reference:System.Windows.Forms.dll /win32icon:desktop\study-assistant.ico /win32manifest:windows\setup.manifest /resource:dist\Study-Assistant-Windows-x64.zip,WizardPackage /out:dist\Academic-Enhancement-Wizard-Setup.exe windows\StandaloneSetup.cs
+        if ($LASTEXITCODE) { throw 'Standalone installer compilation failed' }
         return
     }
     & "$release/setup-release.ps1"

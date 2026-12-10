@@ -234,7 +234,7 @@ def run():
             })();""".replace("PORT",str(server.server_port)))
         env = dict(os.environ, LOCALAPPDATA=tmp, MOZ_HEADLESS="1", WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=f"--remote-debugging-port={port}")
         root.mkdir(parents=True, exist_ok=True)
-        (root/"settings.json").write_text(json.dumps({"dedicated_browser": True}), encoding="utf-8")
+        (root/"settings.json").write_text(json.dumps({"dedicated_browser": True, "developer_mode": True}), encoding="utf-8")
         proc = subprocess.Popen([exe], env=env)
         app = psutil.Process(proc.pid)
         owned = []
@@ -316,6 +316,8 @@ def run():
                 e("document.querySelector('[data-page=session]').click();get('minutes').value='5';get('start').click()")
                 until(lambda: "/attempted" in server.seen, 20)
                 e("get('end').click()")
+                until(lambda: e("get('quit-dialog').open && !get('dev-quit').hidden"))
+                e("get('dev-quit').click()")
                 until(lambda: "/ended-blocked" in server.seen, 30)
                 print("PASS: The same Firefox study profile redirects Instagram sign-in before and after a timer.")
                 return
@@ -578,6 +580,8 @@ def run():
             assert "/sibling" not in server.seen and "/blocked-check?different=1" not in server.seen
             hits = server.seen.count("/blocked-check")
             e("get('end').click()")
+            until(lambda: e("get('quit-dialog').open && !get('dev-quit').hidden"))
+            e("get('dev-quit').click()")
             until(lambda: json.loads((root/"study-profile-policy.json").read_text())["end"] == 0)
             assert e("get('link-list').children.length===0")
             assert "temporary_links" not in json.loads((root/"settings.json").read_text())

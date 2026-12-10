@@ -48,7 +48,9 @@ def main():
         try:
             ws=websocket.create_connection(wait(target)["webSocketDebuggerUrl"],suppress_origin=True,timeout=5)
             wait(lambda:evaluate("typeof get !== 'undefined' && !get('browser-mode').hidden"))
-            assert evaluate("!get('profile-wizard').open")
+            assert evaluate("!get('profile-wizard').open && !get('developer-mode').checked")
+            evaluate("get('developer-mode').click()")
+            wait(lambda:evaluate("prefs.developer_mode===true"))
             wait(lambda:evaluate("document.querySelector('[data-study-browser=chromium]').disabled"))
             assert evaluate("document.querySelector('[data-study-browser=firefox]').disabled")
             def manage(): evaluate("document.querySelector('[data-component=chromium] button').click()")
@@ -89,6 +91,8 @@ def main():
             policy=json.loads((root/"study-profile-policy.json").read_text())
             assert policy["debloat"] and policy["youtube_cleanup"]
             evaluate("get('end').click()")
+            wait(lambda: evaluate("get('quit-dialog').open && !get('dev-quit').hidden"))
+            evaluate("get('dev-quit').click()")
             wait(lambda:ready() and ready()["session_id"]==0)
             evaluate("document.querySelector('[data-study-browser=usual]').click()")
             wait(lambda:evaluate("document.querySelector('[data-study-browser=usual]').getAttribute('aria-pressed')==='true'"))

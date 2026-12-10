@@ -63,6 +63,12 @@ jobs:
           ./tests/scan_fixture.ps1
       - name: Build Windows ZIP
         run: ./install.ps1 -PackageOnly
+      - name: Test standalone installer and setup choices
+        shell: powershell
+        run: |
+          ./tests/standalone_setup.ps1 dist/Academic-Enhancement-Wizard-Setup.exe dist/Study-Assistant-Windows-x64.zip
+          Expand-Archive dist/Study-Assistant-Windows-x64.zip "$env:RUNNER_TEMP/setup-dialogs"
+          ./tests/installer_dialogs.ps1 "$env:RUNNER_TEMP/setup-dialogs"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -87,3 +93,51 @@ jobs:
           name: Study-Assistant-Windows-x64
           path: dist/Study-Assistant-Windows-x64.zip
           if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Windows-installer
+          path: dist/Academic-Enhancement-Wizard-Setup.exe
+          if-no-files-found: error
+  draft-release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: package-windows
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: Windows-installer
+          path: release
+      - name: Create a draft with the tested installer
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          VERSION=$(python3 -c 'import tomllib; print(tomllib.load(open("Cargo.toml","rb"))["package"]["version"])')
+          test "$TAG" = "v$VERSION"
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --draft --verify-tag --title "Academic Enhancement Wizard $VERSION" --notes "Windows users can download and run Academic-Enhancement-Wizard-Setup.exe. Developer mode is off by default."
+          fi
+          test "$(gh release view "$TAG" --json isDraft --jq .isDraft)" = true
+          gh release upload "$TAG" release/*.exe --clobber
+  attach-macos:
+    needs: [draft-release, package-macos]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: Study-Assistant-macOS-*
+          path: release
+          merge-multiple: true
+      - name: Attach verified Mac packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          test "$(gh release view "$TAG" --json isDraft --jq .isDraft)" = true
+          gh release upload "$TAG" release/*.zip --clobber

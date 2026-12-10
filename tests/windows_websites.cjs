@@ -20,7 +20,7 @@ async function start() {
   const dir=await mkdtemp(path.join(tmpdir(),'study-website-smoke-'));
   const root=path.join(dir,'StudyAssistantPrototype','Desktop');
   await mkdir(root,{recursive:true});
-  await writeFile(path.join(root,'settings.json'),JSON.stringify({domain_rules:{'focus.test':true,'school.focus.test':false}}));
+  await writeFile(path.join(root,'settings.json'),JSON.stringify({developer_mode:true,domain_rules:{'focus.test':true,'school.focus.test':false}}));
   const origin=http.createServer((req,res)=>res.end('study fixture reached'));
   origin.listen(0,'127.0.0.1');await once(origin,'listening'); const port=origin.address().port;
   const probe=net.createServer();probe.listen(0,'127.0.0.1');await once(probe,'listening');
@@ -48,6 +48,8 @@ async function start() {
     assert.equal(await reaches('school.focus.test'),true);
     assert.equal(await reaches('x.focus.test'),false);
     await evaluate('document.getElementById("end").click()');
+    await until(()=>evaluate('document.getElementById("quit-dialog").open && !document.getElementById("dev-quit").hidden'));
+    await evaluate('document.getElementById("dev-quit").click()');
     const released=()=>readFile(path.join(root,'site-filter-restore.json')).then(()=>false,e=>e.code==='ENOENT');
     await until(released);assert.equal(await reaches('x.focus.test'),true);
     await evaluate('document.getElementById("start").click()');

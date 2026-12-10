@@ -73,7 +73,7 @@ impl Default for Settings {
         Self {
             dedicated_browser: false,
             minutes: 25,
-            developer_mode: true,
+            developer_mode: cfg!(feature = "developer-runtime"),
             apps: vec![],
             app_allowed: vec![],
 
@@ -278,9 +278,12 @@ fn add_temporary_links<'a>(links: &mut Vec<String>, mut text: &'a str) -> (usize
 const MAX_SESSION_MINUTES: u16 = 30 * 24 * 60;
 const QUIT_DELAY: Duration = Duration::from_secs(60);
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum ExitIntent { QuitApp, EndSession }
+
 #[derive(Default)]
 struct QuitGuard {
-    open: bool,
+    intent: Option<ExitIntent>,
     since: Option<Instant>,
     elapsed: Duration,
 }
@@ -292,7 +295,7 @@ impl QuitGuard {
     }
 
     fn allowed(&self, now: Instant, bypass: bool) -> bool {
-        self.open && (bypass || self.since.is_some_and(|started|
+        self.intent.is_some() && (bypass || self.since.is_some_and(|started|
             self.elapsed + now.saturating_duration_since(started) >= QUIT_DELAY))
     }
 }
@@ -648,6 +651,12 @@ impl App {
             self.notice("Animal Crossing window blocking is on, but Windows could not block new launches.");
         }
     }
+    fn request_exit(&mut self, intent: ExitIntent) {
+        if self.quit.intent.is_some() || self.session.borrow().left() == 0 { return; }
+        self.quit.intent = Some(intent);
+        let _ = self.ui.evaluate_script(&format!("window.promptQuit({}, {})",
+            self.session.borrow().settings.developer_mode, intent == ExitIntent::EndSession));
+    }
     fn command(&mut self, action: Action) {
         if self.session.borrow_mut().finish_if_due() {
             self.links_ui("", false, &[]);
@@ -695,15 +704,7 @@ impl App {
                 #[cfg(windows)]
                 if self.session.borrow().settings.dedicated_browser { self.launch(); }
             }
-            Action::End => {
-                let mut s = self.session.borrow_mut();
-                if s.deadline.take().is_some() {
-                    s.paused = false;
-                    s.temporary_links.clear();
-                }
-                drop(s);
-                self.links_ui("", true, &[]);
-            }
+            Action::End => self.request_exit(ExitIntent::EndSession),
             Action::AddLinks { text } => {
                 let (added, rejected) = add_temporary_links(&mut self.session.borrow_mut().temporary_links, &text);
                 let mut message = match added {
@@ -1029,7 +1030,7 @@ impl App {
             self.window.request_user_attention(Some(tao::window::UserAttentionType::Informational));
         }
         if finished { self.write_policy(); }
-        if left == 0 && self.quit.open {
+        if left == 0 && self.quit.intent.is_some() {
             self.quit = QuitGuard::default();
             let _ = self.ui.evaluate_script("document.getElementById('quit-dialog').close()");
         }
@@ -1288,27 +1289,42 @@ fn run() -> Result<(), Box<dyn Error>> {
                     *flow = ControlFlow::Exit;
                     return;
                 }
-                if !app.quit.open {
-                    app.quit.open = true;
-                    let _ = app.ui.evaluate_script(&format!("window.promptQuit({})",app.session.borrow().settings.developer_mode));
-                }
+                app.request_exit(ExitIntent::QuitApp);
             }
-            Event::UserEvent(UiEvent::Command(Action::BeginQuitHold)) if app.quit.open => {
+            Event::UserEvent(UiEvent::Command(Action::BeginQuitHold)) if app.quit.intent.is_some() => {
                 app.quit.since.get_or_insert_with(Instant::now);
             }
             Event::UserEvent(UiEvent::Command(Action::PauseQuitHold)) => { app.quit.pause(Instant::now()); }
             Event::WindowEvent {event:WindowEvent::Focused(false),..} => {
                 app.quit.pause(Instant::now());
-                if app.quit.open { let _ = app.ui.evaluate_script("window.pauseQuitHold()"); }
+                if app.quit.intent.is_some() { let _ = app.ui.evaluate_script("window.pauseQuitHold()"); }
             }
             Event::UserEvent(UiEvent::Command(Action::DismissQuit)) => { app.quit = QuitGuard::default(); }
             Event::UserEvent(UiEvent::Command(action @ (Action::ConfirmQuit | Action::DeveloperQuit))) => {
                 let bypass = matches!(action,Action::DeveloperQuit) && app.session.borrow().settings.developer_mode;
                 if !app.quit.allowed(Instant::now(), bypass) { return; }
-                app.session.borrow_mut().deadline = None;
-                app.write_policy();
-                *flow = ControlFlow::Exit;
-                return;
+                if app.quit.intent == Some(ExitIntent::EndSession) {
+                    // Let natural expiry keep its completion dialog if it wins the race.
+                    if app.session.borrow().left() > 0 {
+                        let mut s = app.session.borrow_mut();
+                        s.deadline = None;
+                        s.paused = false;
+                        s.temporary_links.clear();
+                        drop(s);
+                        app.links_ui("", true, &[]);
+                        #[cfg(windows)]
+                        app.sync_game();
+                        app.write_policy();
+                        app.render();
+                    }
+                    app.quit = QuitGuard::default();
+                    let _ = app.ui.evaluate_script("document.getElementById('quit-dialog').close()");
+                } else {
+                    app.session.borrow_mut().deadline = None;
+                    app.write_policy();
+                    *flow = ControlFlow::Exit;
+                    return;
+                }
             }
             Event::UserEvent(UiEvent::Command(Action::Drag)) => {
                 let _ = app.window.drag_window();
@@ -1451,11 +1467,22 @@ fn main() {
 mod tests {
     use super::*;
     #[test]
+    fn developer_mode_defaults_by_build_and_respects_saved_choices() {
+        let expected = cfg!(feature = "developer-runtime");
+        assert_eq!(Settings::default().developer_mode, expected);
+        assert_eq!(serde_json::from_str::<Settings>("{}").unwrap().developer_mode, expected);
+        for saved in [true, false] {
+            let settings: Settings = serde_json::from_value(json!({"developer_mode": saved})).unwrap();
+            assert_eq!(settings.developer_mode, saved);
+        }
+    }
+
+    #[test]
     fn quit_guard_only_counts_time_spent_on_the_button() {
         let start = Instant::now();
         let mut guard = QuitGuard::default();
         assert!(!guard.allowed(start, true));
-        guard.open = true;
+        guard.intent = Some(ExitIntent::QuitApp);
         assert!(guard.allowed(start, true));
         guard.since = Some(start);
         guard.pause(start + Duration::from_secs(52));

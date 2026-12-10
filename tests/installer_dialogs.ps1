@@ -32,9 +32,9 @@ $timer.Add_Tick({
 })
 $timer.Start()
 try{
-    Show-StudySetupWizard 'C:\Demo' {param($folder,$ff,$cr) $test.result+=@($folder,$ff,$cr)} {param($folder,$desktop,$menu,$remove) $test.result+=@($folder,$desktop,$menu,$remove)}
+    Show-StudySetupWizard 'C:\Demo' {param($folder,$ff,$cr) $test.result+=@($folder,$ff,$cr)} {param($folder,$desktop,$menu,$remove,$launch) $test.result+=@($folder,$desktop,$menu,$remove,$launch)}
     if($test.error){throw $test.error}
-    if(($test.result -join '|') -ne 'C:\Demo\Study Tools|False|True|C:\Demo\Study Tools|True|False|True'){throw "Unexpected selection $($test.result)"}
+    if(($test.result -join '|') -ne 'C:\Demo\Study Tools|False|True|C:\Demo\Study Tools|True|False|True|True'){throw "Unexpected selection $($test.result)"}
     if((Get-StudyUninstallChoice $true) -ne 'Cancel'){throw 'No must cancel'}
     if((Get-StudyUninstallChoice $true) -ne 'Preferences'){throw 'Yes must honor the preferences checkbox'}
     if($test.error){throw $test.error}
