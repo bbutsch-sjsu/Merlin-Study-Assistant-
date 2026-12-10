@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use std::io;
+use std::{io, collections::BTreeMap};
 use std::sync::OnceLock;
 #[cfg(windows)]
 use std::{env, os::windows::process::CommandExt, path::PathBuf, process::Command};
@@ -26,7 +26,7 @@ pub fn catalog() -> &'static [CatalogApp] {
             .filter_map(|(name, category, aliases)| {
                 let id = aliases.split(',').next()?;
                 #[cfg(target_os = "macos")]
-                if !study_window_host::macos::CATALOG
+                if id.ends_with(".exe") && !study_window_host::macos::CATALOG
                     .iter()
                     .any(|(_, key)| *key == id)
                 {
@@ -38,6 +38,15 @@ pub fn catalog() -> &'static [CatalogApp] {
     })
 }
 
+pub fn suggest_minimize(id: &str) -> bool {
+    study_window_host::product(id).is_some_and(|(_,category,id)| id == "discord.exe" || matches!(category,"Game" | "Game launcher" | "Game platform"))
+}
+
+pub fn recommendations() -> Vec<String> {
+    catalog().iter().filter(|p| p.id == "discord.exe" || matches!(p.category,"Game" | "Game launcher" | "Game platform"))
+        .map(|p| p.id.to_string()).collect()
+}
+
 pub fn catalog_contains(id: &str) -> bool {
     catalog().iter().any(|app| app.id == id)
 }
@@ -45,6 +54,7 @@ pub fn catalog_contains(id: &str) -> bool {
 #[derive(Default)]
 pub struct Inventory {
     pub installed: Option<Vec<String>>,
+    pub console_tools: Vec<String>,
     pub scanning: bool,
     pub error: Option<String>,
     attempted: bool,
@@ -108,16 +118,37 @@ mod inventory_tests {
 
 #[cfg(windows)]
 fn classify(executables: Vec<String>) -> Vec<String> {
-    executables
-        .iter()
-        .filter_map(|exe| study_window_host::product(exe).map(|(_, _, id)| id))
+    executables.into_iter().filter_map(|entry| {
+            let leaf = std::path::Path::new(&entry).file_name()?.to_str()?;
+            if let Some(id) = study_window_host::steam::identify(std::path::Path::new(&entry)) { return Some(id.into()); }
+            if let Some((_, _, id)) = study_window_host::product(leaf) { return Some(id.to_owned()); }
+            crate::app_picker::from_scanned(&entry).map(|_| entry)
+        })
         .collect::<std::collections::BTreeSet<_>>()
         .into_iter()
-        .map(str::to_owned)
         .collect()
 }
+// Only inspect the executable header. Unknown or inaccessible files stay visible.
 #[cfg(windows)]
-pub fn scan() -> io::Result<Vec<String>> {
+pub fn console_program(path: &str) -> bool {
+    use std::io::{Read, Seek, SeekFrom};
+    fn subsystem(path: &str) -> Option<u16> {
+        let mut file = std::fs::File::open(path).ok()?;
+        let mut dos = [0; 64];
+        file.read_exact(&mut dos).ok()?;
+        if &dos[..2] != b"MZ" { return None; }
+        let pe = u32::from_le_bytes(dos[60..64].try_into().ok()?);
+        file.seek(SeekFrom::Start(pe.into())).ok()?;
+        let mut header = [0; 94];
+        file.read_exact(&mut header).ok()?;
+        if &header[..4] != b"PE\0\0" || u16::from_le_bytes([header[20],header[21]]) < 70 ||
+            !matches!(u16::from_le_bytes([header[24],header[25]]), 0x10b | 0x20b) { return None; }
+        Some(u16::from_le_bytes([header[92],header[93]]))
+    }
+    subsystem(path) == Some(3)
+}
+#[cfg(windows)]
+pub fn scan() -> io::Result<BTreeMap<String,String>> {
     let windows = env::var_os("SystemRoot")
         .ok_or_else(|| io::Error::other("Windows could not locate PowerShell."))?;
     let out =
@@ -130,7 +161,6 @@ pub fn scan() -> io::Result<Vec<String>> {
                 include_str!("../../catalog/scan.ps1"),
             ])
             .env_remove("PSModulePath")
-            .env("STUDY_APP_CATALOG", study_window_host::PRODUCT_CATALOG)
             .creation_flags(0x08000000)
             .output()?;
     if !out.status.success() {
@@ -138,11 +168,32 @@ pub fn scan() -> io::Result<Vec<String>> {
             "Windows could not read the installed app records.",
         ));
     }
-    Ok(classify(serde_json::from_slice(&out.stdout)?))
+    let records: Vec<String> = serde_json::from_slice(&out.stdout)?;
+    let mut roots: Vec<_> = records.iter().map(std::path::Path::new)
+        .filter(|p| p.file_name().and_then(|n| n.to_str()).is_some_and(|n| n.eq_ignore_ascii_case("steam.exe")))
+        .filter_map(|p| p.parent().map(|p| p.to_owned())).collect();
+    if let Some(base) = env::var_os("ProgramFiles(x86)") { roots.push(PathBuf::from(base).join("Steam")); }
+    let mut paths = BTreeMap::new();
+    for entry in records {
+        if let Some(id) = classify(vec![entry.clone()]).pop() {
+            paths.entry(id).or_insert(entry);
+        }
+    }
+    for (id,path) in study_window_host::steam::installed_paths(roots) {
+        paths.insert(id,path.to_string_lossy().into_owned());
+    }
+    Ok(paths)
 }
 #[cfg(all(test, windows))]
 mod tests {
     use super::*;
+    #[test]
+    fn console_detection_distinguishes_shell_tools_from_gui_apps() {
+        let windows = std::path::PathBuf::from(std::env::var_os("SystemRoot").unwrap());
+        assert!(console_program(windows.join("System32/cmd.exe").to_str().unwrap()));
+        assert!(!console_program(windows.join("explorer.exe").to_str().unwrap()));
+        assert!(!console_program("missing-fixture-file"));
+    }
     #[test]
     fn known_games_and_unknown_programs() {
         let r = classify(
@@ -188,10 +239,52 @@ mod tests {
 }
 
 #[cfg(target_os = "macos")]
-pub fn scan() -> io::Result<Vec<String>> {
+pub fn scan() -> io::Result<BTreeMap<String,String>> {
     use study_window_host::macos::{CATALOG, app};
-    Ok(CATALOG
-        .iter()
-        .filter_map(|(bundle, id)| app(bundle).map(|_| (*id).to_owned()))
-        .collect())
+    let mut paths = BTreeMap::new();
+    for &(bundle,id) in CATALOG {
+        if let Some(exe) = app(bundle) {
+            if let Some(p) = exe.ancestors().find(|p| p.extension().is_some_and(|e| e == "app")) {
+                paths.insert(id.to_owned(),p.to_string_lossy().into_owned());
+            }
+        }
+    }
+    let known: std::collections::HashSet<_> = paths.values().cloned().collect();
+    let mut dirs = vec![std::path::PathBuf::from("/Applications"), "/System/Applications".into()];
+    if let Some(home) = std::env::var_os("HOME") { dirs.push(std::path::PathBuf::from(home).join("Applications")); }
+    while let Some(dir) = dirs.pop() {
+        for entry in std::fs::read_dir(dir).into_iter().flatten().flatten() {
+            let p = entry.path();
+            if !entry.file_type().is_ok_and(|t| t.is_dir()) { continue; }
+            if p.extension().is_some_and(|ext| ext == "app") {
+                if !known.contains(p.to_string_lossy().as_ref()) && p.file_name().is_some_and(|n| n != "Study Assistant.app" && n != "Academic Enhancement Wizard.app") {
+                    if let Some(s) = p.to_str() {
+                        paths.insert(study_window_host::macos::installed_bundle_id(s)
+                            .as_deref().and_then(study_window_host::macos::catalog_id).unwrap_or(s).into(),s.into());
+                    }
+                }
+            } else if p.extension().is_none() { dirs.push(p); }
+        }
+    }
+    Ok(paths)
+}
+
+/// Look up small local icon previews without launching an application.
+pub fn icons(paths: &BTreeMap<String,String>) -> BTreeMap<String,String> {
+    #[cfg(target_os = "macos")]
+    return paths.iter().filter_map(|(id,path)| Some((id.clone(),study_window_host::macos::icon_png(path)?))).collect();
+    #[cfg(windows)]
+    {
+        use std::{io::Write, process::Stdio};
+        let Some(root) = env::var_os("SystemRoot") else { return Default::default() };
+        let Ok(mut child) = Command::new(PathBuf::from(root).join("System32/WindowsPowerShell/v1.0/powershell.exe"))
+            .args(["-NoProfile","-NonInteractive","-Command",include_str!("app_icons.ps1")])
+            .creation_flags(0x08000000).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null())
+            .spawn() else { return Default::default() };
+        if let Some(mut input) = child.stdin.take() {
+            let _ = input.write_all(&serde_json::to_vec(paths).unwrap_or_default());
+        }
+        child.wait_with_output().ok().filter(|out|out.status.success())
+            .and_then(|out|serde_json::from_slice(&out.stdout).ok()).unwrap_or_default()
+    }
 }

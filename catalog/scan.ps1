@@ -1,13 +1,6 @@
-# Only known executable names leave this helper, via the desktop app's local pipe.
+# Return catalog aliases or full paths of other local launchable apps.
 $ErrorActionPreference = 'SilentlyContinue'
 [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
-$catalog = $env:STUDY_APP_CATALOG
-if (-not $catalog) { $catalog = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'products.txt') -Raw }
-$known = @{}
-foreach ($row in $catalog.Split([char]10)) {
-    $aliases = ($row.Trim() -split '\|')[2]
-    foreach ($exe in ($aliases -split ',')) { if ($exe) { $known[$exe] = $true } }
-}
 $localRoots = @{}
 foreach ($drive in [IO.DriveInfo]::GetDrives()) {
     if ($drive.DriveType -in 'Fixed','Removable','Ram') { $localRoots[$drive.Name] = $true }
@@ -20,23 +13,25 @@ function Add-Program([string]$name, [string]$path) {
     if ([string]::IsNullOrWhiteSpace($path)) { return }
     $path = [Environment]::ExpandEnvironmentVariables($path.Trim().Trim('"'))
     $leaf = [IO.Path]::GetFileName($path)
-    if (-not $known.ContainsKey($leaf) -or -not (Test-LocalPath $path)) { return }
+    if ($leaf -notlike '*.exe' -or -not (Test-LocalPath $path)) { return }
     if ($path.StartsWith($env:WINDIR + '\',[StringComparison]::OrdinalIgnoreCase)) { return }
     if ("$name $leaf" -match '(?i)visual c\+\+|redistributable|\bdrivers?\b|windowscalculator|windowscamera|\b(calculator|camera|notepad|snipping tool|paint|runtime|firmware)\b|Microsoft\.(VCLibs|UI.Xaml|NET.Native)' -or
         $path -match '(?i)\\DriverStore\\') { return }
-    if ($leaf -match '^(unins|uninstall|update|setup|install|crash|maintenance|study-assistant|pythonw?|node|pwsh|wscript|cscript)' -or $name -match '(?i)uninstall') { return }
+    if ($leaf -match '^(?:unins\d*|uninstall(?:er)?|update(?:r)?|setup|install(?:er)?|crashpad_handler|maintenance(?:service)?|study-assistant|study-browser-link|pythonw?(?:\d+(?:\.\d+)*)?|node|pwsh|wscript|cscript)\.exe$' -or $name -match '(?i)uninstall') { return }
     if (-not [IO.File]::Exists($path)) { return }
-    $found[$leaf] = $true
+    $found[$path] = $true
 }
 $shell = New-Object -ComObject WScript.Shell
-foreach ($dir in @([Environment]::GetFolderPath('Programs'), [Environment]::GetFolderPath('CommonPrograms'))) {
+$menus = @([Environment]::GetFolderPath('Programs'), [Environment]::GetFolderPath('CommonPrograms'))
+$surfaces = @([Environment]::GetFolderPath('DesktopDirectory'), [Environment]::GetFolderPath('CommonDesktopDirectory'), (Join-Path $env:APPDATA 'Microsoft/Internet Explorer/Quick Launch/User Pinned/TaskBar'))
+foreach ($dir in ($menus + $surfaces)) {
     if (-not (Test-LocalPath $dir)) { continue }
-    Get-ChildItem -LiteralPath $dir -Recurse -File -Filter '*.lnk' | ForEach-Object {
+    Get-ChildItem -LiteralPath $dir -Recurse:($dir -in $menus) -File -Filter '*.lnk' | ForEach-Object {
         $link = $shell.CreateShortcut($_.FullName)
         if (-not (Test-LocalPath $link.TargetPath)) { return }
         if ([IO.Path]::GetFileName($link.TargetPath) -ieq 'Update.exe' -and $link.Arguments -match '--processStart\s+"?([A-Z0-9._-]+\.exe)"?(?:\s|$)') {
             $appName = $Matches[1]
-            if (-not $known.ContainsKey($appName)) { return }
+
             $dir = Split-Path -Parent $link.TargetPath
             $version = Get-ChildItem -LiteralPath $dir -Directory -Filter 'app-*' | Sort-Object LastWriteTime -Descending | Select-Object -First 1
             if ($version) { Add-Program $_.BaseName (Join-Path $version.FullName $appName) }
@@ -61,6 +56,19 @@ Get-AppxPackage | Where-Object { -not $_.IsFramework -and -not $_.NonRemovable -
         if ($packaged.ContainsKey($id) -and $app.Executable) {
             Add-Program $packaged[$id] (Join-Path $pkg.InstallLocation $app.Executable)
         }
+    }
+}
+# Epic's launcher shortcut is independent of the executable that owns the game window.
+$epic = Join-Path $env:ProgramData 'Epic/EpicGamesLauncher/Data/Manifests'
+if (Test-LocalPath $epic) {
+    Get-ChildItem -LiteralPath $epic -File -Filter '*.item' | ForEach-Object {
+        try {
+            $entry = Get-Content -Raw -LiteralPath $_.FullName -ErrorAction Stop | ConvertFrom-Json -ErrorAction Stop
+            if ($entry.bIsIncompleteInstall -or !(Test-LocalPath $entry.InstallLocation) -or !$entry.LaunchExecutable -or [IO.Path]::IsPathRooted($entry.LaunchExecutable)) { return }
+            $root = [IO.Path]::GetFullPath($entry.InstallLocation).TrimEnd('\') + '\'
+            $file = [IO.Path]::GetFullPath((Join-Path $root $entry.LaunchExecutable))
+            if ($file.StartsWith($root, [StringComparison]::OrdinalIgnoreCase)) { Add-Program $entry.DisplayName $file }
+        } catch { return }
     }
 }
 ConvertTo-Json -InputObject @($found.Keys | Sort-Object) -Compress

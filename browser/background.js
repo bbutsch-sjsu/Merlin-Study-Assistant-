@@ -31,6 +31,8 @@ async function apply(next, grants) {
     debloat: active && next.debloat,
     youtube_cleanup: next.youtube_cleanup !== false,
     reddit_cleanup: next.reddit_cleanup !== false,
+    x_cleanup: next.x_cleanup !== false,
+    discord_cleanup: next.discord_cleanup !== false,
     temporary_links: active ? next.temporary_links || [] : [],
     exceptions: []
   };

@@ -144,11 +144,15 @@ pub(super) fn firefox_study_defaults(profile: &Path) -> io::Result<()> {
         Err(e) if e.kind() == io::ErrorKind::NotFound => String::new(),
         Err(e) => return Err(e),
     };
-    if !prefs.contains(FIREFOX_DEFAULTS) {
+    let original = prefs.len();
+    for block in [FIREFOX_DEFAULTS, "user_pref(\"datareporting.healthreport.uploadEnabled\", false);\nuser_pref(\"app.shield.optoutstudies.enabled\", false);\n"] {
+        if prefs.contains(block) { continue; }
         if !prefs.is_empty() && !prefs.ends_with('\n') {
             prefs.push('\n');
         }
-        prefs.push_str(FIREFOX_DEFAULTS);
+        prefs.push_str(block);
+    }
+    if prefs.len() != original {
         super::atomic(&path, prefs.as_bytes())?;
     }
     Ok(())

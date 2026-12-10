@@ -5,9 +5,12 @@
   const host = location.hostname.toLowerCase().replace(/\.$/, "");
   const youtube = ["www.youtube.com","youtube.com","m.youtube.com"].includes(host);
   const reddit = /(^|\.)reddit\.com$/.test(host);
+  const x = ["x.com","www.x.com","twitter.com","www.twitter.com","mobile.twitter.com"].includes(host);
+  const profile = DEBLOAT_PROFILES.find(p => p.hosts.includes(host));
+  const siteKey = youtube ? "youtube" : reddit ? "reddit" : x ? "x" : profile?.site === "discord.com" ? "discord" : null;
   function cleanupEnabled() {
     return policy.debloat && policy.end > Date.now() / 1000 &&
-      (!youtube || policy.youtube_cleanup !== false) && (!reddit || policy.reddit_cleanup !== false);
+      siteKey !== null && policy[siteKey + "_cleanup"] !== false;
   }
   function updatePolicy(next) {
     policy = next || {};
@@ -59,7 +62,8 @@
     const rule = remaining > 0 && blockedRule(location.href);
     showReview(rule);
     if (remaining > 0) {
-      expiry = setTimeout(apply, remaining + 50);
+      // Browsers store timeout delays in a signed 32-bit integer.
+      expiry = setTimeout(apply, Math.min(remaining + 50, 0x7fffffff));
       if (rule) {
         css = "body {visibility:hidden!important;pointer-events:none!important}";
       } else if (cleanupEnabled()) {
@@ -67,12 +71,11 @@
         if (youtube){
           site="YouTube";
           if (/^\/(?:$|shorts(?:\/|$)|feed\/(?:shorts|trending|explore)(?:\/|$))/.test(path)) target="https://www.youtube.com/results?search_query=";
-        } else if (["x.com","www.x.com","twitter.com","www.twitter.com","mobile.twitter.com"].includes(host)){
+        } else if (x){
           site="X";if (/^\/(?:$|home\/?$|explore(?:\/|$))/.test(path))target="https://x.com/search?q=";
         } else if (reddit){
           site="Reddit";if (/^\/(?:$|(?:best|hot|new|top|rising|explore)\/?$|r\/(?:all|popular)(?:\/|$))/.test(path))target="https://www.reddit.com/search/?q=";
         }
-        const profile = DEBLOAT_PROFILES.find(p => p.hosts.includes(host));
         const rules = profile?.rules.flatMap(r => r.selectors || []) || [];
         if (profile?.site === "reddit.com" && /^\/(?:|r\/(?:popular|all))\/?$/.test(location.pathname))
           rules.push("shreddit-feed", "#siteTable");

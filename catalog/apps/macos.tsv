@@ -1,0 +1,1693 @@
+Microsoft Visual Studio Code	Development	com.microsoft.VSCode	visual-studio-code	6
+Ghostty	Development	com.mitchellh.ghostty	ghostty	10
+iTerm2	Development	com.googlecode.iterm2	iterm2	14
+OrbStack	Other desktop apps	dev.kdrag0n.MacVirt	orbstack	22
+Stats	System tools	eu.exelban.Stats	stats	25
+Postman	Development	com.postmanlabs.mac	postman	26
+DBeaver Community Edition	Development	org.jkiss.dbeaver.core.product	dbeaver-community	30
+Zed	Development	dev.zed.Zed	zed	31
+Warp	Development	dev.warp.Warp-Stable	warp	32
+Android Studio	Other desktop apps	com.google.android.studio	android-studio	33
+CC Switch	Development	com.ccswitch.desktop	cc-switch	34
+Grok Build	Development	com.todesktop.230313mzl4w4u92	grok-build-app	38
+Rectangle	System tools	com.knollsoft.Rectangle	rectangle	39
+Raycast	Other desktop apps	com.raycast.macos	raycast	41
+OpenCode	Development	ai.opencode.desktop	opencode-desktop	47
+Maccy	Productivity	org.p0deje.Maccy	maccy	52
+Ollama	Other desktop apps	com.electron.ollama	ollama-app	53
+BetterDisplay	Other desktop apps	pro.betterdisplay.BetterDisplay	betterdisplay	54
+IINA	Media	com.colliderli.iina	iina	61
+UTM	Other desktop apps	com.utmapp.UTM	utm	62
+Google Antigravity	Other desktop apps	com.google.antigravity	antigravity	65
+LocalSend	Other desktop apps	org.localsend.localsendApp	localsend	69
+Bruno	Development	com.usebruno.app	bruno	72
+1Password	Security & privacy	com.1password.1password	1password	73
+cmux	Development	com.cmuxterm.app	cmux	78
+draw.io Desktop	Other desktop apps	com.jgraph.drawio.desktop	drawio	79
+AltTab	Other desktop apps	com.lwouis.alt-tab-macos	alt-tab	81
+GitHub Desktop	Other desktop apps	com.github.GitHubClient	github	82
+OBS	Media	com.obsproject.obs-studio	obs	83
+Hammerspoon	Development	org.hammerspoon.Hammerspoon	hammerspoon	90
+Sublime Text	Productivity	com.sublimetext.4	sublime-text	91
+kitty	Development	net.kovidgoyal.kitty	kitty	93
+Wireshark	Connectivity	org.wireshark.Wireshark	wireshark-app	94
+Ice	System tools	com.jordanbaird.Ice	jordanbaird-ice	95
+Vorssaint	System tools	com.vorssaint.utils	vorssaint	97
+calibre	Other desktop apps	net.kovidgoyal.calibre	calibre	98
+Inkscape	Creative tools	org.inkscape.Inkscape	inkscape	100
+LinearMouse	System tools	com.lujjjh.LinearMouse	linearmouse	103
+FreeMacSoft AppCleaner	Other desktop apps	net.freemacsoft.AppCleaner	appcleaner	104
+pgAdmin4	Development	org.pgadmin.pgadmin4	pgadmin4	110
+DB Browser for SQLite	Other desktop apps	net.sourceforge.sqlitebrowser	db-browser-for-sqlite	111
+GIMP	Creative tools	org.gimp.gimp-3.2	gimp	113
+Keka	Other desktop apps	com.aone.keka	keka	115
+Podman Desktop	Creative tools	io.podmandesktop.PodmanDesktop	podman-desktop	119
+Pearcleaner	Other desktop apps	com.alienator88.Pearcleaner	pearcleaner	123
+LibreWolf	Browser	io.gitlab.librewolf-community.librewolf	librewolf	124
+RustDesk	Connectivity	com.carriez.rustdesk	rustdesk	127
+CodexBar	System tools	com.steipete.codexbar	codexbar	132
+Hidden Bar	System tools	com.dwarvesv.minimalbar	hiddenbar	133
+IntelliJ IDEA Ultimate	Development	com.jetbrains.intellij	intellij-idea	135
+Zen Browser	Browser	app.zen-browser.zen	zen	138
+sbarex QLMarkdown	Productivity	org.sbarex.QLMarkdown	qlmarkdown	139
+MongoDB Compass	Other desktop apps	com.mongodb.compass	mongodb-compass	144
+Cyberduck	File tools	ch.sudo.cyberduck	cyberduck	147
+Whisky	Other desktop apps	com.isaacmarovitz.Whisky	whisky	148
+Alfred	Productivity	com.runningwithcrayons.Alfred	alfred	150
+Audacity	Media	org.audacityteam.audacity4	audacity	151
+T3 Code	Development	com.t3tools.t3code	t3-code	152
+Arc	Other desktop apps	company.thebrowser.Browser	arc	155
+Transmission	Other desktop apps	org.m0k.transmission	transmission	156
+Caffeine	Other desktop apps	com.intelliscapesolutions.caffeine	caffeine	157
+KeePassXC	Security & privacy	org.keepassxc.keepassxc	keepassxc	158
+JetBrains Toolbox	Other desktop apps	com.jetbrains.toolbox	jetbrains-toolbox	159
+TablePlus	Other desktop apps	com.tinyapp.TablePlus	tableplus	160
+Unity Hub	Other desktop apps	com.unity3d.unityhub	unity-hub	161
+Shottr	Creative tools	cc.ffitch.shottr	shottr	165
+Rancher Desktop	Other desktop apps	io.rancherdesktop.app	rancher	167
+Ungoogled Chromium	Other desktop apps	io.ungoogled-software.ungoogled-chromium	ungoogled-chromium	170
+Emacs	Productivity	org.gnu.Emacs	emacs-app	177
+Tor Browser	Browser	org.torproject.torbrowser	tor-browser	178
+The Unarchiver	File tools	cx.c3.theunarchiver	the-unarchiver	182
+ProtonVPN	Security & privacy	ch.protonvpn.mac	protonvpn	183
+Mozilla Thunderbird	Email	org.mozilla.thunderbird	thunderbird	185
+Sequel Ace	Development	com.sequel-ace.sequel-ace	sequel-ace	187
+Meld for macOS	Other desktop apps	org.gnome.Meld	meld	191
+WeChat for Mac	Messaging	com.tencent.xinWeChat	wechat	192
+HandBrake	Media	fr.handbrake.HandBrake	handbrake-app	196
+Scroll Reverser	Other desktop apps	com.pilotmoon.scroll-reverser	scroll-reverser	199
+Zotero	Other desktop apps	org.zotero.zotero	zotero	202
+AlDente	System tools	com.apphousekitchen.aldente-pro	aldente	206
+Dropbox	File tools	com.getdropbox.dropbox	dropbox	208
+CotEditor	Productivity	com.coteditor.CotEditor	coteditor	211
+PyCharm	Development	com.jetbrains.pycharm	pycharm	215
+Atlassian SourceTree	Development	com.torusknot.SourceTreeNotMAS	sourcetree	220
+MySQL Workbench	Other desktop apps	com.oracle.mysqlworkbench	mysqlworkbench	221
+Anki	Other desktop apps	net.ankiweb.anki	anki	222
+Moonlight	Other desktop apps	com.moonlight-stream.Moonlight	moonlight	226
+Headlamp	Other desktop apps	com.kinvolk.headlamp	headlamp	234
+Clash Verge Rev	Other desktop apps	io.github.clash-verge-rev.clash-verge-rev	clash-verge-rev	237
+Skim	Productivity	net.sourceforge.skim-app.skim	skim	245
+Syncthing	File tools	com.github.xor-gate.syncthing-macosx	syncthing-app	247
+Proxyman	Connectivity	com.proxyman.NSProxy	proxyman	249
+BetterTouchTool	Other desktop apps	com.hegenberg.BetterTouchTool	bettertouchtool	251
+Insomnia	Other desktop apps	com.insomnia.app	insomnia	253
+GrandPerspective	File tools	net.sourceforge.grandperspectiv	grandperspective	254
+OnyX	Other desktop apps	com.titanium.OnyX	onyx	256
+Bambu Studio	Creative tools	com.bambulab.bambu-studio	bambu-studio	257
+Applite	Other desktop apps	dev.aerolite.Applite	applite	259
+Tunnelblick	Other desktop apps	net.tunnelblick.tunnelblick	tunnelblick	261
+kiro	Development	dev.kiro.desktop	kiro	262
+KeepingYouAwake	Other desktop apps	info.marcel-dierkes.KeepingYouAwake	keepingyouawake	264
+DuckDuckGo	Browser	com.duckduckgo.macos.browser	duckduckgo	268
+Termius	Connectivity	com.termius-dmg.mac	termius	270
+Google Antigravity IDE	Development	com.google.antigravity-ide	antigravity-ide	276
+Upscayl	Creative tools	org.upscayl.app	upscayl	277
+CaskHub	Other desktop apps	com.mag.caskhub	caskhub	278
+FluidVoice	Other desktop apps	com.FluidApp.app	fluidvoice	280
+RStudio	Other desktop apps	com.rstudio.desktop	rstudio	284
+Burp Suite Community Edition	Other desktop apps	com.install4j.6592-1155-2163-3973.70	burp-suite	286
+Telegram Desktop	Other desktop apps	com.tdesktop.Telegram	telegram-desktop	287
+Prism Launcher	Other desktop apps	org.prismlauncher.PrismLauncher	prismlauncher	300
+MacWhisper	Other desktop apps	com.goodsnooze.MacWhisper	macwhisper	305
+DataGrip	Development	com.jetbrains.datagrip	datagrip	312
+Grok Bot	Other desktop apps	com.anysphere.sand	grok-bot	314
+Itsycal	System tools	com.mowglii.ItsycalApp	itsycal	315
+Fork	Development	com.DanPristupov.Fork	fork	320
+Clipy	Productivity	com.clipy-app.Clipy	clipy	324
+Beekeeper Studio	Development	io.beekeeperstudio.desktop	beekeeper-studio	325
+Paseo	Development	sh.paseo.desktop	paseo	326
+Lens	Development	com.electron.kontena-lens	lens	330
+Espanso	Other desktop apps	com.federicoterzi.espanso	espanso	334
+coconutBattery	Other desktop apps	com.coconut-flavour.coconutBattery-Menu	coconutbattery	335
+Devin Desktop	Development	com.exafunction.windsurf	devin-desktop	342
+Orca Slicer	Development	com.softfever3d.orca-slicer	orcaslicer	343
+Lunar	System tools	fyi.lunar.Lunar	lunar	344
+MacPacker	File tools	com.sarensx.MacPacker	macpacker	345
+Motrix	Other desktop apps	app.motrix.native	motrix	347
+CapCut	Media	com.lemon.lvoverseas	capcut	348
+Cherry Studio	Other desktop apps	com.kangfenmao.CherryStudio	cherry-studio	349
+MiddleClick	Other desktop apps	art.ginzburg.MiddleClick	middleclick	351
+Hermes Agent Desktop	Other desktop apps	com.nousresearch.hermes.setup	hermes-desktop	354
+Stremio	Media	com.smartcodeltd.stremio	stremio	356
+Superwhisper	Other desktop apps	com.superduper.superwhisper	superwhisper	360
+VoiceInk	Other desktop apps	com.prakashjoshipax.VoiceInk	voiceink	364
+Bartender	System tools	com.surteesstudios.Bartender	bartender	374
+Orion Browser	Browser	com.kagi.kagimacOS	orion	375
+Proton Pass	Other desktop apps	me.proton.pass.electron	proton-pass	377
+CleanShot	Other desktop apps	pl.maketheweb.cleanshotx	cleanshot	380
+Osaurus	Other desktop apps	com.dinoki.osaurus	osaurus	383
+Wechat DevTools	Development	com.tencent.wechat.devtools	wechatwebdevtools	384
+Downie	Other desktop apps	com.charliemonroe.Downie-4	downie	386
+NetNewsWire	Other desktop apps	com.ranchero.NetNewsWire-Evergreen	netnewswire	387
+Secretive	Connectivity	com.maxgoedjen.Secretive.Host	secretive	388
+KeyClu	Other desktop apps	com.0804Team.KeyClu	keyclu	393
+BBEdit	Other desktop apps	com.barebones.bbedit	bbedit	394
+UnnaturalScrollWheels	Other desktop apps	com.theron.UnnaturalScrollWheels	unnaturalscrollwheels	396
+Zettlr	Productivity	com.zettlr.app	zettlr	402
+Feishu	Other desktop apps	com.electron.lark	feishu	405
+Joplin	Productivity	net.cozic.joplin-desktop	joplin	409
+macshot	Media	com.sw33tlie.macshot.macshot	macshot	414
+Granola	Other desktop apps	com.granola.app	granola	416
+Draw Things	Other desktop apps	com.liuliu.draw-things	draw-things	423
+Tencent Meeting	Media	com.tencent.meeting	tencent-meeting	425
+Loop	System tools	com.MrKai77.Loop	loop	429
+Todoist	Productivity	com.todoist.mac.Todoist	todoist-app	430
+NVIDIA GeForce NOW	Game tools	com.nvidia.gfnpc.mall	nvidia-geforce-now	431
+DeepSeek Harness	Other desktop apps	com.deepseek.dsh	deepseek-harness	432
+WhatCable	System tools	uk.whatcable.whatcable	whatcable	437
+AionUi	Development	com.aionui.app	aionui	439
+Marta File Manager	File tools	org.yanex.marta	marta	440
+Battery	System tools	co.palokaj.battery	battery	447
+Charles	Connectivity	com.xk72.Charles	charles	450
+Element	Other desktop apps	im.riot.app	element	457
+MuseScore	Media	org.musescore.MuseScore	musescore	459
+ImageOptim	Creative tools	net.pornel.ImageOptim	imageoptim	460
+WebStorm	Development	com.jetbrains.WebStorm	webstorm	465
+Baidu NetDisk	File tools	com.baidu.BaiduNetdisk-mac	baidunetdisk	468
+Postgres	Other desktop apps	com.postgresapp.Postgres2	postgres-app	470
+Comet	Browser	ai.perplexity.comet	comet	471
+Proton Mail	Productivity	ch.protonmail.desktop	proton-mail	474
+Latest	Other desktop apps	com.max-langer.Latest	latest	475
+Notion Calendar	Productivity	com.cron.electron	notion-calendar	476
+OpenUsage	Other desktop apps	com.robinebers.openusage	openusage	477
+KnockKnock	Other desktop apps	com.objective-see.KnockKnock	knockknock	482
+Little Snitch	Security & privacy	at.obdev.littlesnitch	little-snitch	489
+JetBrains Rider	Development	com.jetbrains.rider	rider	490
+Loom	Media	com.loom.desktop	loom	501
+Mac Sai	Other desktop apps	com.macclean.app	mac-sai	504
+Parallels Desktop	Other desktop apps	com.parallels.desktop.console	parallels	511
+Beyond Compare	Other desktop apps	com.ScooterSoftware.BeyondCompare	beyond-compare	515
+Vesktop	Other desktop apps	dev.vencord.vesktop	vesktop	516
+Kap	Media	com.wulkano.kap	kap	520
+Rectangle Pro	Other desktop apps	com.knollsoft.Hookshot	rectangle-pro	526
+Tinycast	Productivity	com.abueammar.tinycast	tinycast	529
+macUSB	Other desktop apps	com.kruszoneq.macUSB	macusb	532
+Radix	Other desktop apps	com.colinkim.Radix	radix	537
+Mockoon	Other desktop apps	com.mockoon.app	mockoon	539
+Goland	Development	com.jetbrains.goland	goland	540
+Beeper	Other desktop apps	com.automattic.beeper.desktop	beeper	541
+Mullvad Browser	Browser	net.mullvad.mullvadbrowser	mullvad-browser	542
+MusicBrainz Picard	Media	org.musicbrainz.Picard	musicbrainz-picard	548
+Chatbox	Other desktop apps	xyz.chatboxapp.app	chatbox	551
+Plex Media Server	Media	com.plexapp.plexmediaserver	plex-media-server	553
+Tolaria	Productivity	club.refactoring.tolaria	tolaria	556
+Pika	Creative tools	com.superhighfives.Pika	pika	580
+Taphouse	Other desktop apps	com.multimodalsolutions.taphouse	taphouse	583
+Setapp	Other desktop apps	com.setapp.DesktopClient	setapp	587
+electerm	Development	org.electerm.electerm	electerm	588
+PDF Expert	Productivity	com.readdle.PDFExpert-Mac	pdf-expert	590
+TradingView Desktop	Connectivity	com.tradingview.tradingviewapp.desktop	tradingview	591
+XnViewMP	Creative tools	com.xnview.XnView	xnviewmp	595
+PlayCover	Other desktop apps	io.playcover.PlayCover	playcover-community	597
+Proton Mail Bridge	Email	com.protonmail.bridge	proton-mail-bridge	599
+f.lux	Other desktop apps	org.herf.Flux	flux-app	600
+SoundSource	Media	com.rogueamoeba.soundsource	soundsource	608
+Llama	System tools	app.llama.Llama	llama-app	611
+Porting Kit	Other desktop apps	com.paulthetall.portingkit	porting-kit	612
+Aerial	Other desktop apps	com.glouel.Aerial-App	aerial	613
+TextMate	Productivity	com.macromates.TextMate	textmate	617
+Qt Creator	Development	org.qt-project.qtcreator	qt-creator	620
+OpenChamber	Development	ai.opencode.openchamber	openchamber	621
+CMake	Other desktop apps	org.cmake.cmake	cmake-app	623
+Spark	Email	com.readdle.SparkDesktop	readdle-spark	627
+WPS Office	Productivity	com.kingsoft.wpsoffice.mac.global	wpsoffice	632
+Trae	Development	com.trae.app	trae	637
+Miro	Other desktop apps	com.electron.realtimeboard	miro	639
+REAPER	Media	com.cockos.reaper	reaper	640
+KDE Connect	Other desktop apps	org.kde.kdeconnect	kde-connect	641
+ParaView	Other desktop apps	org.paraview.ParaView	paraview	646
+Canva	Creative tools	com.canva.CanvaDesktop	canva	648
+Compositor	Other desktop apps	com.wonderassembly.compositor	robbietilton-compositor	649
+Apifox	Development	cn.apifox.app	apifox	650
+Gqrx	Media	dk.gqrx.gqrx	gqrx	653
+Heroic Games Launcher	Game launcher	com.electron.heroic	heroic	656
+Dolphin	Other desktop apps	org.dolphin-emu.dolphin	dolphin	659
+Cork	Other desktop apps	eu.davidbures.cork	cork	661
+MQTTX	Other desktop apps	com.electron.mqttx	mqttx	662
+Hex Fiend	Development	com.ridiculousfish.HexFiend	hex-fiend	663
+ActivityWatch	Productivity	net.activitywatch.ActivityWatch	activitywatch	664
+Jan	Other desktop apps	jan.ai.app	jan	668
+Super Productivity	Productivity	com.super-productivity.app	super-productivity	671
+Postico	Other desktop apps	at.eggerapps.Postico	postico	676
+blip	Other desktop apps	net.blip.macos	blip	677
+TickTick	Productivity	com.TickTick.task.mac	ticktick	681
+Purge	Other desktop apps	io.getpurge.app	purge	682
+Typeless	Other desktop apps	now.typeless.desktop	typeless	684
+Tencent Lemon Cleaner	Other desktop apps	com.tencent.Lemon	tencent-lemon	686
+Geekbench	Other desktop apps	com.primatelabs.parkdale	geekbench	688
+Modern CSV	Other desktop apps	net.galliumdigital.Modern-CSV	modern-csv	689
+OmniWM	System tools	com.barut.OmniWM	omniwm	694
+KDiff3	Other desktop apps	org.kde.KDiff3	kdiff3	695
+JetBrains PhpStorm	Development	com.jetbrains.PhpStorm	phpstorm	696
+Reactotron	Other desktop apps	com.reactotron.app	reactotron	697
+xbar	System tools	com.xbarapp.app	xbar	704
+Transmit	File tools	com.panic.Transmit	transmit	706
+IPTVnator	Other desktop apps	com.electron.iptvnator	iptvnator	708
+Commander One	File tools	com.eltima.cmd1	commander-one	711
+CLion	Development	com.jetbrains.CLion	clion	713
+AltServer	Other desktop apps	com.rileytestut.AltServer	altserver	715
+HTTP Toolkit	Connectivity	tech.httptoolkit.desktop	http-toolkit	717
+Cap	Media	com.cap.desktop	cap	718
+Royal TSX	Other desktop apps	com.lemonmojo.RoyalTSX.App	royal-tsx	724
+Paradev	Development	com.superset.desktop	paradev	736
+OpenPencil	Creative tools	net.dannote.open-pencil	openpencil	737
+Kate	Productivity	org.kde.kate	kate	738
+GitButler	Development	com.gitbutler.app	gitbutler	741
+BetterMouse	System tools	com.naotanhaocan.BetterMouse	bettermouse	743
+Rio	Development	com.raphaelamorim.rio	rio	748
+Stirling PDF	Productivity	stirling.pdf.dev	stirling-pdf	749
+Waterfox	Browser	net.waterfox.waterfox	waterfox	757
+Sonos S2	Other desktop apps	com.sonos.macController2	sonos	758
+CopyClip	Productivity	com.fiplab.copyclip3	copyclip	761
+RsyncUI	Other desktop apps	no.blogspot.RsyncUI	rsyncui	762
+Local	Development	com.getflywheel.lightning.local	local	768
+Crisp	System tools	com.crisp.app	crisp	771
+ZCode	Development	dev.zcode.app	zcode	772
+Readwise Reader	Productivity	io.readwise.read	reader	783
+OpenWhispr	Security & privacy	com.gizmolabs.openwhispr	openwhispr	787
+Suspicious Package	Other desktop apps	com.mothersruin.SuspiciousPackageApp	suspicious-package	788
+Sol	Other desktop apps	com.ospfranco.sol	sol	796
+NetEase cloud music	Media	com.netease.163music	neteasemusic	797
+Status Trio	System tools	com.lingsmbp.StatusTrio	status-trio	800
+Cua Driver	Development	com.trycua.driver	cuadriver	808
+Eclipse IDE for Java Developers	Development	epp.package.java	eclipse-java	812
+Bilibili	Media	com.bilibili.bilibiliPC	bilibili	813
+Remote Desktop Manager	Other desktop apps	com.devolutions.remotedesktopmanager	remote-desktop-manager	815
+Roblox Studio	Development	com.Roblox.RobloxStudio	robloxstudio	818
+BetterZip	Other desktop apps	com.macitbetter.betterzip	betterzip	819
+Hyperkey	Other desktop apps	com.knollsoft.Hyperkey	hyperkey	820
+Homerow	System tools	com.superultra.Homerow	homerow	823
+ArtCraft Launcher	Other desktop apps	ai.storyteller.artcraft-launcher	artcraft-launcher	824
+Hopper Disassembler	Development	com.cryptic-apps.hopper-web-4	hopper-disassembler	831
+UI-TARS Desktop	Other desktop apps	com.bytedance.uitars	ui-tars	833
+smcFanControl	Other desktop apps	com.eidac.smcFanControl2	smcfancontrol	838
+Trae CN	Development	cn.trae.app	trae-cn	843
+QQ音乐	Media	com.tencent.QQMusicMac	qqmusic	844
+Textream	Other desktop apps	dev.fka.textream	textream	848
+ExcalidrawZ	Other desktop apps	com.chocoford.excalidraw	excalidrawz	850
+CurseForge	Other desktop apps	com.overwolf.curseforge	curseforge	855
+KopiaUI	File tools	io.kopia.ui	kopiaui	858
+Numi	Other desktop apps	com.dmitrynikolaev.numi	numi	863
+Buzz	Other desktop apps	com.chidiwilliams.buzz	buzz	866
+Nektony App Cleaner & Uninstaller	Other desktop apps	com.nektony.App-Cleaner-Pro	app-cleaner	868
+QMK Toolbox	Other desktop apps	fm.qmk.toolbox	qmk-toolbox	871
+PCSX2	Other desktop apps	net.pcsx2.pcsx2	pcsx2	874
+PixPin	Creative tools	com.depthpicture.PixPin	pixpin	875
+Perplexity AI	Other desktop apps	ai.perplexity.macv3	perplexity	879
+FlashSpace	Other desktop apps	pl.wojciechkulik.FlashSpace	flashspace	883
+Raindrop.io	Other desktop apps	io.raindrop.mac	raindropio	884
+Reminders MenuBar	System tools	br.com.damascenorafael.reminders-menubar	reminders-menubar	885
+Yandex.Browser	Browser	ru.yandex.desktop.yandex-browser	yandex	899
+PopSQL	Other desktop apps	org.electron.popsql	popsql	900
+Aside	Browser	at.studio.AsideBrowser	aside	901
+React Native Debugger	Development	com.electron.react-native-debugger	react-native-debugger	903
+Pinta	Other desktop apps	com.ximian.pinta	pinta	907
+Peel	Other desktop apps	com.tuguidragos.Peel	peel	908
+Mp3tag	Media	app.mp3tag.Mp3tag	mp3tag	914
+MeshLab	Other desktop apps	com.vcg.meshlab	meshlab	916
+Hyper	Development	co.zeit.hyper	hyper	923
+Dot	System tools	com.dot.app	dot	925
+Keyboard Maestro	Development	com.stairways.keyboardmaestro.editor	keyboard-maestro	933
+RustRover	Development	com.jetbrains.rustrover	rustrover	939
+Kodi	Media	org.xbmc.kodi	kodi	943
+Netron	Connectivity	com.lutzroeder.netron	netron	946
+Ladybird	Browser	org.ladybird.Ladybird	ladybird	949
+Emdash	Development	com.emdash.stable	emdash	952
+MediaInfo	Media	net.mediaarea.mediainfo.mac-old	mediainfo	955
+Positron	Development	com.rstudio.positron	positron	960
+Linphone	Development	com.belledonnecommunications.linphone	linphone	962
+KeyStore Explorer	Development	org.kse.keystore-explorer	keystore-explorer	963
+Cog	Media	org.cogx.cog	cog-app	965
+WeChat Work	Messaging	com.tencent.WeWorkMac	wechatwork	972
+Audio Hijack	Media	com.rogueamoeba.audiohijack	audio-hijack	975
+mGBA	Other desktop apps	com.endrift.mgba-qt	mgba-app	977
+CleanupBuddy	System tools	codes.rambo.CleanupBuddy	cleanupbuddy	982
+Alma	Other desktop apps	com.yetone.alma	alma	983
+Delta	Development	com.zed-industries.delta	zed-delta	986
+MacTools	System tools	cc.ggbond.mactools	mactools	989
+Time Out	Other desktop apps	com.dejal.timeout	time-out	992
+DevPod	Development	sh.loft.devpod	devpod	993
+Asana	Other desktop apps	com.electron.asana	asana	1000
+Proxy Audio Device	Media	net.briankendall.Proxy-Audio-Device-Settings	proxy-audio-device	1001
+ClickUp	Productivity	com.clickup.desktop-app	clickup	1006
+OverSight	Other desktop apps	com.objective-see.oversight	oversight	1009
+Folx	Other desktop apps	com.eltima.Folx3	folx	1013
+TopNotch	Other desktop apps	pl.maketheweb.TopNotch	topnotch	1015
+UltiMaker Cura	Creative tools	nl.ultimaker.cura.dmg	ultimaker-cura	1017
+Token Monitor	Development	com.javis.tokenmonitor	token-monitor	1019
+Teleport Connect	Development	gravitational.teleport.connect	teleport-connect	1021
+Horos	Creative tools	org.horosproject.horos	horos	1022
+Atoll	Other desktop apps	com.Ebullioscopic.Atoll	atoll	1024
+OpenDisplay	Connectivity	com.peetzweg.opensidecar.mac	opendisplay	1037
+Altair GraphQL Client	Other desktop apps	com.electron.altair	altair-graphql-client	1038
+Ferdium	Messaging	com.ferdium.ferdium-app	ferdium	1059
+VCMI	Other desktop apps	eu.vcmi.vcmi	vcmi	1063
+Dash	Development	com.kapeli.dashdoc	dash	1066
+Brewy	Other desktop apps	io.linnane.brewy	brewy	1069
+Mactracker	Other desktop apps	com.mactrackerapp.Mactracker	mactracker	1072
+Caffeine	Other desktop apps	net.domzilla.caffeine	domzilla-caffeine	1080
+Mimestream	Email	com.mimestream.Mimestream	mimestream	1083
+Better Shot	Other desktop apps	com.kartiklabhshetwar.bettershot	bettershot	1093
+Screen Studio	Media	com.timpler.screenstudio	screen-studio	1101
+Tower	Development	com.fournova.Tower3	tower	1108
+WorkBuddy	Productivity	com.tencent.workbuddy.mac	workbuddy-cn	1109
+Sketch	Creative tools	com.bohemiancoding.sketch3	sketch	1112
+SuperCollider	Media	net.sourceforge.supercollider	supercollider	1128
+Camunda Modeler	Development	com.camunda.CamundaModeler	camunda-modeler	1135
+Thunder	Connectivity	com.xunlei.Thunder	thunder	1136
+HTTPie for Desktop	Other desktop apps	io.httpie.desktop	httpie-desktop	1137
+RapidAPI	Other desktop apps	com.luckymarmot.Paw	rapidapi	1153
+Modrinth App	Other desktop apps	com.modrinth.theseus	modrinth	1155
+Nextpad++	Other desktop apps	org.nextpadplusplus.mac	nextpad++	1159
+AFFiNE	Productivity	pro.affine.app	affine	1160
+Karing	Connectivity	com.nebula.karing	karing	1162
+Legcord	Other desktop apps	app.legcord.Legcord	legcord	1163
+Rex	Development	com.superlogical.rex	rex-app	1171
+LookAway	Other desktop apps	com.mysticalbits.lookaway	lookaway	1177
+Spaceman	System tools	dev.jaysce.Spaceman	spaceman	1179
+Neo4j Desktop	Development	com.neo4j.neo4j-desktop	neo4j-desktop	1180
+EasyFind	Other desktop apps	org.grunenberg.EasyFind	easyfind	1185
+Sloth	Other desktop apps	org.sveinbjorn.Sloth	sloth	1186
+QDirStat	Other desktop apps	com.qdirstat.QDirStat	qdirstat	1188
+RepoBar	System tools	com.steipete.repobar	repobar	1193
+Camo Studio	Creative tools	com.reincubate.macos.cam	camo-studio	1203
+Douyin	Media	com.bytedance.douyin.desktop	douyin	1205
+Deskreen	Browser	com.pavlobu.Deskreen	deskreen	1212
+YouTube Music	Media	uk.co.wearecocoon.YT-Music	yt-music	1222
+VimR	Productivity	com.qvacua.VimR	vimr	1226
+GnuCash	Other desktop apps	org.gnucash.Gnucash	gnucash	1231
+Gõ Nhanh	Other desktop apps	org.gonhanh.GoNhanh	gonhanh	1232
+HBuilderX	Other desktop apps	io.dcloud.HBuilderX	hbuilderx	1236
+Studio 3T	Development	com.install4j.0526-4458-1435-8154.837	studio-3t	1238
+TG Pro	Other desktop apps	com.tunabellysoftware.tgpro	tg-pro	1239
+Pulsar	Productivity	dev.pulsar-edit.pulsar	pulsar	1240
+MiniSim	Other desktop apps	com.oskarkwasniewski.MiniSim	minisim	1249
+Plexamp	Media	tv.plex.plexamp	plexamp	1250
+Open Video Downloader	Other desktop apps	com.jelleglebbeek.youtube-dl-gui	open-video-downloader	1251
+Rclone UI	Other desktop apps	com.rclone.ui	rclone-ui	1253
+Glide	System tools	org.glidewm.glide	glide	1255
+WebTorrent Desktop	Media	io.webtorrent.webtorrent	webtorrent	1256
+MacParakeet	Other desktop apps	com.macparakeet.MacParakeet	macparakeet	1259
+JupyterLab App	Other desktop apps	com.electron.jupyterlab-desktop	jupyterlab-app	1266
+DockFlow	Other desktop apps	com.appit.DockFlow	dockflow	1269
+Clash Mi	Other desktop apps	com.nebula.clashmi	clash-mi	1272
+Twine	Other desktop apps	org.twinery.twine	twine-app	1277
+LaTeXiT	Other desktop apps	fr.chachatelier.pierre.LaTeXiT	latexit	1279
+BentoBox	System tools	org.friendlyventures.BentoBox	bentobox	1286
+WebCatalog	Other desktop apps	com.webcatalog.jordan	webcatalog	1287
+Keeper Password Manager	Security & privacy	com.keepersecurity.passwordmanager	keeper-password-manager	1288
+Marked	Productivity	com.brettterpstra.marked	marked-app	1290
+SiYuan	Other desktop apps	org.b3log.siyuan	siyuan	1293
+MacPass	Security & privacy	com.hicknhacksoftware.MacPass	macpass	1295
+Snagit	Other desktop apps	com.TechSmith.Snagit	snagit	1300
+Notchi	Other desktop apps	com.ruban.notchi	notchi	1306
+MenuMeters for El Capitan (and later)	Connectivity	com.yujitach.MenuMeters	menumeters	1311
+BatFi	System tools	software.micropixels.BatFi	batfi	1314
+4K Video Downloader Plus	File tools	com.openmedia.4kvideodownloaderplus	4k-video-downloader+	1316
+Clocker	System tools	com.abhishek.Clocker	clocker	1317
+Apidog	Development	com.apidog.app	apidog	1319
+Calendr	System tools	br.paker.Calendr	calendr	1324
+Yandex Music	Media	ru.yandex.desktop.music	yandex-music	1330
+OpenWork	Other desktop apps	com.differentai.openwork	openwork	1332
+Whispering	Media	com.bradenwong.whispering	whispering	1334
+NetSpot	Other desktop apps	com.etwok.netspotwifi	netspot	1336
+Turbo Boost Switcher	System tools	rugarciap.com.Turbo-Boost-Switcher	turbo-boost-switcher	1337
+Kaku	Development	fun.tw93.kaku	kaku	1338
+TriliumNext Notes	Productivity	com.electron.triliumnext-notes	trilium-notes	1339
+Tint	Creative tools	de.beyondco.tint	tint	1345
+Sentinel	Other desktop apps	com.alienator88.Sentinel	alienator88-sentinel	1347
+Connect IQ SDK Manager	Development	com.garmin.connectiq.sdkmanager	connectiq-sdk-manager	1350
+Meetily	Other desktop apps	com.meetily.ai	meetily	1363
+Rocket	Other desktop apps	net.matthewpalmer.Rocket	rocket	1372
+Vysor	Other desktop apps	com.electron.vysor	vysor	1374
+Caido	Other desktop apps	io.caido.Caido	caido	1375
+XKey	Other desktop apps	com.codetay.XKey	xkey	1377
+Opera GX	Game tools	com.operasoftware.OperaGX	opera-gx	1382
+Msty Studio	Other desktop apps	com.MstyStudio.app	mstystudio	1391
+Subler	Other desktop apps	org.galad.Subler	subler	1394
+QSpace Pro	Other desktop apps	com.jinghaoshe.qspace.pro	qspace-pro	1396
+ATV Remote	Other desktop apps	com.electron.atvMacRemote	atv-remote	1397
+VueScan	Other desktop apps	com.hamrick.vuescan	vuescan	1408
+Standard Notes	Productivity	org.standardnotes.standardnotes	standard-notes	1411
+WhichSpace	System tools	io.gechr.WhichSpace	whichspace	1412
+Tabularis	Development	com.debba.tabularis	tabularis	1414
+Delta Chat	Messaging	chat.delta.desktop.electron	deltachat	1417
+LanguageTool for Desktop	Productivity	org.languagetool.desktop	languagetool-desktop	1422
+AWA	Media	fm.awa.liverpool	awa	1424
+DbVisualizer	Development	com.dbvis.DbVisualizer	dbvisualizer	1428
+Session	Other desktop apps	com.loki-project.messenger-desktop	session	1431
+SiliconScope	System tools	ai.calidalab.SiliconScope	siliconscope	1434
+Buzz	Other desktop apps	xyz.block.buzz.app	block-buzz	1442
+Passepartout	Other desktop apps	com.algoritmico.mac.Passepartout	passepartout	1443
+PPSSPP	Other desktop apps	org.ppsspp.ppsspp	ppsspp-emulator	1450
+Processing	Other desktop apps	org.processing.app	processing	1455
+Resilio Sync	File tools	com.resilio.Sync	resilio-sync	1468
+010 Editor	Productivity	com.SweetScape.010Editor	010-editor	1469
+Navicat Premium Lite	Development	com.navicat.NavicatPremiumLite	navicat-premium-lite	1470
+Proxifier	Connectivity	com.initex.proxifier.macosx	proxifier	1472
+Zalo	Messaging	com.vng.zalo	zalo	1473
+SmoothCSV	Other desktop apps	com.smoothcsv.desktop	smoothcsv	1477
+Zulip	Messaging	org.zulip.zulip-electron	zulip	1478
+Fresh	Other desktop apps	com.ironic.fresh5	fresh	1486
+Tad	Other desktop apps	com.antonycourtney.tad	tad	1488
+Offset Explorer	Other desktop apps	com.install4j.8590-9381-8680-5625.23	offset-explorer	1492
+vMLX	Other desktop apps	net.vmlx.app	vmlx	1499
+fre:ac	Media	org.freac.freac	freac	1501
+Qobuz	Media	com.qobuz.desktop	qobuz	1502
+Nimbalyst	Other desktop apps	com.stravu.crystal	nimbalyst	1503
+Actual	Security & privacy	com.actualbudget.actual	actual	1504
+Deezer	Media	com.deezer.deezer-desktop	deezer	1509
+Foxglove	Development	dev.foxglove.studio	foxglove	1515
+jetbrains-gateway	Development	com.jetbrains.gateway	jetbrains-gateway	1518
+CADCraft	Creative tools	ai.storyteller.cadcraft	cadcraft	1522
+TextSniper	Creative tools	com.valerijs.boguckis.gumroad.TextSniper	textsniper	1524
+pap.er	Other desktop apps	com.w.paper	paper	1526
+OmniFocus	Other desktop apps	com.omnigroup.OmniFocus4	omnifocus	1527
+Cutter	Other desktop apps	re.rizin.cutter	cutter	1532
+Navicat Premium	Development	com.navicat.NavicatPremium	navicat-premium	1533
+HazeOver	Other desktop apps	com.pointum.hazeover	hazeover	1534
+Fing Desktop	Connectivity	com.fing.app	fing	1542
+opcode	Other desktop apps	opcode.asterisk.so	opcode	1544
+sdm	Other desktop apps	com.electron.sdm	sdm	1547
+Tuple	Development	app.tuple.app	tuple	1551
+NordPass	Security & privacy	com.nordsec.nordpass	nordpass	1556
+Fluor	Other desktop apps	com.pyrolyse.Fluor	fluor	1559
+Letos	Other desktop apps	org.letos.Letos	letos	1560
+Open Island	Development	app.openisland.OpenIsland	open-island	1567
+RubyMine	Development	com.jetbrains.rubymine	rubymine	1570
+Cinebench	Other desktop apps	net.maxon.cinebench	cinebench	1576
+Gramps	Other desktop apps	org.gramps-project.gramps	gramps	1578
+Brave Origin	Browser	com.brave.Browser.origin	brave-origin	1579
+CubicSDR	Media	com.cubicproductions.cubicsdr	cubicsdr	1580
+Leapp	Other desktop apps	com.leapp.app	leapp	1590
+NoSQL Workbench	Development	com.dynamodb.workbench	nosql-workbench	1599
+Sigil	Other desktop apps	com.sigil-ebook.Sigil.app	sigil	1603
+Dayflow	Other desktop apps	teleportlabs.com.Dayflow	dayflow	1609
+Stash	Connectivity	ws.stash.app.mac	stash	1623
+VibeTunnel	Development	com.amantus.vibetunnel	vibetunnel	1627
+Vibe Notch	Development	com.celestial.ClaudeIsland	vibe-notch	1637
+SpotMenu	System tools	com.github.kmikiy.SpotMenu	spotmenu	1643
+Swish	Other desktop apps	co.highlyopinionated.swish	swish	1648
+TunnelBear	Security & privacy	com.tunnelbear.mac.TunnelBear	tunnelbear	1653
+Yuanbao	AI assistant	com.tencent.yuanbao	yuanbao	1655
+Derivative TouchDesigner	Other desktop apps	ca.derivative.TouchDesigner	touchdesigner	1658
+Pieces OS	Development	com.pieces.os	pieces-os	1659
+UninstallPKG	Other desktop apps	com.corecode.UninstallPKG	uninstallpkg	1662
+Neodisk	Other desktop apps	com.lucastakayasu.Neodisk	neodisk	1664
+Seafile Client	File tools	com.seafile.seafile-client	seafile-client	1669
+Elgato Control Center	Other desktop apps	com.corsair.ControlCenter	elgato-control-center	1682
+Screaming Frog SEO Spider	Other desktop apps	uk.co.screamingfrog.seo.spider	screaming-frog-seo-spider	1684
+Aegisub	Other desktop apps	com.aegisub.aegisub	aegisub	1685
+Creality Print	Creative tools	com.creality.crealityprint	creality-print	1687
+uTools	Productivity	org.yuanli.utools	utools	1688
+Stellarium	Other desktop apps	org.stellarium.Stellarium	stellarium	1692
+3D Slicer	Creative tools	org.slicer.slicer	slicer	1693
+Paper	Creative tools	com.todesktop.2601167vjw8xe	paper-design	1701
+Tendedero	Media	app.tendedero.Tendedero	tendedero	1707
+TeX Live Utility	Other desktop apps	com.googlecode.mactlmgr.tlu	tex-live-utility	1708
+PowerPhotos	Creative tools	com.fatcatsoftware.PowerPhotos	powerphotos	1711
+UPDF	Productivity	com.superace.updf.mac	updf	1712
+Vibe Island	Other desktop apps	app.vibeisland.macos	vibe-island	1721
+Bluetility	Connectivity	com.rossible.Bluetility	bluetility	1723
+WorkFlowy	Other desktop apps	com.workflowy.desktop	workflowy	1726
+Pocket Casts	Media	com.electron.pocket-casts	pocket-casts	1728
+ares	Other desktop apps	dev.ares.ares	ares-emulator	1732
+Tuna	Other desktop apps	com.brnbw.Tuna	tuna	1734
+Headroom	Development	com.extraheadroom.headroom	headroom	1736
+Ghostex	Development	com.madda.ghostex.gpui	ghostex	1745
+Julia	Development	com.github.Julia	julia-app	1746
+Radiola	System tools	com.github.SokoloffA.Radiola	radiola	1747
+AndroidTool	Other desktop apps	com.mortenjust.AndroidTool	androidtool	1748
+Duet	Connectivity	com.kairos.duetMac	duet	1751
+ProNotes	Productivity	com.dexterleng.ProNotes	pronotes	1754
+PingPlotter	Connectivity	com.pingman.pingplotter.mac	pingplotter	1755
+Mindwtr	Productivity	tech.dongdongbh.mindwtr	mindwtr	1756
+QQLive	Media	com.tencent.tenvideo	qqlive	1758
+Eagle	Creative tools	tw.ogdesign.eagle	ogdesign-eagle	1759
+Msty	Other desktop apps	app.msty.app	msty	1763
+Simplenote	Other desktop apps	com.automattic.simplenote	simplenote	1764
+ScummVM	Other desktop apps	org.scummvm.scummvm	scummvm-app	1765
+Spacedrive	Other desktop apps	com.spacedrive.desktop	spacedrive	1766
+tinyMediaManager	Media	org.tinyMediaManager.tinymediamanager	tinymediamanager	1767
+GitComet	Other desktop apps	ai.autoexplore.gitcomet	gitcomet	1773
+SimpleX Chat	Other desktop apps	chat.simplex.app	simplex	1782
+GitX	Other desktop apps	nl.frim.GitX	gitx	1783
+ES-DE	Other desktop apps	3.5.0	es-de	1787
+Gather Town	Other desktop apps	com.gather.Gather	gather	1789
+WorkBuddy AI	Productivity	com.workbuddy.workbuddy-ai	workbuddy-ai	1796
+Capacities	Other desktop apps	io.capacities.app	capacities	1801
+Swift Shift	System tools	com.pablopunk.Swift-Shift	swift-shift	1806
+Spectra	Productivity	app.spectra.dev	spectra-app	1818
+LobeHub	Other desktop apps	com.lobehub.lobehub-desktop	lobehub	1819
+NVIDIA Nsight Systems	Other desktop apps	com.nvidia.devtools.QuadD	nvidia-nsight-systems	1820
+TheCommander	File tools	de.die-gutbrods.TheCommander	thecommander	1824
+Prefs Editor	Other desktop apps	org.tempel.prefseditor	prefs-editor	1833
+AirStats	System tools	com.airstat.AirStats	airstats	1840
+Xemu	Other desktop apps	xemu.app.0	xemu	1851
+FontBase	Creative tools	com.dominiklevitsky.fontbase	fontbase	1853
+AIRI	Other desktop apps	ai.moeru.airi	airi	1854
+VOX	Media	com.coppertino.Vox	vox	1857
+Airflow	Other desktop apps	com.bitcavehq.Airflow	airflow	1860
+Factory	Other desktop apps	ai.factory.desktop	factory	1862
+Focusrite Control 2	Game tools	com.focusrite.control	focusrite-control-2	1864
+SmartGit	Development	com.syntevo.smartgit	smartgit	1871
+86Box	Other desktop apps	net.86Box.86Box	86box	1872
+Lagrange	Other desktop apps	fi.skyjake.Lagrange	lagrange	1873
+Ente	Other desktop apps	io.ente.bhari-frame	ente	1875
+Acorn	Creative tools	com.flyingmeat.Acorn8	acorn	1877
+Binary Ninja	Other desktop apps	com.vector35.binaryninja	binary-ninja-free	1881
+Sempliva Tiles	System tools	com.sempliva.Tiles	tiles	1887
+PlayOnMac	Other desktop apps	org.playonmac.playonmac	playonmac	1888
+Sparrow Bitcoin Wallet	Other desktop apps	com.sparrowwallet.sparrow	sparrow	1892
+Monero Wallet	Other desktop apps	org.monero-project.monero-wallet-gui	monero-wallet	1893
+MacMD Viewer	Productivity	com.arthur.MarkdownViewer	macmd-viewer	1895
+Cocktail	Other desktop apps	com.maintain.cocktail.goldengate	cocktail	1897
+Yandex Telemost	Media	ru.yandex.desktop.telemost	yandextelemost	1898
+OpenHuman	AI assistant	com.openhuman.app	openhuman	1907
+Manus	Other desktop apps	im.manus.desktop	manus	1919
+Clawd on Desk	Development	com.clawd.on-desk	clawd-on-desk	1922
+Movist Pro	Media	com.movist.MovistPro	movist-pro	1928
+Textus	Productivity	com.catvinci.textus	textus	1939
+PicList	File tools	com.kuingsmile.piclist	piclist	1940
+SameBoy	Other desktop apps	com.github.liji32.sameboy	sameboy	1943
+GeoLibre Desktop	Other desktop apps	org.geolibre.desktop	geolibre	1948
+IntelliJ IDEA OSS	Other desktop apps	com.jetbrains.intellij.ce	intellij-idea-oss	1949
+Framer	Creative tools	com.framer.electron	framer	1955
+NoSQLBooster for MongoDB	Development	com.nosqlbooster.mongodb	nosqlbooster-for-mongodb	1956
+dockey	Other desktop apps	com.igorstumberger.dockey	dockey	1959
+Phosphene	Media	glass.kagerou.phosphene	phosphene	1969
+Pomatez	Other desktop apps	com.roldanjr.pomatez	pomatez	1970
+Sonic Pi	Media	net.sonic-pi.app	sonic-pi	1972
+Recordly	Media	dev.recordly.app	recordly	1974
+4K YouTube to MP3	Other desktop apps	com.openmedia.4kyoutubetomp3	4k-youtube-to-mp3	1992
+NAVER Whale	Browser	com.naver.Whale	naver-whale	1993
+Splice	Other desktop apps	com.splice.Splice	splice	1994
+osu!	Other desktop apps	sh.ppy.osu.lazer	osu	1998
+Snes9x	Media	com.snes9x.macos.snes9x	snes9x	2005
+Forel	Development	com.lab421.forel	forel	2009
+Contexts	Other desktop apps	com.contextsformac.Contexts	contexts	2013
+Filen	Other desktop apps	io.filen.desktop	filen	2018
+Futubull	Other desktop apps	cn.futu.niuniu.nx	futubull	2031
+Fission	Media	com.rogueamoeba.Fission	fission	2033
+Ardia	Browser	com.ardia.browser	ardia	2035
+MongoDB Compass Readonly	Other desktop apps	com.mongodb.compass.readonly	mongodb-compass-readonly	2039
+SilentKnight	Other desktop apps	co.eclecticlight.SilentKnight	silentknight	2040
+ShadowsocksX-NG2	Connectivity	com.qiuyuzhou.ShadowsocksX-NG2	shadowsocksx-ng	2050
+Aliyundrive	File tools	com.alicloud.smartdrive	adrive	2052
+WinZip	Other desktop apps	com.winzip.WinZip-Mac	winzip	2056
+PsychoPy	Other desktop apps	org.opensciencetools.psychopy	psychopy	2060
+ProcessSpy	Other desktop apps	com.itone.ProcessSpy	processspy	2065
+Streamlabs Desktop	Media	com.streamlabs.slobs	streamlabs	2069
+XnSoft XnConvert	Creative tools	com.xnview.XnConvert	xnconvert	2070
+Lunar Client	Other desktop apps	com.moonsworth.client	lunar-client	2072
+Heynote	Development	com.heynote.app	heynote	2076
+Mendeley Reference Manager	Other desktop apps	com.elsevier.mendeley	mendeley-reference-manager	2077
+jamovi	Other desktop apps	org.jamovi.jamovi	jamovi	2083
+Sonic Visualiser	Media	org.sonicvisualiser.SonicVisualiser	sonic-visualiser	2087
+YoudaoDict	Other desktop apps	com.youdao.YoudaoDict	youdaodict	2088
+Wirecast	Media	net.telestream.wirecast	wirecast	2093
+Pacifist	Creative tools	com.charlessoft.pacifist	pacifist	2100
+WordPress Studio	Development	com.electron.studio	wordpress-studio	2102
+Eltima CloudMounter	File tools	com.eltima.cloudmounter	cloudmounter	2105
+kindaVim	Other desktop apps	mo.com.sleeplessmind.kindaVim	kindavim	2127
+Binance	Other desktop apps	com.binance.BinanceDesktop	binance	2130
+Poedit	Other desktop apps	net.poedit.Poedit	poedit	2135
+Polypane	Development	com.firstversionist.polypane	polypane	2136
+Keyguard	Other desktop apps	com.artemchep.keyguard	keyguard	2137
+Maestral	Other desktop apps	com.samschott.maestral	maestral	2138
+ScreenKite	Media	com.screenkite.mac	screenkite	2152
+4K Video Downloader	File tools	com.openmedia.4kvideodownloader	4k-video-downloader	2157
+Cardhop	Other desktop apps	com.flexibits.cardhop.mac	cardhop	2159
+MediaMate	System tools	com.tweety.MediaMate	mediamate	2170
+A Better Finder Attributes	Creative tools	net.publicspace.abfa7	a-better-finder-attributes	2171
+GpgFrontend	Other desktop apps	com.bktus.gpgfrontend	gpgfrontend	2177
+nRF Connect for Desktop	Development	com.nordicsemi.nrfconnect	nrf-connect	2183
+iMazing Profile Editor	Other desktop apps	com.DigiDNA.iMazingProfileEditorMac	imazing-profile-editor	2184
+Dropzone	Productivity	com.aptonic.Dropzone4	dropzone	2195
+Clementine	Media	org.clementine-player.clementine	clementine	2206
+Bitcoin Core	Other desktop apps	org.bitcoinfoundation.Bitcoin-Qt	bitcoin-core	2210
+Anarlog	Other desktop apps	com.hyprnote.stable	anarlog	2211
+Capso	Media	com.awesomemacapps.capso	capso	2218
+Cavalry	Creative tools	com.scenegroup.cavalry	cavalry	2225
+Pd	Development	info.puredata.pd.pd-gui	pd	2228
+Blankie	Media	com.codybrom.blankie	blankie	2236
+MangoDisk	Other desktop apps	app.mangodisk.desktop	mangodisk	2237
+LibrePCB	Other desktop apps	org.librepcb.LibrePCB	librepcb	2238
+Qoder	Development	com.qoder.app	qoder	2242
+Packet Sender	Connectivity	com.packetsender.desktop	packetsender	2247
+Amp	Development	com.ampcode.amp.macos	amp-app	2248
+Airtable	Development	com.FormaGrid.Airtable	airtable	2254
+Bambu Connect	Creative tools	com.bambulab.bambu-connect	bambu-connect	2263
+Saleae Logic2	Other desktop apps	com.saleae.saleae	saleae-logic	2266
+XcodePilot	Development	fun.thriller.XcodePilot	xcodepilot	2270
+Image2Icon	Other desktop apps	net.shinyfrog.image2icon	image2icon	2277
+Bramble	Security & privacy	app.bramble.desktop	bramble	2282
+OpenScreen	Media	com.etiennelescot.openscreen	openscreen	2283
+Texifier	Other desktop apps	com.vallettaventures.Texpad	texifier	2296
+Microsoft Bot Framework Emulator	Development	com.electron.botframework-emulator	bot-framework-emulator	2300
+iZip	Other desktop apps	com.codeius.izip	izip	2301
+MultiViewer	Other desktop apps	com.electron.multiviewer-for-f1	multiviewer	2304
+SmartSVN	Other desktop apps	com.syntevo.smartsvn	smartsvn	2306
+Deeper	Other desktop apps	com.titanium.Deeper	deeper	2310
+massCode	Development	io.masscode.app	masscode	2317
+Vienna	Other desktop apps	uk.co.opencommunity.vienna2	vienna	2319
+SiliconMotion InstantView	Other desktop apps	com.SMI-Inc.InstantView	instantview	2325
+xattred	Other desktop apps	co.eclecticlight.xattred	xattred	2329
+GraphPad Prism	Other desktop apps	com.GraphPad.Prism	prism	2332
+LaunchBar	Productivity	at.obdev.LaunchBar	launchbar	2335
+Multitouch	System tools	com.brassmonkery.Multitouch	multitouch	2337
+TeamViewer QuickSupport	Other desktop apps	com.teamviewer.TeamViewerQS	teamviewer-quicksupport	2343
+k6 Studio	Other desktop apps	com.electron.k6-studio	k6-studio	2347
+Tablecruncher	Other desktop apps	com.tablecruncher.Tablecruncher	tablecruncher	2348
+TextExpander	Other desktop apps	com.smileonmymac.textexpander	textexpander	2349
+Monarch	Other desktop apps	com.monarch.macos	monarch	2354
+Qt Design Studio	Creative tools	org.qt-project.qtdesignstudio	qt-design-studio	2355
+Neo Network Utility	Connectivity	com.devon-technologies.network-utility	neo-network-utility	2359
+Meta	Media	com.nightbirdsevolve.Meta	meta	2369
+JabRef	Other desktop apps	org.jabref.cli	jabref	2378
+Maintenance	Other desktop apps	com.titanium.Maintenance	maintenance	2380
+Replacicon	Other desktop apps	com.Replacicon.Replacicon	replacicon	2382
+Soulver	Other desktop apps	app.soulver.mac	soulver	2384
+Meta VR Developer Hub	Development	com.oculus.odh	meta-vr-developer-hub	2386
+Waves Central	Other desktop apps	com.WavesAudio.central	waves-central	2388
+Mactoy	Creative tools	com.mactoy.Mactoy	mactoy	2390
+MarkViewer	Productivity	com.markviewer.markviewer	markviewer	2400
+Monologue	Productivity	com.zeitalabs.jottleai	monologue	2404
+Equibop	Other desktop apps	org.equicord.equibop	equibop	2416
+iStat Server	Other desktop apps	com.bjango.iStatServer	istat-server	2418
+AnkerWork	Media	com.anker.pcankerwork	ankerwork	2427
+PixelSnap	Other desktop apps	pl.maketheweb.pixelsnap2	pixelsnap	2428
+OpenCat	Messaging	tech.baye.OpenCat	opencat	2434
+GenOffice	Productivity	com.genoffice.app	genoffice	2435
+Micro Snitch	Other desktop apps	at.obdev.MicroSnitch	micro-snitch	2439
+Chime	Development	com.chimehq.Edit	chime	2440
+Bit Slicer	Other desktop apps	com.zgcoder.BitSlicer	bit-slicer	2444
+Netflix	Other desktop apps	com.jellystyle.Netflix-wrapper	jellybeansoup-netflix	2446
+itch	Other desktop apps	io.itch.mac	itch	2448
+JollysFastVNC	Other desktop apps	de.jinx.JollysFastVNC	jollysfastvnc	2455
+BreakTimer	Other desktop apps	com.tomjwatson.breaktimer	breaktimer	2459
+HapiGo	Productivity	com.xunyong.hapigo	hapigo	2461
+Pieces	Development	com.pieces.x	pieces	2462
+CyberGhost	Security & privacy	com.cyberghostsrl.cyberghostmac	cyberghost-vpn	2464
+Monal	Messaging	org.monal-im.prod.catalyst.monal	monal	2472
+SSH Config Editor	Connectivity	org.hejki.osx.sshce	ssh-config-editor	2483
+Amazon Photos	Creative tools	com.amazon.clouddrive.mac	amazon-photos	2486
+Safe Exam Browser	Browser	org.safeexambrowser.SafeExamBrowser	safe-exam-browser	2487
+Thor	Other desktop apps	me.alvinzhu.Thor	thor	2499
+Franz	Messaging	com.electron.franz	franz	2503
+Zen	Security & privacy	net.zenprivacy.zen	irbis-zen	2504
+Pandora	Media	com.pandora.desktop	pandora	2509
+LosslessSwitcher	Media	com.vincent-neo.LosslessSwitcher	losslessswitcher	2513
+Hepta	Productivity	app.projectmeta.projectmeta	heptabase	2518
+Webull	Other desktop apps	com.webull.desktop.v1	webull	2519
+Yubiswitch	Other desktop apps	com.pallotron.yubiswitch	pallotron-yubiswitch	2523
+Screens Connect	Connectivity	com.edovia.Screens-Connect	screens-connect	2525
+Opera Air	Browser	com.operasoftware.OperaAir	opera-air	2545
+Replit	Development	com.electron.replit	replit	2555
+Panoply netCDF, HDF and GRIB Data Viewer	Other desktop apps	gov.nasa.giss.panoply	panoply	2558
+Hearthstone Deck Tracker	Other desktop apps	net.hearthsim.hstracker	hstracker	2560
+START	Game tools	com.tencent.start.mac.Start	start	2562
+Orange	Other desktop apps	si.biolab.orange	orange	2570
+UA Connect	Media	com.uaudio.ua-connect	ua-connect	2574
+CodeRunner	Development	com.krill.CodeRunner	coderunner	2582
+Boom 3D	Other desktop apps	com.globaldelight.Boom3D	boom-3d	2584
+HyprMac	System tools	com.zachgray.HyprMac	hyprmac	2588
+Switch Audio Converter	Media	com.nchsoftware.switch	switch	2597
+OpenComic	Other desktop apps	org.opencomic.app	opencomic	2598
+Gaphor	Other desktop apps	Gaphor-3.4.0	gaphor	2599
+115Browser	Browser	org.115Browser.115Browser	115browser	2602
+Mesh	Other desktop apps	com.clay.mac	mesh	2605
+Voicemod	Other desktop apps	net.voicemod.desktop	voicemod	2611
+Lingon Pro	Other desktop apps	com.peterborgapps.LingonPro10	lingon-pro	2615
+Hovrly	Other desktop apps	com.treasy.hovrly	hovrly	2616
+MacPilot	Development	com.koingosw.MacPilot	macpilot	2617
+Yuque	Productivity	com.yuque.app	yuque	2619
+StarUML	Other desktop apps	io.staruml.staruml	staruml	2625
+MenuBar Stats	System tools	com.fabriceleyne.menubarstats	menubar-stats	2630
+Agent TARS	Other desktop apps	com.bytedance.agenttars	agent-tars	2643
+SiteSucker Pro	File tools	us.sitesucker.mac.sitesucker-pro	sitesucker-pro	2644
+KNIME Analytics Platform	Other desktop apps	org.knime.product	knime	2650
+Sabaki	Other desktop apps	de.yichuanshen.sabaki	sabaki	2656
+Atuin Desktop	Development	sh.atuin.app	atuin-desktop	2660
+ESPHome Device Builder	Other desktop apps	io.esphome.builder	esphome-device-builder	2661
+MaciASL	Development	org.acidanthera.MaciASL	maciasl	2663
+Poe	Messaging	com.quora.poe.electron	poe	2665
+re:AMP	Other desktop apps	ru.alexfreud.ReAmp	reamp	2668
+Superkey	Other desktop apps	com.knollsoft.Superkey	superkey	2670
+Void	Development	com.voideditor.Void	void	2671
+OnionShare	Other desktop apps	org.onionshare.onionshare	onionshare	2678
+Cline	Development	bot.cline.app	cline-app	2683
+Forecast	Media	fm.overcast.forecast-encoder	forecast	2685
+HyperWhisper	Other desktop apps	com.hyperwhisper.hyperwhisper	hyperwhisper	2688
+PrivadoVPN	Security & privacy	io.privado.main	privadovpn	2689
+NetEase Mail Master	Email	com.netease.macmail	mailmaster	2698
+Transfer	Other desktop apps	com.adriangranados.Transfer	transfer	2706
+HyperConnect	Other desktop apps	com.xiaomi.hyperConnect	hyperconnect	2713
+Realm Studio	Development	io.realm.realm-studio	mongodb-realm-studio	2714
+IVPN	Security & privacy	net.ivpn.client.IVPN	ivpn	2716
+Outline	Productivity	com.gorillized.outlinemac.standalone	outline	2729
+IsThereNet	Other desktop apps	com.lowtechguys.IsThereNet	istherenet	2731
+QLab	Media	com.figure53.QLab.5	qlab	2732
+MuJoCo	Other desktop apps	org.mujoco.mujoco	mujoco	2735
+DBeaver Lite Edition	Development	com.dbeaver.product.lite	dbeaverlite	2736
+Mochi	Productivity	com.msteedman.mochi	mochi	2747
+WISO Steuer 2026	Other desktop apps	com.BuhlData.WISOsteuerMac2026	wiso-steuer-2026	2757
+Tinkerwell	Development	de.beyondco.tinkerwell	tinkerwell	2761
+Tamery	Development	com.wannabespace.tamery	tamery	2763
+Sync	Other desktop apps	com.sync.desktop	sync	2764
+Nod	Other desktop apps	dev.nod.desktop	nod	2768
+FlightGear	Other desktop apps	org.flightgear.mac	flightgear	2770
+Wavebox	Browser	io.wavebox.wavebox	wavebox	2777
+DockDoor Pro	Other desktop apps	com.ejbills.DockDoorPro	dockdoor-pro	2778
+Beamer	Media	com.softorino.beamer	beamer	2779
+AppZapper 3000	Other desktop apps	com.appzapper.appzapper3000	appzapper	2790
+Deckset	Productivity	com.unsignedinteger.Deckset-Paddle	deckset	2798
+Ray	Development	be.spatie.ray	ray	2801
+Badgeify	System tools	studio.techflow.badgeify	badgeify	2803
+Bazecor	System tools	com.dygmalab.bazecor	bazecor	2806
+Frappe Books	Other desktop apps	io.frappe.books	frappe-books	2808
+Freedom	Other desktop apps	com.80pct.FreedomPlatform	freedom	2816
+Audiobook Builder	Media	com.splasm.audiobookbuilder2	audiobook-builder	2817
+Eigent	Other desktop apps	com.eigent.app	eigent	2823
+Middle	System tools	com.knollsoft.Middle	middle	2824
+Geekbench AI	Other desktop apps	com.primatelabs.macos.geekbenchml	geekbench-ai	2826
+Glaze	Other desktop apps	app.glaze.macos.main	raycast-glaze	2836
+JASP	Other desktop apps	org.jaspstats.jasp	jasp	2840
+Notebooks	Other desktop apps	com.aschmid.notebooks2	notebooks	2845
+OSCAR	Other desktop apps	org.oscar-team.OSCAR20	oscar	2851
+Snapmaker Orca	Creative tools	com.snapmaker.snapmaker-orca	snapmaker-orca	2852
+Betaflight-Configurator	Other desktop apps	com.nw-builder.betaflight-configurator	betaflight-configurator	2860
+aText	Other desktop apps	com.trankynam.aText	atext	2866
+JiBA	Media	ink.hee.jibapplemusic	jiba	2870
+Youku	Media	com.youku.mac	youku	2875
+Sunsama	Productivity	com.sunsama.native-app	sunsama	2885
+Restfox	Other desktop apps	com.electron.restfox	restfox	2895
+EasyDMG	Other desktop apps	com.jeff.easydmg	easydmg	2900
+Emby Server	Media	com.embyapp.embymediaserver	embyserver	2905
+KiwiDesk	System tools	com.kiwicanopy.kiwidesk	kiwidesk	2909
+Vrew	Media	com.voyagerx.vrew	vrew	2921
+Navicat for MySQL	Development	com.navicat.NavicatForMySQL	navicat-for-mysql	2922
+DeepChat	AI assistant	com.wefonk.deepchat	deepchat	2926
+LightBurn	Other desktop apps	com.LightBurnSoftware.LightBurn	lightburn	2928
+Agent Orchestrator	Development	dev.agent-orchestrator.desktop	agent-orchestrator	2930
+Superlist	Productivity	com.superlist.superlist	superlist	2931
+Hook	Other desktop apps	com.cogsciapps.hook	hookmark	2933
+Motion	Productivity	com.electron.motion	motion	2938
+VooV Meeting	Media	com.tencent.tencentmeeting	voov-meeting	2949
+Pastebot	Productivity	com.tapbots.Pastebot3Mac	pastebot	2957
+Advanced Renamer	Other desktop apps	com.HulubuluSoftware.AdvancedRenamer	advanced-renamer	2960
+MacPulse	System tools	com.jupe.MacPulse	macpulse	2964
+Apipost	Development	com.apipost.apipost.fe.desctop.cn.8.x	apipost	2974
+Athas	Development	com.code.athas	athas	2975
+Adium	Messaging	com.adiumX.adiumX	adium	2984
+FreeLLMAPI	Other desktop apps	com.freellmapi.desktop	freellmapi	2987
+sleek	Other desktop apps	com.todotxt.sleek	sleek-app	2997
+Canario	Development	com.raphaelamorim.canario	canario	3000
+FlutterFlow	Development	io.flutterflow.prod.mac	flutterflow	3001
+Claudoscope	System tools	com.claudoscope.app	claudoscope	3005
+Scilab	Other desktop apps	org.scilab.modules.jvm.Scilab	scilab	3009
+FeedFlow	Other desktop apps	com.prof18.feedflow	feedflow	3010
+GLKVM	Other desktop apps	com.glinet.kvmdesk	glkvm	3011
+SpamSieve	Email	com.c-command.SpamSieve	spamsieve	3013
+Beaver Notes	Productivity	com.danielerolli.beaver-notes	beaver-notes	3014
+SystHist	Other desktop apps	co.eclecticlight.SystHist	systhist	3034
+Adrafinil	Development	glass.kagerou.adrafinil	adrafinil	3036
+OpenDisplay Receiver	Other desktop apps	com.peetzweg.opensidecar.mac.receiver	opendisplay-receiver	3039
+Scapple	Other desktop apps	com.literatureandlatte.scapple	scapple	3041
+gifox	Other desktop apps	com.gifox.gifox2	gifox	3048
+cd to	Development	name.tuley.jay.cd-to	cd-to	3051
+SideNotes	Productivity	com.apptorium.SideNotes-paddle	sidenotes	3052
+Menuwhere	Other desktop apps	com.manytricks.Menuwhere	menuwhere	3058
+AiderDesk	Development	com.hotovo.aider-desk	hotovo-aider-desk	3060
+Picture View	Creative tools	com.zouke.PictureView	pictureview	3065
+Zipic	File tools	studio.5km.zipic	zipic	3067
+Typinator	Other desktop apps	com.macility.typinator2	typinator	3081
+HP Easy Admin	Other desktop apps	com.hp.hp-easy-admin	hp-easy-admin	3088
+Whimsical	Other desktop apps	com.whimsical.desktop	whimsical	3093
+Nugget	Other desktop apps	com.leemin.Nugget	nugget	3096
+MailMate	Email	com.freron.MailMate	mailmate	3098
+AirParrot	Connectivity	com.squirrels.AirParrot-3	airparrot	3101
+LocalCan	Other desktop apps	com.electron.localcan	localcan	3114
+Morgen	Productivity	com.todesktop.210203cqcj00tw1	morgen	3119
+LTX Desktop	Other desktop apps	com.lightricks.ltx-desktop	ltx-desktop	3143
+Typeface	Creative tools	com.criminalbird.typeface.standalone	typeface	3148
+ElegooSlicer	Creative tools	com.elegoo3d.elegoo-slicer	elegoo-slicer	3174
+ZOC	Connectivity	com.emtec.zoc9	zoc	3178
+Melodics	Other desktop apps	com.melodics.melodics	melodics	3205
+Eclipse IDE for C/C++ Developers	Development	epp.package.cpp	eclipse-cpp	3209
+BlueHarvest	Other desktop apps	com.zeroonetwenty.BlueHarvest5	blueharvest	3217
+Dylib Hijack Scanner	Other desktop apps	com.objective-see.DHS	dhs	3221
+Pulse	Connectivity	com.egoist.pulse	pulse	3222
+Viz	Creative tools	com.alienator88.Viz	viz	3224
+GNU TeXmacs	Other desktop apps	org.texmacs.TeXmacs	texmacs	3234
+Defold	Development	com.defold.editor	defold	3254
+RunJS	Development	me.lukehaas.runjs	runjs	3269
+Sejda PDF Desktop	Productivity	com.sejda.sejda-desktop	sejda-pdf	3281
+AKS desktop	Other desktop apps	com.microsoft.aks-desktop	aks-desktop	3282
+unpkg	Other desktop apps	org.timdoug.unpkg	unpkg	3284
+Zentty	Development	be.zenjoy.zentty	zentty	3286
+Piezo	Media	com.rogueamoeba.Piezo	piezo	3293
+NetViews	Connectivity	com.bmmup.PingStalker	netviews	3327
+KeeWeb	Security & privacy	net.antelle.keeweb	keeweb	3330
+The Time Machine Mechanic	Other desktop apps	co.eclecticlight.TheTimeMachineMechanic2	thetimemachinemechanic	3332
+Keyty	System tools	app.keyty.Keyty	keyty	3333
+FreePDF	Productivity	com.zstar.freepdf	freepdf	3339
+Startup Folder	Other desktop apps	com.lowtechguys.StartupFolder	startupfolder	3346
+Sound Control	Media	com.staticz.SoundControl	sound-control	3350
+Cue	Other desktop apps	ai.manus.agents	manus-cue	3356
+DeltaWalker	File tools	com.deltopia.DeltaWalker	deltawalker	3359
+GoodSync	File tools	com.sibersystems.goodsyncmac2000	goodsync	3366
+UU Booster	Connectivity	com.netease.uumac	uu-booster	3375
+Oleafly	Productivity	com.oleafly.app	oleafly	3376
+CommandPost	Other desktop apps	org.latenitefilms.CommandPost	commandpost	3378
+Stoplight Studio	Other desktop apps	com.stoplight.studio	stoplight-studio	3384
+HotkeyClash	System tools	com.hotkeyclash.app	hotkeyclash	3388
+keet	Media	io.keet.app	keet	3399
+NVIDIA Nsight Compute	Other desktop apps	com.nvidia.devtools.Rebel	nvidia-nsight-compute	3414
+Tana	Other desktop apps	inc.tana.desktop	tana	3418
+TCP Viewer	Other desktop apps	com.proxyman.tcpviewer	tcp-viewer	3420
+CoScreen	Other desktop apps	org.coscreen.CoScreen	coscreen	3422
+Unified Remote	Other desktop apps	com.unified.Unified-Remote	unified-remote	3435
+ArcBox	Other desktop apps	com.arcboxlabs.desktop	arcbox	3444
+WordPress.com	Other desktop apps	com.automattic.wordpress	wordpresscom	3445
+Rotki	Other desktop apps	com.rotki.app	rotki	3450
+Hive	Development	com.hive.app	hive-app	3451
+Elgato Studio	Other desktop apps	com.elgato.studio	elgato-studio	3452
+Open Science	Other desktop apps	com.aipoch.open-science	open-science	3459
+Biscotti	Other desktop apps	net.scosman.biscotti	biscotti	3467
+OpenCodex	Connectivity	com.opencodex.desktop	opencodex	3468
+GB Studio	Other desktop apps	dev.gbstudio.gbstudio	gb-studio	3471
+TexturePacker	Other desktop apps	de.code-and-web.TexturePacker	texturepacker	3475
+Farrago	Media	com.rogueamoeba.farrago	farrago	3483
+Clicker for Netflix	Other desktop apps	com.dbklabs.clicker-for-netflix	clicker-for-netflix	3486
+nodeterm	Development	com.nodeterm.app	nodeterm	3501
+DiskCatalogMaker	Other desktop apps	com.mac.fujisoft.DiskCatalogMaker	diskcatalogmaker	3503
+ProPresenter	Other desktop apps	com.renewedvision.propresenter	propresenter	3505
+Willow Voice	Productivity	com.seewillow.WillowMac	willow-voice	3508
+Bean	Other desktop apps	com.bean-osx.Bean	bean	3512
+Cate	Development	com.cate.app	cate	3517
+Script Debugger	Development	com.latenightsw.ScriptDebugger8	script-debugger	3530
+NeoFinder	Media	de.wfs-apps.neofinder	neofinder	3531
+MacWinZipper	Other desktop apps	bz.tida.MacWinZipper	macwinzipper	3532
+DBeaver Enterprise Edition	Development	com.dbeaver.product.enterprise	dbeaver-enterprise	3535
+Biscuit	Other desktop apps	com.eatbiscult.biscult	biscuit	3536
+Radar	Other desktop apps	com.syncwithtech.radar	radar	3539
+ShurePlus MOTIV	Other desktop apps	com.shure.motiv.desktop	shureplus-motiv	3548
+Fluent Reader	Other desktop apps	me.hyliu.fluentreader	fluent-reader	3549
+Sip	Other desktop apps	io.sipapp.Sip-paddle	sip-app	3563
+BlueJ	Development	org.bluej.BlueJ	bluej	3565
+SimpleMind	Other desktop apps	com.modelmakertools.simplemindosx	simplemind	3566
+LANDrop	Other desktop apps	app.landrop.landrop	landrop	3578
+BetterMacWidgets	Other desktop apps	com.bettermacwidgets.app	bettermacwidgets	3585
+Shortwave	Email	com.electron.shortwave	shortwave	3594
+approf	Other desktop apps	the.future.app.approf.approf	approf	3597
+cmd	AI assistant	dev.getcmd.command	cmd	3605
+Nestopia	Other desktop apps	com.bannister.nestopia	nestopia	3607
+VitalSource Bookshelf	Other desktop apps	com.vitalsource.bookshelf	vitalsource-bookshelf	3611
+MultiPatch	Other desktop apps	com.sappharad.MultiPatch	multipatch	3613
+Pitch	Other desktop apps	io.pitch.pitch-macos	pitch	3618
+ALCOM	Other desktop apps	com.anataw12.vrc-get	alcom	3621
+PyCharm OSS	Other desktop apps	com.jetbrains.pycharm.ce	pycharm-oss	3630
+Gray	Other desktop apps	com.zenangst.Gray	gray	3631
+Fellow	Productivity	com.electron.fellow	fellow	3635
+ToolHive	Other desktop apps	com.electron.toolhive	toolhive-studio	3636
+Clipaste	Productivity	com.ntwind.clipaste	clipaste	3644
+ChronyControl	Other desktop apps	net.whatroute.ChronyControl	chronycontrol	3656
+DevKnife	Development	com.solotuna.devknife	devknife	3659
+calibrite PROFILER	Other desktop apps	com.calibrite.profiler	calibrite-profiler	3660
+Displaperture	Other desktop apps	com.manytricks.Displaperture	displaperture	3662
+GDevelop	Other desktop apps	com.gdevelop-app.ide	gdevelop	3664
+Longbridge Pro	Other desktop apps	global.longbridge.app.desktop	longbridge-pro	3666
+iCanHazShortcut	Other desktop apps	info.deseven.icanhazshortcut	icanhazshortcut	3677
+Telegram A	Other desktop apps	org.telegram.TelegramA	telegram-a	3679
+Bootstrap Studio	Creative tools	bg.zine.bootstrapstudio	bootstrap-studio	3681
+Meru	Other desktop apps	sh.zoid.meru	meru	3682
+Glean Desktop	AI assistant	com.glean.desktop	glean	3688
+XProCheck	Other desktop apps	co.eclecticlight.XProCheck	xprocheck	3690
+MindMac	Other desktop apps	app.mindmac.macos	mindmac	3702
+RewriteBar	Productivity	com.m91michel.rewritebar	rewritebar	3703
+p2p.kiwi	Other desktop apps	net.getbananas.app	p2p-kiwi	3709
+Seamly2D	Other desktop apps	org.seamly2dproject.Seamly2D	seamly2d	3711
+TI Connect™ CE	Other desktop apps	com.ti.et.elg.tiConnect.TIConnectApplication	ti-connect-ce	3712
+Air VPN	Other desktop apps	com.eddie.client	eddie	3713
+TapMap	Connectivity	no.tip.tapmap	tapmap	3715
+WowUp-CF	Other desktop apps	io.wowupcf.jliddev	wowup-cf	3723
+RenameClick	Other desktop apps	com.renameclick.app	renameclick	3725
+Outline	Other desktop apps	com.generaloutline.outline	getoutline	3726
+inMusic Software Center	Media	com.electron.inmusic-software-center	inmusic-software-center	3728
+Runway	Other desktop apps	com.runwayai.runway	runway	3729
+Lumo	AI assistant	me.proton.lumo-app	lumo	3731
+Windows 95	Other desktop apps	com.felixrieseberg.windows95	windows95	3732
+iaito	Other desktop apps	org.radare.iaito	iaito	3743
+Navicat for PostgreSQL	Development	com.navicat.NavicatForPostgreSQL	navicat-for-postgresql	3749
+Muzzle	Other desktop apps	com.incident57.Muzzle	muzzle	3752
+VLC Remote Setup Helper	Other desktop apps	com.HobbyistSoftware.VLCSetup	vlc-setup	3757
+BetterAudio	Media	pro.betteraudio.BetterAudio	betteraudio	3759
+Shift	Other desktop apps	com.rdbrck.shift	shift	3761
+FileMaker Pro	Development	com.filemaker.client.pro12	filemaker-pro	3770
+SoftRAID	Other desktop apps	com.softraid.SoftRAID	softraid	3771
+Orka Desktop	Creative tools	com.macstadium.OrkaDesktop	orka-desktop	3772
+Roam Research	Connectivity	com.roam-research.desktop-app	roam-research	3778
+IconChanger	Other desktop apps	com.zhuhaoyu.IconChanger	iconchanger	3780
+tev	Creative tools	org.tom94.tev	tev	3783
+Archiver	Other desktop apps	com.incrediblebee.Archiver	archiver-app	3789
+HighTop	System tools	com.knollsoft.HighTop	hightop	3792
+5KPlayer	Media	com.digiarty.5kplayer	5kplayer	3793
+SQLiteManager	Development	com.sqlabs.sqlitemanager4	sqlitemanager	3797
+Epic Privacy Browser	Browser	com.hiddenreflex.Epic	epic	3798
+Akiflow	Productivity	com.akiflow.akiflow	akiflow	3803
+Mixing Station	Media	org.devcore.mixingstation.pc	mixing-station	3808
+Renamer	Other desktop apps	com.incrediblebee.Renamer	renamer	3812
+Zappy	Other desktop apps	com.blackbeltlabs.Zappy	zappy	3816
+Shifty	System tools	io.natethompson.Shifty	shifty	3817
+Yakit	Other desktop apps	io.yaklang.yakit	yakit	3822
+Clarc	Other desktop apps	com.idealapp.Clarc	clarc	3850
+QCTools	Media	net.mediaarea.qctools.mac	qctools	3854
+Front	Other desktop apps	com.frontapp.Front	front	3859
+SquidMan	Connectivity	com.mac.adg.SquidMan	squidman	3870
+Flacon	Media	io.github.flacon	flacon	3872
+Zush	Other desktop apps	com.lirik.Zush	zush	3873
+Slite	Other desktop apps	com.slite.desktop	slite	3875
+Murus Firewall	Security & privacy	it.murus.Murus-Menulet	murus	3888
+xTool Studio	Creative tools	com.makeblock.xtool-studio	xtool-studio	3891
+Roam	Productivity	inc.wonder.roam	roam	3897
+WowUp	Other desktop apps	io.wowup.jliddev	wowup	3900
+Lychee Slicer	Creative tools	com.mango3d.lychee	lycheeslicer	3903
+Pokemon Trading Card Game Live	Other desktop apps	com.pokemon.pokemontcgl	pokemon-tcg-live	3917
+Retrace	Media	io.retrace.app	retrace	3930
+Ulaa Browser	Security & privacy	com.primeum.Browser	ulaa	3934
+Monokle	Development	io.kubeshop.monokle	monokle	3935
+Ghost Browser	Browser	com.ghostbrowser.gb1	ghost-browser	3936
+EagleFiler	Productivity	com.c-command.EagleFiler	eaglefiler	3941
+Cirrus	Other desktop apps	co.eclecticlight.CirrusMac	cirrus	3942
+ColorSnapper 2	Creative tools	com.koolesache.ColorSnapper2	colorsnapper	3948
+Trailer	Other desktop apps	com.housetrip.Trailer	trailer	3951
+Calyx	Development	com.calyx.terminal	calyx	3952
+DeviceShelf	Connectivity	com.wails.DeviceShelf	deviceshelf	3960
+Clone Hero	Other desktop apps	com.srylain.CloneHero	clone-hero	3964
+Espresso	Other desktop apps	au.ixian.espresso	espresso	3967
+Open Sound Meter	Media	com.opensoundmeter.OpenSoundMeter	opensoundmeter	3968
+TagSpaces	Productivity	org.tagspaces.desktopapp	tagspaces	3973
+Kiri	Creative tools	dev.kiri.app	kiri	3976
+AccessMenuBarApps	Other desktop apps	de.ortisoft.AccessMenuBarApps	accessmenubarapps	3981
+ProFind	File tools	com.zeroonetwenty.ProFind	profind	3991
+Timemator	Other desktop apps	com.catforce.timemator.macos	timemator	3994
+Almighty	Other desktop apps	com.onmyway133.Almighty	almighty	3997
+Clamshell	Other desktop apps	com.rathonyi.clamshell	clamshell	4002
+Meld Studio	Media	co.meldstudio.MeldStudio	meld-studio	4013
+Launchpad Manager	Other desktop apps	com.attilamiklosi.yos.launchpadmanager	launchpad-manager	4017
+Transocks	Media	com.transocks.mac.signed	transocks	4027
+Sozoro	Development	com.k9i.ccpocket	sozoro	4034
+PortalBox	Media	org.friendlyventures.PortalBox	portalbox	4038
+Shattered Pixel Dungeon	Game	com.shatteredpixel.shatteredpixeldungeon.apple	shattered-pixel-dungeon	4041
+Elgato Capture Device Utility	Other desktop apps	com.elgato.CaptureDeviceUtility	elgato-capture-device-utility	4042
+Yellow Dot	Security & privacy	com.lowtechguys.YellowDot	yellowdot	4045
+Cocoa Packet Analyzer	Connectivity	com.tastycocoabytes.CocoaPacketAnalyzer	cocoapacketanalyzer	4047
+RoboForm	Security & privacy	com.SiberSystems.RoboForm	roboform	4052
+Random Mouse Clicker	System tools	com.murgaa.Random-Mouse-Clicker-by-MurGaa-com	random-mouse-clicker	4053
+WhoDB	Development	com.clidey.whodb	whodb	4055
+Planet	Other desktop apps	xyz.planetable.Planet	planet	4056
+VirtualHereServer	Connectivity	com.virtualhere.vhusbd	virtualhereserver	4057
+DevTools	Development	com.meshaon.devtoolsapp	devtools	4061
+Mate Translate	Other desktop apps	com.twopeoplesoftware.InstantTranslate-nomas	mate-translate	4071
+Inky	Other desktop apps	com.inkle.inky	inky	4075
+Funter	Other desktop apps	com.nektony.Funter-SIII	funter	4077
+TaskPaper	Other desktop apps	com.hogbaysoftware.TaskPaper3.direct	taskpaper	4083
+Get iPlayer Automator	Other desktop apps	com.ascoware.get-iplayer-automator	get-iplayer-automator	4085
+Minecraft Education Edition	Other desktop apps	com.microsoft.minecraftpe	minecraft-education	4086
+Wooshy	Other desktop apps	mo.com.sleeplessmind.Wooshy	wooshy	4087
+MiniZincIDE	Development	org.minizinc.MiniZincIDE	minizincide	4089
+Mini vMac	Other desktop apps	com.gryphel.minivmac	mini-vmac	4092
+Coherence X	Other desktop apps	com.BZG.CoherenceX5	coherence-x	4094
+Executor	Other desktop apps	sh.executor.desktop	executor	4099
+Colour Contrast Analyser	Other desktop apps	com.electron.cca	colour-contrast-analyser	4100
+Simple Web Server	Other desktop apps	org.simplewebserver.simplewebserver	simple-web-server	4101
+Tine	Productivity	page.tine.Tine	tine	4107
+Mints	Other desktop apps	co.eclecticlight.Mints	mints	4126
+Transcribe!	Media	com.seventhstring.transcribe	transcribe	4140
+PopChar X	Other desktop apps	com.macility.popchar3	popchar	4143
+SoundAnchor	Media	me.kopiro.soundanchor	soundanchor	4148
+BluOS Controller	Media	com.bluesound.bluos	bluos-controller	4150
+Singlebox	Browser	com.webcatalog.singlebox2	singlebox	4151
+ftop	System tools	dev.ftop.app	ftop	4155
+Lantern	Other desktop apps	com.getlantern.lantern	lantern	4159
+HopToDesk	Connectivity	com.hoptodesk.hoptodesk	hoptodesk	4160
+IPVanish	Security & privacy	com.ipvanish.IPVanish	ipvanish-vpn	4161
+Millie	Other desktop apps	kr.co.millie.MillieShelf	millie	4166
+Backblaze Restore	File tools	com.backblaze.BackblazeRestore	backblaze-restore	4168
+Mem	Other desktop apps	org.memlabs.Mem	mem	4169
+MQTT.fx	Other desktop apps	com.install4j.2094-5999-4730-7458.200	mqttfx	4170
+DJ.Studio	Other desktop apps	dj.studio.app	djstudio	4171
+Minitube	Other desktop apps	org.tordini.flavio.minitube	minitube	4172
+Mater	Other desktop apps	com.electron.mater	mater	4181
+AppGridMac	Other desktop apps	com.zekalogic.appgrid.app.direct	appgridmac	4184
+Winc	Development	com.deeix.winc	winc	4185
+Trimmy	Productivity	com.steipete.trimmy	trimmy	4188
+CLIPS IDE	Other desktop apps	com.SSoP.CLIPSIDE	clips-ide	4190
+remove.bg	Other desktop apps	bg.remove.mac.new	removebg	4191
+ximalaya	Media	com.gemd.iting	ximalaya	4197
+Synology Note Station Client	Productivity	synology.note.station	synology-note-station-client	4212
+DockView	Other desktop apps	com.macplus-software.com.DockView-2	dockview	4224
+FiloMail	Email	com.filo.client	filo	4225
+WiFiSpoof	Other desktop apps	com.sweetpproductions.WiFiSpoof4	wifispoof	4233
+Banktivity	Other desktop apps	com.iggsoftware.banktivity	banktivity	4243
+Datovka	Development	cz.nic.datovka	datovka	4249
+Blitz	Other desktop apps	com.blitz.app	blitz-gg	4263
+HyperBackupExplorer	File tools	com.synology.HyperBackupExplorer	hyperbackupexplorer	4264
+Nanoleaf Desktop	Other desktop apps	me.nanoleaf.desktop-app	nanoleaf	4266
+Quo	Other desktop apps	ca.illusive.openphone	quo	4269
+Prisma Studio	Development	io.prisma.studio	prisma-studio	4273
+SVP 4 Mac	Media	com.svp-team.svpmanager	svp	4281
+Mixed In Key	Media	com.mixedinkey.application	mixed-in-key	4282
+jclasslib bytecode viewer	Other desktop apps	org.jclasslib.browser	jclasslib-bytecode-viewer	4287
+Nitro PDF Pro	Productivity	com.gonitro.NitroPDFPro	nitro-pdf-pro	4289
+iExplorer	File tools	com.macroplant.iExplorer	iexplorer	4300
+Viable	Other desktop apps	co.eclecticlight.Viable	viable	4312
+Usenapp	Other desktop apps	com.xoroxsoft.usenapp	usenapp	4317
+Petdex	Development	dev.petdex.macos	petdex	4322
+Mudlet	Other desktop apps	org.mudlet.mudlet	mudlet	4334
+Journey	Other desktop apps	com.journey.mac2	journey	4335
+Choragus	Other desktop apps	com.choragus.app	choragus	4336
+Obelisk	Game launcher	com.zagrios.obelisk	obelisk	4343
+Lunatask	Productivity	com.mikekreeki.tasks	lunatask	4344
+touchosc	Other desktop apps	net.hexler.lex	touchosc	4347
+Airtame	Connectivity	com.airtame.airtame-application	airtame	4355
+AdvantageScope	Other desktop apps	org.littletonrobotics.advantagescope	advantagescope	4357
+OneKey	Other desktop apps	so.onekey.wallet.desktop	onekey	4358
+Opal	Other desktop apps	com.withopal.opalmacos	opal-app	4359
+NostalgiApp	Other desktop apps	com.nostalgi.app	nostalgiapp	4364
+LazyCat	Other desktop apps	cloud.lazycat.client	lazycat	4367
+Querious 4	Other desktop apps	com.araeliumgroup.querious	querious	4369
+MidiKeys	System tools	com.immosw.MidiKeys	midikeys	4370
+greycard	Creative tools	org.greycard.greycard	greycard	4371
+Apache CouchDB	Development	org.apache.couchdb	apache-couchdb	4372
+Inkdrop	Productivity	info.pkpk.inkdrop	inkdrop	4374
+K8studio	Other desktop apps	ide.k8studio.io	k8studio	4381
+macshot Offline	Media	com.sw33tlie.macshot.offline	macshot-offline	4382
+KeeperDB	Development	com.keepersecurity.keeperdb	keeperdb	4393
+BitBox	Other desktop apps	ch.shiftcrypto.wallet	bitbox	4394
+PXPlay	Other desktop apps	com.streamingdv.pxplay	pxplay	4398
+Disk Diet	Other desktop apps	com.tunabellysoftware.diskdiet	disk-diet	4400
+ThoughtDAG	Other desktop apps	io.github.chenxiachan.thoughtdag	thoughtdag	4407
+Charmstone	Other desktop apps	com.knollsoft.CharmstonePro	charmstone	4410
+PPPC Utility	Other desktop apps	com.jamf.opensource.pppcutility	pppc-utility	4414
+Pia	Security & privacy	com.atnos.pia	pia	4419
+PhotosRevive	Other desktop apps	com.jeremyvizzini.photosrevive.macos	photosrevive	4457
+Sable	Connectivity	moe.sable.client	sable	4458
+GetAPI	Other desktop apps	com.getapi.GetAPI	get-api	4459
+The Clock	Other desktop apps	com.fabriceleyne.theclock	the-clock	4462
+Orbit for Mac	Other desktop apps	com.dearnode.orbit	orbit	4467
+ShellRS	Connectivity	com.shellrs.ShellRS	shellrs	4469
+lifesize	Media	com.lifesize.cloud	lifesize	4473
+MuteMe	Other desktop apps	com.electron.muteme-client	muteme	4484
+KeyScreen	Other desktop apps	io.softal.KeyScreen	keyscreen	4487
+infra	Other desktop apps	app.infra.infra	infra	4499
+Craft Anything	Other desktop apps	ai.storyteller.craft-anything	craft-anything	4501
+Console	Other desktop apps	com.xs-labs.Console	console	4510
+CodeKit	Other desktop apps	com.incident57.CodeKit3	codekit	4511
+Lyn	Media	com.lynapp.lyn	lyn	4518
+Retrobatch	Creative tools	com.flyingmeat.Retrobatch	retrobatch	4519
+File Juicer	Creative tools	com.echoone.FileJuicer	file-juicer	4532
+Meridiem	Productivity	com.electron.meridiem	meridiem	4533
+StableBar	System tools	org.stablebar.app	stablebar	4535
+Satellite Eyes	Other desktop apps	uk.co.tomtaylor.SatelliteEyes	satellite-eyes	4537
+OpenSubtitles FlixTools Lite	Other desktop apps	com.flixtools.flixtools	flixtools	4544
+Captain	System tools	com.electron.captain	captain	4545
+Axure RP	Development	com.axure.AxureRP11	axure-rp	4568
+Send Anywhere	File tools	com.estmob.osx.sendanywhere	send-anywhere	4594
+PDFExtractor	Productivity	com.briksoftware.pdfextractor	pdfextractor	4595
+Workspaces	Other desktop apps	com.apptorium.Workspaces2-paddle	workspaces	4596
+Pinwheel	Creative tools	com.bjango.pinwheel	pinwheel	4597
+SidebarFavorites Manager	Other desktop apps	com.ivg-design.SidebarFavoritesManager	sidebarfavorites-manager	4610
+FSMonitor	Other desktop apps	com.tristan.FSMonitor	fsmonitor	4614
+Live Home 3D	Other desktop apps	com.belightsoft.LiveHome3D	live-home-3d	4623
+INCY	Connectivity	llc.itdev.incy	incy	4624
+Shimo	Security & privacy	com.feingeist.Shimo	shimo	4631
+Missive	Other desktop apps	com.missiveapp.osx	missive	4634
+Wallpaper Wizard	Other desktop apps	com.macpaw.WallWiz-site	wallpaper-wizard	4637
+芒果TV	Media	com.mgtv.pcclientx	imgotv	4639
+Lumide	Development	io.sofluffy.lumide	lumide	4643
+Wootility	System tools	com.wooting.wootility	wootility	4644
+PreForm	Creative tools	com.formlabs.PreForm	preform	4651
+diri	Development	com.dirijor.diri	diri	4684
+PhotoSync Companion	File tools	com.touchbyte.mac.PhotoSync	photosync	4687
+Stratoshark	Other desktop apps	org.wireshark.Stratoshark	stratoshark	4696
+Gargoyle	Other desktop apps	com.googlecode.garglk.Launcher	gargoyle	4700
+CalHash	Other desktop apps	com.titanium.Calhash	calhash	4704
+Mellel	Productivity	com.redlex.mellel.mac	mellel	4706
+Font Smoothing Adjuster	Creative tools	com.bouncetechnologies.Font-Smoothing-Adjuster	fontsmoothingadjuster	4712
+BookMacster	Other desktop apps	com.sheepsystems.BookMacster	bookmacster	4713
+MacX DVD Ripper Pro	Other desktop apps	com.macxdvd.macxvideoconverterpro	macx-dvd-ripper-pro	4725
+MongoDB Compass Isolated	Other desktop apps	com.mongodb.compass.isolated	mongodb-compass-isolated-edition	4726
+Fuwari	Creative tools	com.appknop.Fuwari	fuwari	4729
+WhatRoute	Connectivity	net.whatroute.whatroute2	whatroute	4731
+iBackup Viewer	Other desktop apps	com.imactools.iBackup-Viewer	ibackup-viewer	4740
+TheBrain	Productivity	com.thebrain.dekutron	thebrain	4746
+Inform	Productivity	com.inform7.inform-compiler	inform	4755
+Nucleo	Other desktop apps	co.ambercreative.nucleo	nucleo	4756
+PortKiller	Other desktop apps	com.portkiller.app	portkiller	4760
+JumpCloud Password Manager	Security & privacy	com.jumpcloud.pwm.desktop.live	jumpcloud-password-manager	4771
+portx	Connectivity	com.netsarang.portx	portx	4774
+gcs	Other desktop apps	com.trollworks.gcs	gcs	4776
+Google Web Designer	Other desktop apps	com.google.WebDesigner	google-web-designer	4780
+Any.do	Productivity	com.anydo.mac	anydo	4781
+SecuritySpy	Other desktop apps	com.bensoftware.SecuritySpy	securityspy	4782
+Molotov	Media	tv.molotov.MolotovDesktopApp	molotov	4787
+ArchiveWeb.page	File tools	net.webrecorder.archivewebpage	archivewebpage	4794
+Wonder Unit Storyboarder	Other desktop apps	com.wonderunit.storyboarder	storyboarder	4798
+Screendrop	Media	com.fayazahmed.Screendrop	screendrop	4799
+IconChamp	Other desktop apps	com.macenhance.IconChamp	iconchamp	4801
+Vitals	System tools	com.forestudio.Vitals	fore-studio-vitals	4811
+Bespoke Synth	Other desktop apps	com.ryanchallinor.bespokesynth	bespoke	4821
+ReadCube Papers	Other desktop apps	com.ReadCube.Papers	papers	4828
+CodeBurn	Development	org.agentseal.codeburn-desktop	codeburn-app	4831
+Postbird	Other desktop apps	org.paxa.postbird	postbird	4836
+Touch Portal	Other desktop apps	org.eclipse.jdt.internal.jarinjarloader	touch-portal	4837
+Google Analytics Opt Out	Other desktop apps	com.google.AnalyticsOptOutSafari	google-analytics-opt-out	4840
+Obscura VPN	Security & privacy	net.obscura.vpn-client-app	obscura-vpn	4843
+Mailbird	Email	com.getmailbird.Mailbird	mailbird	4844
+Plane	Other desktop apps	com.todesktop.2405288gp0ar3qc	plane	4848
+Specter	Other desktop apps	solutions.specter.desktop	specter	4855
+Airy	File tools	com.eltima.Airy	airy	4857
+Remote Buddy	Other desktop apps	com.iospirit.RemoteBuddy	remote-buddy	4871
+Money Manager Ex	Other desktop apps	org.moneymanagerex.mmex	mmex	4893
+All-in-One Messenger	Messaging	im.allinone.messenger	all-in-one-messenger	4894
+Data Rescue 6	Other desktop apps	com.prosofteng.DataRescue	data-rescue	4898
+Go64	Other desktop apps	com.stclairsoft.Go64	go64	4902
+Captin	Other desktop apps	com.100hps.captin	captin	4915
+CleanerOnePro	Other desktop apps	com.trendmicro.TrendCleanerPro	cleaneronepro	4919
+Twake Desktop	File tools	io.cozy.desktop	twake	4929
+AliWangwang	Other desktop apps	com.taobao.Aliwangwang	aliwangwang	4931
+HA Menu	System tools	org.codechimp.HA-Menu	ha-menu	4933
+Versatility	File tools	co.eclecticlight.Versatility	versatility	4935
+Eclipse IDE for Java and DSL Developers	Development	epp.package.dsl	eclipse-dsl	4940
+EdrawMind	Other desktop apps	com.edrawsoft.mindmaster	edrawmind	4945
+Smooze Pro	Other desktop apps	co.smoozepro.macos	smooze-pro	4946
+EdrawMax	Other desktop apps	com.edrawsoft.edrawmax	wondershare-edrawmax	4952
+Bcut	Media	cn.bilibili.bcut	bcut	4957
+Label LIVE	Creative tools	com.semireg.LabelLIVE	label-live	4969
+Gitfox	Development	com.bytieful.Gitfox-retail	gitfox	4980
+MindManager	Other desktop apps	com.mindjet.mindmanager.26	mindmanager	4985
+Goxel	Other desktop apps	com.noctuasoftware.goxel	goxel	4990
+Backblaze Downloader	Other desktop apps	com.backblaze.BackblazeDownloader	backblaze-downloader	5001
+GitAhead	Development	com.gitahead.GitAhead	gitahead	5005
+Cacher	Development	net.PenguinLabs.Cacher	cacher	5007
+DBeaver Ultimate Edition	Development	com.dbeaver.product.ultimate	dbeaverultimate	5019
+Whalebird	Other desktop apps	social.whalebird.app	whalebird	5021
+Fetch	File tools	com.fetchsoftworks.Fetch	fetch-app	5035
+Routine	Productivity	co.routine.desktop	routine	5040
+Swift	Other desktop apps	im.swift.Swift	swift-im	5042
+Frame0	Other desktop apps	com.electron.frame0	frame0	5046
+Luna Display	Connectivity	com.astro-hq.LunaDisplayMac	luna-display	5057
+Grids	Other desktop apps	com.thinktimecreations.Grids	grids	5066
+FlowDown	Other desktop apps	wiki.qaq.flow	flowdown	5080
+Diversion Desktop	Development	com.todesktop.240506tnendbebc	diversion-app	5085
+PHTV	Other desktop apps	com.phamhungtien.phtv	phtv	5098
+PLaMo Translate	Other desktop apps	com.pfn.plamo-translation	plamo-translate	5100
+Recut	Other desktop apps	com.tinywins.recut	recut	5102
+VK Messenger	Other desktop apps	com.vk.messages	vk-messenger	5104
+macintosh.js	Other desktop apps	com.felixrieseberg.macintoshjs	macintoshjs	5107
+Prepros	Development	io.prepros.prepros	prepros	5116
+Amie	Productivity	so.amie.electron-app	amie	5121
+KaraFun	Other desktop apps	com.recisio.kfiphone	karafun	5127
+FreeYourMusic	Media	com.freeyourmusic.app	freeyourmusic	5134
+Znote	Productivity	com.tony.znote	znote	5141
+Godspeed	System tools	com.godspeedapp.Godspeed	godspeed	5144
+BOSS	Other desktop apps	ai.rever.boss	boss	5145
+SPlayer	Media	org.splayer.splayerx	splayer	5147
+Wrike	Other desktop apps	com.wrike.Wrike	wrike	5152
+Play!	Other desktop apps	com.virtualapplications.Play	purei-play	5154
+MP3Gain Express	Other desktop apps	com.sappharad.MP3Gain-Express	mp3gain-express	5169
+Avec	Email	inc.net.avec.desktop	avec	5171
+GeoTag	Creative tools	org.snafu.GeoTag	geotag	5176
+Doxie	Other desktop apps	com.getdoxie.doxie	doxie	5184
+Metamer	Other desktop apps	co.eclecticlight.Metamer	metamer	5189
+Deadbolt	Security & privacy	org.alichtman.deadbolt	deadbolt	5190
+Tropy	Creative tools	org.tropy.tropy	tropy	5195
+DevKinsta	Development	org.kinsta.DevKinsta	devkinsta	5204
+OpenChrom	Other desktop apps	net.openchrom.rcp.compilation.community.product.id	openchrom	5208
+Sculptor	Other desktop apps	com.electron.sculptor	sculptor	5216
+Nota	Productivity	md.nota.macos	nota	5234
+Quba-Viewer	Other desktop apps	org.quba-viewer.viewer	quba	5235
+Litecoin	Other desktop apps	org.litecoin.Litecoin-Qt	litecoin	5241
+kMeet	Meetings	com.infomaniak.meet	kmeet	5253
+JLCONE	Other desktop apps	com.jlcpcb.www	jlcone	5263
+Cloudash	Other desktop apps	dev.cloudash.cloudash	cloudash	5269
+QuickBooks Desktop	Other desktop apps	com.intuit.QuickBooks2023	quickbooks	5276
+PhotoStickies	Other desktop apps	org.grunenberg.PhotoStickies	photostickies	5278
+4K Tokkit	Other desktop apps	com.openmedia.4ktokkit	4k-tokkit	5280
+Default Handler	Other desktop apps	com.edovia.Default-Handler	default-handler	5285
+Iris	Other desktop apps	co.iristech.Iris	iris	5300
+Weiyun	Productivity	com.tencent.MacWeiyun	weiyun	5315
+Slab	Other desktop apps	com.slab.slab	slab	5321
+Optimus Player	Media	mo.darren.optimus.player.mac	optimus-player	5336
+Sizzy	Other desktop apps	com.kitze.sizzy	sizzy	5340
+Ontime	Other desktop apps	no.lightdev.ontime	ontime	5342
+Accordance Bible Software	Other desktop apps	com.OakTree.Accordance	accordance	5357
+Psysonic	Other desktop apps	dev.psysonic.player	psysonic	5365
+IBM Notifier	Other desktop apps	com.ibm.cio.notifier	ibm-notifier	5374
+TurboTax 2024	Other desktop apps	com.intuit.turbotax.2024	turbotax-2024	5377
+Katalon Studio	Development	com.kms.katalon.product.product	katalon-studio	5381
+SetShot	Other desktop apps	com.tidbits.SetShot	setshot	5386
+Buckets	Other desktop apps	com.github.buckets.application	buckets	5391
+Keyboop	System tools	ru.keyboop.app	keyboop	5402
+TinyHand	Other desktop apps	com.kamranahmed.tinyhand	tinyhand	5407
+Mia for Gmail	Email	com.sovapps.gmailnotifier	mia-for-gmail	5412
+VCam	Other desktop apps	com.github.tattn.VCam	vcamapp	5422
+DiskBoard	Other desktop apps	com.futonica.diskboard	diskboard	5439
+spundle	Other desktop apps	co.eclecticlight.Spundle	spundle	5446
+Blisk Browser	Development	org.blisk.Blisk	blisk	5455
+Music MiniPlayer	Other desktop apps	com.marioaguzman.Music-MiniPlayer	music-miniplayer	5470
+AppBox	Other desktop apps	com.developerinsider.AppBox	appbox	5481
+Creality Slicer	Creative tools	com.creality.crealityslicer	creality-slicer	5493
+Secure Pipes	Connectivity	net.edgeservices.secure-pipes	secure-pipes	5497
+FaceScreen	Other desktop apps	io.softal.FaceScreen	facescreen	5530
+Swift Publisher	Other desktop apps	com.belightsoft.SwiftPublisher5	swift-publisher	5558
+HELO	Development	de.beyondco.helo	helo	5563
+像素蛋糕	Creative tools	com.xiangtian.pixcakepc	pixcake	5569
+Cleeen	Other desktop apps	dev.zayn.Cleeen	cleeen	5572
+Xmplify	Other desktop apps	au.com.moso.Xmplify	xmplify	5580
+MURAL	Other desktop apps	co.mural.macOS	mural	5581
+Lock Rattler	Other desktop apps	co.eclecticlight.LockRattler	lockrattler	5586
+Navigator	Other desktop apps	io.zsa.navigator	navigator	5610
+Ulbow	Other desktop apps	co.eclecticlight.Ulbow	ulbow	5614
+Highlight	AI assistant	tv.medal.highlight	highlight-ai	5615
+RuneScape	Game	com.jagex.RuneScape	runescape	5616
+volumeHUD	System tools	com.dannystewart.volumehud	volumehud	5624
+NVIDIA Personal AI Router	Other desktop apps	com.nvidia.nvpair	nvidia-pair	5633
+OP.GG Desktop	Other desktop apps	desktop.op.gg	opgg	5638
+Beutl	Media	net.beditor.beutl	beutl	5641
+DEVONsphere Express	Productivity	com.devon-technologies.sphereexpress	devonsphere-express	5659
+Itau	Other desktop apps	br.com.itau.aplicativoitau	itau	5664
+Amadeus Pro	Media	com.HairerSoft.AmadeusPro3	amadeus-pro	5668
+MIDITrail	Creative tools	jp.sourceforge.users.yknk.MIDITrail	miditrail	5672
+Scrolla	System tools	mo.com.sleeplessmind.Scrolla	scrolla	5678
+VideoDuke	File tools	com.eltima.VideoDuke	videoduke	5701
+Kiwi for Gmail	Productivity	com.zive.kiwi	kiwi-for-gmail	5702
+Quixel Bridge	Creative tools	se.quixel.bridge	bridge	5704
+Vallum	Security & privacy	it.murus.Vallum	vallum	5711
+Pinegrow	Other desktop apps	com.pinegrow.pinegrow	pinegrow	5713
+Cra	Browser	dk.kildahl.cra	cra	5716
+Threat Dragon	Other desktop apps	org.owasp.threatdragon	threat-dragon	5735
+JuxtaCode	Other desktop apps	com.naiveapps.juxtacode	juxtacode	5739
+DBeaver Team Edition	Development	com.dbeaver.product.team	dbeaverteam	5740
+Finbar	System tools	com.roeybiran.Finbar	finbar	5766
+Synium Software CleanApp	Other desktop apps	com.syniumsoftware.CleanApp	cleanapp	5772
+FLEXOPTIX App	Other desktop apps	net.flexoptix.flexoptix.app	flexoptix	5775
+MarsEdit	Other desktop apps	com.red-sweater.marsedit5	marsedit	5786
+Connect Fonts	Creative tools	com.extensis.SuitcaseFusion	connect-fonts	5787
+Infocert Sign Desktop International	Other desktop apps	it.infocert.desktop.gosign	infocert-sign	5791
+Headset	Media	co.headsetapp.app	headset	5802
+Genesis Plus	Other desktop apps	com.bannister.genesisplus	genesis-plus	5812
+Cisdem PDF Converter OCR	Productivity	com.cisdem.pdfconverterocr	cisdem-pdf-converter-ocr	5816
+OpenPLC Editor	Development	com.autonomylogic.openplceditor	openplc-editor	5817
+Plus42 Decimal	Other desktop apps	com.thomasokken.Plus42	plus42-decimal	5831
+EasyMac Cleaner	Security & privacy	com.martiancat.easymaccleaner	easymac-cleaner	5833
+Desktop Composer	Other desktop apps	com.apptorium.DesktopComposer	desktop-composer	5837
+Notes	Productivity	io.github.nuttyartist.notes	notes-better	5843
+Free42 Decimal	Other desktop apps	com.thomasokken.Free42	free42-decimal	5844
+GarageSale	Other desktop apps	com.iwascoding.garagesale10	garagesale	5847
+MoneyManager	Other desktop apps	com.realbyteapps.moneymanagerpc	moneymanager	5854
+MediBang Paint Pro	Other desktop apps	com.medibang.cloudalpaca	medibangpaintpro	5857
+Origami Studio	Creative tools	com.facebook.Origami-Studio	origami-studio	5862
+Badlion Client	Other desktop apps	net.badlion.client	badlion-client	5868
+Arctic	Other desktop apps	video.hedge.Arctic.Mac	arctic	5869
+Cisdem Data Recovery	Other desktop apps	com.easeus.datarecoveryloaderapp	cisdem-data-recovery	5874
+StrongVPN	Security & privacy	com.strongvpn.StrongVPN2-Client	strongvpn	5875
+Littlebird	AI assistant	com.genos.littlebird	littlebird	5879
+Flock	Messaging	to.go.osx	flock-app	5898
+iSlide	Other desktop apps	com.islide.islidetools	islide	5901
+Noto	Productivity	com.brunophilipe.Noto	noto	5903
+CocoaRestClient	Other desktop apps	org.restlesscode.cocoarestclient	cocoarestclient	5909
+Zoo Design Studio	Other desktop apps	com.zoo.design-studio	zoo-design-studio	5916
+BookletCreator	Productivity	com.bookletcreator.BookletCreator	bookletcreator	5926
+Energiza Pro	Other desktop apps	de.appgineers.energiza	energiza	5930
+Blave	Other desktop apps	org.blave.desktop	blave	5933
+RoboFont	Creative tools	com.typemytype.robofont4	robofont	5939
+ShadowsocksX-NG-R	Other desktop apps	com.qiuyuzhou.ShadowsocksX-NG	shadowsocksx-ng-r	5951
+meituxiuxiu	Creative tools	com.meitu.mtxxpro	meituxiuxiu	5958
+wolai for mac	Productivity	com.wolai.app	wolai	5960
+Yousician	Other desktop apps	unity.Yousician.Yousician	yousician	5966
+Micro.blog	Connectivity	blog.micro.mac	microblog	5970
+LogMeIn Client	Other desktop apps	com.logmein.ignition	logmein-client	5977
+Folder Colorizer	Other desktop apps	com.softorino.foldercolorizer	folder-colorizer	5981
+Precize	Other desktop apps	co.eclecticlight.Precize	precize	5986
+TeamViewer QuickJoin	Other desktop apps	com.teamviewer.TeamViewerQJ	teamviewer-quickjoin	5993
+Reveal	Development	com.ittybittyapps.Reveal2	reveal	5995
+UnicodeChecker	Other desktop apps	net.earthlingsoft.UnicodeChecker	unicodechecker	6008
+Rippling	Other desktop apps	com.rippling.client	rippling	6018
+Twist	Other desktop apps	com.twistapp.mac-sparkle.Twist	twist	6019
+Tumult Hype	Other desktop apps	com.tumult.Hype4	hype	6059
+Douyin Chat	Messaging	com.bytedance.awemeim.desktop	douyin-chat	6073
+Eclipse IDE for PHP Developers	Development	org.eclipse.platform.ide	eclipse-php	6081
+ThumbsUp	Creative tools	com.devon-technologies.ThumbsUp	thumbsup	6091
+BookWright	Other desktop apps	com.blurb.bookwright	bookwright	6099
+Fontra Pak	Creative tools	xyz.fontra.fontra-pak	fontra-pak	6100
+Snapmaker Luban	Creative tools	com.snapmaker.luban	snapmaker-luban	6103
+Paparazzi!	Creative tools	org.derailer.Paparazzi	paparazzi	6110
+MindRoom	Other desktop apps	chat.mindroom.menubar	mindroom	6114
+TextGrabber2	System tools	app.cyan.textgrabber2	textgrabber2	6119
+Billy	Other desktop apps	com.simonlou.Billy	billy	6122
+WALTR PRO	Media	com.softorino.waltrpro	waltr-pro	6128
+GitFiend	Development	com.tobysuggate.gitfiend	gitfiend	6141
+Pile	Other desktop apps	pile.un.ms	pile	6150
+LocalSR	Media	com.localsr.desktop.next	localsr	6168
+Tinderbox	Productivity	com.eastgate.Tinderbox-12	tinderbox	6173
+Supernotes	Productivity	app.supernotes.SupernotesDesktop	supernotes	6176
+Mubu	Productivity	com.mubu.desktop	mubu	6179
+Trim Enabler	Other desktop apps	org.cindori.TrimEnabler4	trim-enabler	6180
+Astrofox	Media	io.astrofox.app	astrofox	6189
+AbleSet	Other desktop apps	org.leolabs.ableset	ableset	6193
+Iconset	Other desktop apps	io.iconset.app	iconset	6198
+Zui	Other desktop apps	io.brimdata.zui	zui	6202
+Audius	Media	co.audius.app	audius	6207
+Scroll	System tools	com.knollsoft.Scroll	scroll	6228
+BabelEdit	Other desktop apps	de.code-and-web.BabelEdit	babeledit	6235
+Invisor Lite	Media	com.pozdeev.invisorfree	invisor-lite	6241
+Astropad Studio	Creative tools	com.astro-hq.AstropadStudioMac	astropad-studio	6244
+ReplayWeb.page	File tools	net.webrecorder.replaywebpage	replaywebpage	6260
+Space Capsule	Other desktop apps	com.knollsoft.Space-Capsule	space-capsule	6264
+Codespace	Development	com.tristanedwards.codespace	codespace	6272
+Timelane	Other desktop apps	com.underplot.timelane	timelane	6278
+Amadine	Creative tools	com.belightsoft.Amadine	amadine	6288
+SimpleTex	Other desktop apps	com.spt.SimpleTex	simpletex	6302
+acreom	Development	com.acreom.acreom-desktop	acreom	6315
+AliWorkBench	Other desktop apps	com.taobao.Aliworkbench	aliworkbench	6317
+金山文档	Productivity	com.kingsoft.kdocs.mac	kdocs	6351
+Navigraph Charts	Other desktop apps	com.navigraph.charts.desktop	navigraph-charts	6355
+Typefully	Productivity	com.todesktop.2304250k2av6yux	typefully	6356
+Local Studio	Other desktop apps	org.local.studio.desktop	local-studio	6364
+EBMac	Other desktop apps	info.ebstudio.EBMac	ebmac	6373
+WeftCut	Media	dev.weftcut.desktop	weftcut	6392
+PDFKey Pro	Security & privacy	com.pdfkey.pdfkeypro	pdfkey-pro	6393
+CloudNet for Mac client	Other desktop apps	world.cloudnet.client	cloudnet	6395
+Focused	Productivity	com.71squared.focused	focused	6400
+Aimersoft Video Converter Ultimate	Media	com.Aimersoft.Video-Converter-Ultimate	aimersoft-video-converter-ultimate	6405
+VERO	Other desktop apps	co.vero.desktop	vero	6412
+tl;dv	Productivity	io.tldv.desktop	tldv	6428
+Support App	System tools	nl.root3.support	support	6435
+Vitamin-R	Productivity	net.publicspace.dist.vitaminr4	vitamin-r	6457
+Alifix	Other desktop apps	co.eclecticlight.Alifix	alifix	6459
+Altar AI	Other desktop apps	com.electron.altar-app	altar-ai	6460
+Mathcha Notebook	Other desktop apps	mathcha.com.mathnotebook	mathcha-notebook	6462
+Mini Program Studio	Development	com.ant.miniprogram	mini-program-studio	6467
+Clarify	Other desktop apps	com.clarify.desktop	clarify	6496
+Hedy AI	Other desktop apps	bot.hedy.mobile	hedy	6498
+Image Optimizer	Creative tools	com.antonreshetov.image-optimizer	image-optimizer	6514
+Navicat for SQLite	Development	com.navicat.NavicatForSQLite	navicat-for-sqlite	6526
+Aleph One	Other desktop apps	org.bungie.source.AlephOne	aleph-one	6530
+Choice Financial Terminal	Other desktop apps	com.eastmoney.choice	choice-financial-terminal	6531
+iPlay	Media	top.ourfor.app.iPlayClient	iplay	6535
+Retcon	Other desktop apps	garden.lemon.Retcon	retcon	6541
+Input	System tools	it.focusense.input-app	work-louder-input	6548
+Luna Secondary	Other desktop apps	com.astro-hq.LunaSecondaryMac	luna-secondary	6556
+Softorino YouTube Converter	File tools	com.softorino.syc2	softorino-youtube-converter	6564
+Jaikoz	Media	com.jthink.jaikoz	jaikoz	6567
+KodeLife	Other desktop apps	net.hexler.KodeLife	kodelife	6570
+Eclipse Modeling Tools	Other desktop apps	epp.package.modeling	eclipse-modeling	6573
+Picmal	Media	com.cantimplorastudio.picmal	picmal	6576
+BBackupp	File tools	wiki.qaq.BBackupp	bbackupp	6596
+Polymail	Email	io.polymail.osx	polymail	6624
+LoginputMac	Other desktop apps	com.logcg.inputmethod.LogInputMac3	loginputmac	6630
+SongKong	Media	com.jthink.songkong	songkong	6632
+Mobirise	Development	com.mobirise.Mobirise	mobirise	6638
+Feed the Beast	File tools	dev.ftb.app	feed-the-beast	6668
+Ears	Media	com.clickontyler.Ears	ears	6671
+KeyCombiner	Other desktop apps	com.keycombiner.app	keycombiner	6679
+Atlas	Development	dev.atlas.ide	atlas-app	6687
+Apidog Europe	Development	com.apidog.eu.app	apidog-europe	6706
+IDAGIO	Media	com.idagio.desktop	idagio	6708
+MailSteward	Email	com.pubblog.MailSteward	mailsteward	6711
+WISO Steuer 2027	Other desktop apps	com.BuhlData.WISOsteuerMac2027	wiso-steuer-2027	6721
+Trickster	System tools	com.apparentsoft.trickster	trickster	6725
+Nifty File Lists	Other desktop apps	net.publicspace.niftyfilelists	nifty-file-lists	6737
+Spencer	Other desktop apps	com.pineapple.spencer	spencer	6758
+CodeExpander	Productivity	com.codeexpander.pro	codeexpander	6760
+Northern Softworks Cache Cleaner	Other desktop apps	com.northernsw.nswCacheCleaner	northern-softworks-cache-cleaner	6762
+VelaTerm	Development	io.vlinx.vlxterm.release	velaterm	6770
+Spectrolite	Other desktop apps	com.electron.spectrolite	spectrolite	6771
+ossia score	Media	io.ossia.score	ossia-score	6777
+Cables	Development	gl.cables.standalone	cables	6781
+Backyard AI	Other desktop apps	com.ahoylabs.faraday	backyard-ai	6791
+Kunkun	Other desktop apps	sh.kunkun.desktop	kunkun	6792
+Vimy	Other desktop apps	co.eclecticlight.Vimy	vimy	6801
+NetEase POPO	Messaging	com.netease.game.popo	popo	6807
+Vocaster Hub	Game tools	com.focusrite.vocaster-hub	vocaster-hub	6827
+Remember The Milk	Productivity	com.rememberthemilk.Deskmilk	remember-the-milk	6836
+Noun Project	Other desktop apps	com.thenounproject.Noun-Project	noun-project	6847
+Mysterium VPN	Security & privacy	network.mysterium.mysterium-vpn-desktop	mysteriumdark	6855
+Pruneo	Other desktop apps	com.pruneo.app	pruneo	6858
+Ripcord	Messaging	com.cancelfm.Ripcord	ripcord	6876
+AudioCupcake	Media	com.sottovoce.AudioCupcake	audiocupcake	6878
+Invoker	Other desktop apps	de.beyondco.invoker	invoker	6893
+Remote Wake Up	Other desktop apps	com.mac-attender.Remote-Wake-Up	remote-wake-up	6905
+Proclaim	Other desktop apps	com.logos.Proclaim	proclaim	6915
+Cisdem Document Reader	Productivity	com.cisdem.documentreader	cisdem-document-reader	6931
+solidtime	Productivity	io.solidtime.desktop	solidtime	6943
+Scrub	Other desktop apps	co.eclecticlight.Scrub	scrub-utility	6948
+Diagnostics	Other desktop apps	com.xs-labs.Diagnostics	diagnostics	6958
+Neat Reader	Other desktop apps	com.reader.neat	neat-reader	6970
+Vimcal	Productivity	com.vimcal.app	vimcal	6984
+Stand	Other desktop apps	com.reddavis.Stand	stand	6987
+Playdate Mirror	Media	com.panic.Mirror	playdate-mirror	7007
+SnapNDrag	Other desktop apps	com.yellowmug.SnapNDrag	snapndrag	7008
+Avast Secure Browser	Browser	com.avast.browser	avast-secure-browser	7043
+wxMacMolPlt	Game tools	gov.ameslab.wxMacMolplt	wxmacmolplt	7049
+ProWritingAid	Productivity	com.orpheus.prowritingaid.mac	prowritingaid	7054
+Malus	Connectivity	com.getmalus.malus	malus	7057
+LeiGod	Connectivity	com.leigod.macacc	leigod	7071
+Pally Companion	Other desktop apps	com.pally.companion-kit	pallycompanion	7073
+BathyScaphe	Other desktop apps	jp.tsawada2.BathyScaphe	bathyscaphe	7085
+Monet	Development	io.github.zenolab124.monet	monet	7102
+MacLoggerDX	Media	com.dogparksoftware.MacLoggerDX	macloggerdx	7103
+Slippi	Other desktop apps	com.project-slippi.dolphin	slippi-dolphin	7117
+LinguaX	System tools	com.deepzz.LinguaX	linguax	7130
+Principle	Creative tools	com.danielhooper.principle	principle	7156
+DeepGit	Development	com.syntevo.deepgit	deepgit	7159
+Floodtide	Other desktop apps	com.getfloodtide.floodtide	floodtide	7167
+Fontlab	Creative tools	com.fontlab.fontlab8	fontlab	7172
+Musictube	Media	org.tordini.flavio.musictube	musictube	7176
+Bob Wallet	Other desktop apps	com.kyokan.BobRelease	kyokan-bob	7190
+WizNote	Productivity	cn.wiznote.desktop	wiznote	7193
+Yojimbo	Other desktop apps	com.barebones.yojimbo4	yojimbo	7198
+ideaShell	Productivity	com.rrd.ideashell.global	ideashell	7201
+LabyMod Launcher	Other desktop apps	net.labymod.launcher	labymod	7211
+Blink1Control	Other desktop apps	com.thingm.blink1control2	blink1control	7214
+Chia Blockchain	Other desktop apps	net.chia.blockchain	chia	7246
+Platinum Notes	Media	com.mixedinkey.PlatinumNotes	platinum-notes	7251
+Satyrn	Other desktop apps	com.satyrn.app	satyrn	7266
+BrickStore	Other desktop apps	de.brickforge.brickstore	brickstore	7278
+4Peaks	Other desktop apps	com.mekentosj.4peaks	4peaks	7294
+Shadow	Other desktop apps	com.taperlabs.shadow	taperlabs-shadow	7304
+KKTerm	Other desktop apps	com.kkterm.app	kkterm	7317
+Agisoft Metashape Standard Edition	Creative tools	com.agisoft.metashape.standard	metashape	7331
+Sina Finance	Other desktop apps	com.sina.stock.desktop	sina-finance	7367
+Free42 Binary	Other desktop apps	com.thomasokken.Free42b	free42-binary	7393
+Plus42 Binary	Other desktop apps	com.thomasokken.Plus42b	plus42-binary	7420
+QuickTune	Media	com.marioaguzman.QuickTune	quicktune	7429
+UltData	Other desktop apps	com.tenorshare.TenorshareUltData	ultdata	7435
+WSL Manager	Other desktop apps	com.bostrot.wsl2distromanager	wsl-manager	7445
+Signet	Other desktop apps	co.eclecticlight.Signet	signet	7475
+Longplay	Media	app.longplay.Longplay-Mac	longplay	7483
+Curio	Productivity	com.zengobi.curio	curio	7490
+Datasette	Other desktop apps	io.datasette.app	datasette-desktop	7505
+Synalyze It! Pro	Other desktop apps	com.synalyze-it.SynalyzeItPro	synalyze-it-pro	7541
+Licensed	Other desktop apps	com.asagoo.licensed	licensed-app	7549
+Favro	Other desktop apps	com.favro.desktop-app	favro	7555
+Receipts	Productivity	com.apperdeck.mac.Receipts	receipts	7565
+Taccy	Security & privacy	co.eclecticlight.Taccy	taccy	7570
+Jumpshare	File tools	com.jumpshare.Jumpshare	jumpshare	7571
+Argo Books	Other desktop apps	com.argobooks.ArgoBooks	argo-books	7572
+Jukebox	System tools	dev.jaysce.Jukebox	jukebox	7600
+Revisionist	Other desktop apps	co.eclecticlight.Revisionist	revisionist	7609
+Gearboy	Other desktop apps	com.drhelius.Gearboy	gearboy	7624
+DataGraph	Other desktop apps	com.visualdatatools.datagraph	datagraph	7625
+Greenery	Other desktop apps	com.greenery.app	greenery	7637
+Sound Studio	Media	com.felttip.SoundStudio.trial	sound-studio	7686
+SideKick	Other desktop apps	inc.synth.onit.sidekick	onit-sidekick	7687
+Genesys Cloud for macOS	Browser	com.inin.purecloud.directory	genesys-cloud	7707
+KKBOX	Media	com.kkbox.electron-app	kkbox	7720
+Website Watchman	Other desktop apps	com.peacockmedia.watchtower	website-watchman	7741
+Dintch	Other desktop apps	co.eclecticlight.Dintch	dintch	7742
+VoceVista Basic	Media	com.sygyt.mac.OvertoneAnalyzer	vocevista-basic	7785
+OpenWorker	Development	com.openworker.desktop	openworker	7823
+SciTools Understand	Development	com.scitools.Understand	understand	7841
+SQLEditor	Creative tools	com.malcolmhardie.sqleditor.cocoa	sqleditor	7862
+Fitbit OS Simulator	Other desktop apps	com.fitbit.os.simulator	fitbit-os-simulator	7870
+SessionRestore	Other desktop apps	com.sweetpproductions.SessionRestore	sessionrestore	7875
+Raw Photo Processor	Other desktop apps	net.tigry.rpp	raw-photo-processor	7893
+JellyBox	Media	com.prodigytech.jellybox	jellybox	7907
+MyMonero	Other desktop apps	com.mymonero.mymonero-desktop	mymonero	7908
+Sparsity	Other desktop apps	co.eclecticlight.Sparsity	sparsity	7926
+Liviable	Other desktop apps	co.eclecticlight.Liviable	liviable	7989
+Read AI	Other desktop apps	com.readai.desktop	read-ai	8004
+Picsart AI Playground	Media	com.picsart.apps.aiplayground	picsart-ai-playground	8013
+SmartSynchronize	Other desktop apps	com.syntevo.smartsynchronize	smartsynchronize	8014
+Telari	Productivity	dev.telari.reader	telari	8025
+Silo	Creative tools	com.nevercenter.silo	silo	8039
+Navicat for MariaDB	Development	com.navicat.NavicatForMariaDB	navicat-for-mariadb	8050
+BitMuse	Media	com.bitmuse.app	bitmuse	8059
+Redot Engine	Creative tools	org.redotengine.redot	redot	8086
+JANDI	Other desktop apps	com.jandi.osx.JANDI	jandi	8109
+moose	Other desktop apps	com.riteshkr.moose	moose	8120
+Profit	Other desktop apps	com.nelogica.profit	profit	8150
+SnapMotion	Creative tools	com.jeremyvizzini.snapmotion.osx	snapmotion	8164
+CameraBag	Other desktop apps	com.nevercenter.camerabagphoto	camerabag-photo	8188
+Sononym	Media	com.sononym.sononym	sononym	8196
+RiverScript	Media	com.riverscript.desktop	riverscript	8205
+Mitti	Media	com.imimot.Mitti.3	mitti	8219
+Iconscout	Other desktop apps	com.electron.iconscout	iconscout	8227
+SuperTab	Productivity	com.macplus-software.com.SuperTab-7	supertab	8265
+uSMART Trade	Other desktop apps	com.usmart.mac.test	usmart-trade	8298
+Active Trader Pro	Other desktop apps	com.fmr.activetrader	active-trader-pro	8303
+Geotag Photos Pro	Other desktop apps	com.tappytaps.geotagphotosdesktop	geotag-photos-pro	8322
+FreeTex	Other desktop apps	com.freetex.app	freetex	8327
+JRiver Media Center	Media	com.jriver.MediaCenter36	media-center	8342
+M3Unify	Other desktop apps	com.dougscripts.M3Unify	m3unify	8363
+Infinity	Other desktop apps	com.electron.infinity	infinity	8380
+Mongrel	Development	com.mongrel.desktop	mongrel	8385
+Floe	Other desktop apps	org.thaw.floe	floe	8415
+Navicat Data Modeler	Creative tools	com.navicat.NavicatDataModeler	navicat-data-modeler	8421
+PYM Player	Media	pl.uce.pym.pymplayer8	pym-player	8447
+NOW TV Player	Media	com.electron.now-tv-player	now-tv-player	8459
+Lotus	Other desktop apps	com.vadimdemedes.Lotus	lotus	8553
+iShowU Instant	Media	com.shinywhitebox.iShowU-Instant	ishowu-instant	8554
+Screaming Frog Log File Analyser	Other desktop apps	uk.co.screamingfrog.logfileanalyser	screaming-frog-log-file-analyser	8560
+Dropbox Dash	Other desktop apps	io.hypertools.Dropbox-Dash	dropbox-dash	8562
+Nifty	Other desktop apps	com.creative360.niftypm	nifty	8574
+Wacom Inkspace	Productivity	com.electron.wacom-inkspace-app	wacom-inkspace	8583
+Coin Wallet	Other desktop apps	com.coinspace.wallet	coin-wallet	8592
+ossapp	Other desktop apps	xyz.tea.gui	ossapp	8635
+Confectionery	Creative tools	com.vadimdemedes.Confectionery	confectionery	8637
+Dashcam Viewer	Other desktop apps	com.earthshinesw.DashcamViewer	dashcam-viewer	8640
+SwiftPM Catalog	Other desktop apps	de.zeezide.swift.SwiftPMCatalog	swiftpm-catalog	8721
+Android Performance Analyzer	Other desktop apps	com.google.android.performance.analyzer	android-performance-analyzer	8735
+ParseHub	Other desktop apps	com.parsehub.client	parsehub	8770
+Yep	Productivity	com.ironic.yep4	yep	8786
+Repetier-Host	Creative tools	com.repetier.Repetier-Host-Mac	repetier-host	8793
+Elephicon	Other desktop apps	jp.wassabie64.Elephicon	elephicon	8859
+EV3 Classroom	Other desktop apps	com.lego.ev3	ev3-classroom	8878
+ToolReleases	Other desktop apps	com.developermaris.ToolReleases	toolreleases	8879
+qqnews	Other desktop apps	com.tencent.macNet	qqnews	8881
+Navicat for SQL Server	Development	com.navicat.NavicatForSQLServer	navicat-for-sql-server	8907
+Paragon CampTune	Other desktop apps	com.paragon-software.camptunex	paragon-camptune	8951
+VK Calls	Media	com.vk.calls.native.1	vk-calls	8960
+spires	Other desktop apps	com.yujitach.spires	spires	8975
+Icon Shelf	Development	com.IconShelf.app	icon-shelf	8998
+Readmo Reading	Other desktop apps	com.electron.readmoo	readmoreading	9001
+Focus@Will	Media	com.focusatwill.desktop	focusatwill	9003
+Numara	Other desktop apps	com.numara.app	numara	9014
+RICOH THETA	Other desktop apps	com.ricoh.thetasphericalviewer	ricoh-theta	9041
+SMS Plus	Other desktop apps	com.bannister.smsplus	sms-plus	9063
+Navicat for Oracle	Development	com.navicat.NavicatForOracle	navicat-for-oracle	9136
+HOL Guard	Development	org.hol.guard.desktop	hol-guard	9167
+Dash	Other desktop apps	org.dash.Dash-Qt	dash-dash	9182
+Fontstand	Creative tools	com.fontstand-bv.mac.Fontstand	fontstand	9198
+MassReplaceIt	Other desktop apps	com.hexmonkey.massreplaceit	massreplaceit	9217
+ProVideoPlayer	Other desktop apps	com.renewedvision.pvp3	provideoplayer	9220
+atemOSC	Media	dev.steffey.atemOSC	atemosc	9230
+MultiDock	Other desktop apps	com.sergiigerasimenko.MultiDock2	multidock	9276
+GlueMotion	Other desktop apps	com.jeremyvizzini.gluemotion.macos	gluemotion	9285
+Focu	Productivity	app.focu.Focu	focu	9305
+Mockuuups Studio	Other desktop apps	com.mockuuups.studio-app	mockuuups-studio	9324
+Pomello	Other desktop apps	com.tinynudge.pomello	pomello	9365
+HAMRS Pro	Other desktop apps	app.hamrs.pro	hamrs-pro	9389
+Twobird	Email	com.gingerlabs.bagel	twobird	9401
+Pagico	Productivity	com.pagico.mac	pagico	9417
+Tab Finder	Other desktop apps	com.macplus-software.com.Tab-Finder-2-Direct	tab-finder	9437
+Superhuman Docs	Productivity	com.superhuman.CodaApp.Desktop	superhuman-docs	9467
+OxideTerm	Connectivity	com.oxideterm.app	oxideterm	9475
+Gearsystem	Other desktop apps	com.drhelius.Gearsystem	gearsystem	9505
+iBored	Development	org.tempel.ibored	ibored	9552
+Banana Cake Pop	Development	com.chillicream.bananacakepop	banana-cake-pop	9618
+U GG	Other desktop apps	com.electron.u.gg	ugg	9729
+ProScoreboard	Other desktop apps	com.renewedvision.Scoreboard	proscoreboard	9766
+Pecunia	Other desktop apps	de.pecuniabanking.pecunia	pecunia	9773
+Website Audit	Other desktop apps	com.edpb.wat-	website-audit	9789
+PicFindr	Creative tools	com.softorino.picfindr	picfindr	9815
+MyCard	Other desktop apps	com.mycard.mycard	mycard	9830
+Toontown Rewritten	Other desktop apps	com.toontownrewritten.Toontown-Launcher	toontown-rewritten	9853
+Receipts Space	Productivity	de.holtwick.mac.homebrew.Receipts2	receipts-space	9866
+Billings Pro	Other desktop apps	com.marketcircle.BillingsPro	billings-pro	9958
+Postbox	Email	com.postbox-inc.postbox	postbox	9996
+sACNView	Media	net.tomsteer.sacnview	sacnview	10018
+Dex	Other desktop apps	com.todesktop.201210b49whoa4k	dana-dex	10048
+LiClipse	Other desktop apps	com.brainwy.liclipse.rcp.product	liclipse	10085
+cardPresso	Other desktop apps	com.cardpresso.cardPresso	cardpresso	10118
+Dataiku Data Science Studio	Other desktop apps	com.dataiku.datasciencestudio	data-science-studio	10129
+ViableS	Other desktop apps	co.eclecticlight.ViableS	viables	10146
+PDFelement Express	Productivity	com.wondershare.PDFelement.Express	pdfelement-express	10173
+Free Podcast Transcription	Media	com.spreaker.freepodcasttranscription	free-podcast-transcription	10310
+Decentr	Other desktop apps	com.Decentr.Decentr	decentr	10361
+Stashcat	Other desktop apps	de.heinekingmedia.stashcatdesktopmessenger	stashcat	10367
+Wing Personal	Development	com.wingware.wing-personal	wing-personal	10410
+TruHu	Other desktop apps	Seboya.TruHu.MacApp	truhu	10414
+CashNotify	Other desktop apps	com.baguetteengineering.cashnotify	cashnotify	10424
+nkoda	Media	com.nkoda.macapp	nkoda	10436
+MacDive	Other desktop apps	com.mintsoftware.MacDive2	macdive	10458
+Sharepod	Media	com.macroplant.Sharepod	sharepod	10482
+Shimonote	Productivity	com.shimo.desktop.main	shimonote	10504
+OpenFrame Console	Other desktop apps	com.openframe.console	openframe-console	10557
+VoceVista Video	Other desktop apps	com.sygyt.mac.VoceVistaVideo	vocevista-video	10661
+Anchor Wallet	Security & privacy	com.greymass.anchordesktop.release	anchor-wallet	10671
+Cloudroom	Development	dev.cloudroom.gui	cloudroom	10687
+Apple Store Time Machine	Creative tools	com.MichaelSteeber.ShopDifferent	shop-different	10700
+TM Error Logger	Other desktop apps	com.csw.TMErrorLogger	tm-error-logger	10896
+cTiVo	Other desktop apps	com.cTiVo.cTiVo	ctivo	10910
+VoceVista Pro	Other desktop apps	com.sygyt.mac.VoceVistaVideoPro	vocevista-pro	10932
+Agisoft Metashape Professional Edition	Creative tools	com.agisoft.metashape.professional	metashapepro	10941
+Snapline	Media	com.ziadeh.Snapline	snapline	10972
+Yosei	Connectivity	app.yosei.mac	yosei	11087
+GyazMail	Email	jp.gyazsquare.GyazMail	gyazmail	11204
+EasyDevo	Development	dev.strrl.easydevo	easydevo	11212
+Raven Reader	Other desktop apps	org.helloefficiency.ravenreader	raven-reader	11380
+Scatter	Other desktop apps	com.get-scatter.server	scatter	11465
+SoundSiphon	Media	com.staticz.SoundSiphon3	sound-siphon	11559
+Guilded	Other desktop apps	com.electron.guilded	guilded	11599
+Loaf	Other desktop apps	com.loaf.studio	loaf	11641
+Yogurt	Productivity	so.yogurt.app	yogurt	11667
+BrightAuthor:connected	Other desktop apps	com.brightsign.BrightAuthor	ba-connected	11711
+KiGB	Other desktop apps	com.bannister.kigb	kigb	11780
+Screens Assist	Other desktop apps	com.edovia.screens.connect.express	screens-assist	11830
+BibiGPT	Media	co.bibigpt.desktop	bibigpt	11897
+Upload Remote	Connectivity	com.ntwind.remote.upload	upload-remote	12053
+Snowhush	Other desktop apps	com.mbezruchko.Snowhush	snowhush	12076
+EnzymeX	Other desktop apps	com.mekentosj.enzymex	enzymex	12280
+Qoder CN	Development	com.qodercn.app	qoder-cn	12302
+Bambu Suite	Creative tools	com.bambulab.BambuSuite	bambusuite	12400
+ElectrumSV	Other desktop apps	io.electrumsv.ElectrumSV	electrumsv	12946
+Capy	Development	ai.capy.desktop	capy	13007
+SC Menu	Other desktop apps	com.ttinc.sc-menu	sc-menu	13051
+Output Factory	Other desktop apps	com.zevrix.OutputFactory	output-factory	13097
+FocusAny	Other desktop apps	com.focusany.app	focusany	13110
+Sococo	Other desktop apps	com.electron.sococo	sococo	13299
+Retrospective	Other desktop apps	com.retrospective.product	retrospective	13401
+Stashpad	Productivity	com.stashpad.app	stashpad	13425
+TnG Digital Mini Program Studio	Development	com.ant.miniprogram.intl.poc	tng-digital-mini-program-studio	13476
+StationTV® Link	Media	jp.co.pixela.StationTV-Link	stationtv-link	13517
+Neon Wallet	Other desktop apps	com.electron.neon	cityofzion-neon	13541
+Kimis	Other desktop apps	as.wiki.qaq.kimi	kimis	13557
+Clipboard Remote	Connectivity	com.ntwind.remote.clipboard	clipboard-remote	13580
+kuaitie	Productivity	manager.clipboard.kuaitie	kuaitie	13683
+Zeitgeist	Other desktop apps	me.daneden.Zeitgeist	zeitgeist	13709
+Foqos	Other desktop apps	dev.ambitionsoftware.foqos.mac	foqos	13874
+Groove OmniDialer	Other desktop apps	com.electron.dialer	groove-omnidialer	14223
+Prudent	Other desktop apps	com.runningroot.prudent	prudent	14739
+Navicat Data Modeler Essentials	Creative tools	com.prect.NavicatDataModelerEssentials3	navicat-data-modeler-essentials	14888
+Kactus	Development	io.kactus.Kactus	kactus	14913
+Ivideon Client	Other desktop apps	com.ivideon.IvideonServer	ivideonserver	15009
+Revolver Office	Other desktop apps	info.revolver.office	revolver-office	15049
+Screenshot Remote	Connectivity	com.ntwind.remote.screenshot	screenshot-remote	15114
+Empoche	Other desktop apps	com.empoche.app	empoche	16745
+Teambition	Other desktop apps	com.teambition.teambition	teambition	16787
+Cloud189	File tools	com.cnki.cnkiexpress	cloud189	17007
+RingCentral Classic	Other desktop apps	com.Glip.Glip	ringcentral-classic	17317
+Podpisuj	Other desktop apps	com.archimetes.podpisuj.desktopapp.Podpisuj	podpisuj	17830
+Sync-my-L2P	Productivity	de.rwth-aachen.Sync-my-L2P	sync-my-l2p	19058
+ideaShell CN	Productivity	com.rrd.ideashell	ideashell-cn	19243
+Gallery Remote	Connectivity	com.ntwind.remote.gallery	gallery-remote	20447
+Fotokasten	Creative tools	de.designer.fotokasten.osx	fotokasten	20658
+Green-GO Control	Other desktop apps	com.green-go.control	green-go-control	21400
+Vezér	File tools	com.lov.Veze-r	vezer	24873
+Sonic Lineup	Media	org.sonicvisualiser.SonicLineup	sonic-lineup	27407
