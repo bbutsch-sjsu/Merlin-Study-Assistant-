@@ -11,7 +11,7 @@ contents = Path(sys.argv[1]).resolve() / "Contents"
 base = contents / "Resources" / "browser" / "gecko"
 manifest = json.loads((base / "manifest.json").read_text())
 for entry in manifest["content_scripts"]:
-    for name in entry["js"] + entry["css"]:
+    for name in entry.get("js", []) + entry.get("css", []):
         assert (base / name).is_file(), name
 with tempfile.TemporaryDirectory() as temp:
     subprocess.run([contents / "MacOS/study-assistant", "--smoke-test"], check=True, timeout=45,
