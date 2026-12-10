@@ -80,6 +80,17 @@ if ([ConsoleProbe]::GetConsoleWindow() -ne [IntPtr]::Zero) { throw 'The setup sc
             $choices=Join-Path $env:LOCALAPPDATA 'StudyAssistantPrototype/Desktop/study-browsers.json'
             if((Get-Content -LiteralPath $choices -Raw).Trim() -ne '[]'){throw 'Fresh setup unexpectedly enabled a browser'}
             $previous=(Get-ItemProperty -LiteralPath $reg).InstallLocation
+            # Finish launches the installed app. Close only this fixture's copy
+            # before exercising upgrade and relocation, which replace its files.
+            $expectedExe=Join-Path $previous 'study-assistant.exe'
+            if([IO.Path]::GetFullPath($previous) -ne [IO.Path]::GetFullPath((Join-Path $fixture 'account/Programs/Study Assistant'))){throw 'Unexpected launch destination'}
+            $until=[DateTime]::UtcNow.AddSeconds(15)
+            do {
+                $launched=Get-Process -Name study-assistant -ErrorAction SilentlyContinue | Where-Object {$_.Path -eq $expectedExe} | Select-Object -First 1
+                if($launched -and $launched.MainWindowHandle -ne 0){break}
+                Start-Sleep -Milliseconds 150
+            } while([DateTime]::UtcNow -lt $until)
+            if(!$launched -or !$launched.CloseMainWindow() -or !$launched.WaitForExit(10000)){throw 'Finish did not launch a closable installed Wizard'}
             $legacyRemove = (New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path $previous 'Uninstall Academic Enhancement Wizard.lnk'))
             $legacyRemove.TargetPath = Join-Path $env:SystemRoot 'System32/WindowsPowerShell/v1.0/powershell.exe'
             $legacyRemove.Arguments = '-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File "{0}" -ShowErrors' -f (Join-Path $previous 'uninstall.ps1')
