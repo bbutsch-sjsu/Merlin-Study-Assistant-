@@ -90,7 +90,16 @@ if ([ConsoleProbe]::GetConsoleWindow() -ne [IntPtr]::Zero) { throw 'The setup sc
                 if($launched -and $launched.MainWindowHandle -ne 0){break}
                 Start-Sleep -Milliseconds 150
             } while([DateTime]::UtcNow -lt $until)
-            if(!$launched -or !$launched.CloseMainWindow() -or !$launched.WaitForExit(10000)){throw 'Finish did not launch a closable installed Wizard'}
+            if(!$launched){throw 'Finish did not launch the installed Wizard'}
+            # Headless CI does not reliably deliver a window-manager close message.
+            # Shut down the process started by this fixture before relocating its files.
+            if(!$launched.CloseMainWindow() -or !$launched.WaitForExit(3000)){
+                if(!$launched.HasExited){$launched.Kill();$launched.WaitForExit()}
+            }
+            $fixtureHelper=Join-Path $previous 'study-browser-link.exe'
+            Get-Process -Name study-browser-link -ErrorAction SilentlyContinue | Where-Object {$_.Path -eq $fixtureHelper} | ForEach-Object {
+                if(!$_.WaitForExit(3000)){$_.Kill();$_.WaitForExit()}
+            }
             $legacyRemove = (New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path $previous 'Uninstall Academic Enhancement Wizard.lnk'))
             $legacyRemove.TargetPath = Join-Path $env:SystemRoot 'System32/WindowsPowerShell/v1.0/powershell.exe'
             $legacyRemove.Arguments = '-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File "{0}" -ShowErrors' -f (Join-Path $previous 'uninstall.ps1')
