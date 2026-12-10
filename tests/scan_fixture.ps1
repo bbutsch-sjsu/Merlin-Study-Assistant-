@@ -6,7 +6,7 @@ try {
     $game = New-Item -Path (Join-Path $dir 'steam.exe') -ItemType File
     $camera = New-Item -Path (Join-Path $dir 'Camera') -ItemType Directory
     $discord = New-Item -Path (Join-Path $camera 'Discord.exe') -ItemType File
-    $notes = New-Item -Path (Join-Path $dir 'notes.exe') -ItemType File
+    $notes = New-Item -Path (Join-Path $dir 'NodeStudio.exe') -ItemType File
     $installer = New-Item -Path (Join-Path $dir 'setup.exe') -ItemType File
     $roblox = New-Item -Path (Join-Path $dir 'robloxplayerbeta.exe') -ItemType File
     $shellLinks = New-Object -ComObject WScript.Shell
@@ -33,13 +33,19 @@ try {
             [pscustomobject]@{DisplayName=$file.BaseName; DisplayIcon=('"'+$file.FullName+'",0')}
         }
         foreach ($n in 1..100) {
-            [pscustomobject]@{DisplayName='Discord'; DisplayIcon=('"'+$discord.FullName+'",-42')}
+            [pscustomobject]@{DisplayName='Discord'; Publisher='Discord Inc.'; DisplayIcon=('"'+$discord.FullName+'",-42')}
             [pscustomobject]@{DisplayName='Orphaned entry';DisplayIcon=(Join-Path $dir 'missing.exe')}
         }
     }
     $records = (& "$PSScriptRoot/../catalog/scan.ps1") | ConvertFrom-Json
-    if ($records.Count -ne 3 -or $game.Name -notin $records -or $discord.Name -notin $records -or $roblox.Name -notin $records) {
+    $paths = $records | ForEach-Object { $_.path }
+    if ($notes.FullName -notin $paths -or $records.Count -ne 5 -or $playable.FullName -notin $paths -or $game.FullName -notin $paths -or $discord.FullName -notin $paths -or $roblox.FullName -notin $paths) {
         throw 'Unexpected discovery results in fixture'
+    }
+    if (($records | Where-Object path -EQ $discord.FullName).publisher -ne 'Discord Inc.' -or
+        ($records | Where-Object path -EQ $roblox.FullName).name -ne 'Direct Roblox' -or
+        ($records | Where-Object path -EQ $playable.FullName).name -ne 'Fixture game') {
+        throw 'Windows discovery lost installed publisher or launchable app names'
     }
     'PASS: scan handled direct launch shortcuts and quoted icon paths, deduplicated repeated records, and excluded missing binaries and installers.'
 } finally {

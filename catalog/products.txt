@@ -14,6 +14,7 @@ Edge|Browser|msedge.exe
 Brave|Browser|brave.exe
 Opera|Browser|opera.exe
 LibreWolf|Browser|librewolf.exe
+7-Zip File Manager|File tools|7zfm.exe
 Vivaldi|Browser|vivaldi.exe
 Discord|Messaging|discord.exe,discordptb.exe,discordcanary.exe
 Telegram|Messaging|telegram.exe

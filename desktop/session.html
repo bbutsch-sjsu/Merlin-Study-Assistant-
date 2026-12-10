@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'self'; script-src 'self' 'unsafe-inline'; connect-src 'self'; media-src blob:; form-action 'none'; frame-src 'none'">
-  <title>Study Assistant</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'self'; script-src 'self' 'unsafe-inline'; connect-src 'self'; media-src blob:; form-action 'none'; frame-src 'none'">
+  <title>Academic Enhancement Wizard</title>
   <script>
     let scope = "system";
     const systemDark = matchMedia("(prefers-color-scheme: dark)");
@@ -19,7 +19,7 @@
 </head>
 <body class="dashboard">
   <header class="window-header">
-    <h1 class="brand" id="window-drag"> <img src="study-assistant-logo.png" width="26" height="26" alt="">Study Assistant</h1>
+    <h1 class="brand" id="window-drag"> <img src="study-assistant-logo.png" width="44" height="44" alt="">Academic Enhancement Wizard</h1>
     <div class="window-buttons" aria-label="Window controls">
       <button type="button" data-window="minimize" aria-label="Minimize window" title="Minimize"><span aria-hidden="true">−</span></button>
       <button type="button" data-window="maximize" aria-label="Maximize or restore window" title="Maximize or restore"><span aria-hidden="true">□</span></button>
@@ -29,11 +29,11 @@
   <div class="dashboard-scroll">
   <div class="sheet">
     <header>
-      <nav class="contents" aria-label="Study Assistant">
-        <button class="text-link" type="button" data-page="session" aria-current="page" aria-controls="session">Session</button>
-        <button class="text-link" type="button" data-page="filters" aria-controls="filters">Browser filters</button>
-        <button class="text-link" type="button" data-page="controls" aria-controls="controls">App controls</button>
-        <button class="text-link" type="button" data-page="settings" aria-controls="settings">Settings</button>
+      <nav class="contents" aria-label="Academic Enhancement Wizard">
+        <button type="button" data-page="session" aria-current="page" aria-controls="session">Session</button>
+        <button type="button" data-page="filters" aria-controls="filters">Browser filters</button>
+        <button type="button" data-page="controls" aria-controls="controls">App controls</button>
+        <button type="button" data-page="settings" aria-controls="settings">Settings</button>
       </nav>
     </header>
     <main>
@@ -48,8 +48,8 @@
             <div id="duration">
               <label class="duration-label caption" for="minutes">Duration</label>
               <div class="duration-field">
-                <input type="number" id="minutes" min="1" max="720" value="25" required aria-describedby="duration-unit">
-                <span id="duration-unit">min</span>
+                <input type="number" id="minutes" min="1" max="43200" value="25" required>
+                <select id="duration-unit" aria-label="Duration unit"><option value="1">min</option><option value="60">hr</option></select>
               </div>
             </div>
             <button class="primary" id="start">Start session</button>
@@ -60,54 +60,87 @@
         <p id="phase" class="status" role="status"></p>
         <div class="browser-access">
           <button type="button" id="open">Open study browser</button>
-          <button class="text-link" type="button" id="firefox-filter-setup" hidden>Website blocking is off · Set up Firefox filters</button>
           <label><input type="checkbox" id="remember-tabs"> Remember open tabs for next session</label>
         </div>
-        <details id="temporary-links">
-          <summary>Temporary links<span id="link-count"></span></summary>
-          <p class="hint">Paste or drop a study link. Each exception covers one address, including its query and any jump links. It expires when the session ends.</p>
-          <label class="caption" for="link-input">Study links (one per line)</label>
+        <section id="temporary-links" aria-labelledby="links-heading">
+          <h3 id="links-heading"><label for="link-input">Allowed pages</label></h3>
+          <p class="hint" id="links-help">These pages stay available until the session ends. Put quotes around links that contain commas.</p>
           <div class="link-entry">
-            <textarea id="link-input" rows="2" placeholder="https://…" spellcheck="false"></textarea>
-            <button type="button" id="add-links">Add</button>
+            <textarea id="link-input" rows="1" aria-describedby="links-help" placeholder="Paste links separated by spaces, commas, or new lines" spellcheck="false"></textarea>
+            <button type="button" id="add-links">Allow</button>
           </div>
-          <ul id="link-list" aria-label="Temporary page exceptions"></ul>
+          <ul id="link-list" aria-label="Temporary page exceptions" tabindex="0"></ul>
           <p class="hint" id="link-status" role="status"></p>
-        </details>
+          <ul id="link-errors" class="hint" aria-label="Entries that could not be added" tabindex="0" hidden></ul>
+        </section>
       </section>
       <section class="chapter" id="filters" aria-labelledby="filters-heading" hidden>
         <h2 id="filters-heading">Browser filters</h2>
         <div class="settings-fields">
           <p id="browser-name" class="hint">Study browser</p>
           <p id="browser-status" class="status" role="status"></p>
-          <button type="button" id="filters-sites">Manage website permissions</button>
-          <details id="setup" hidden>
-            <summary>Set up browser filters</summary>
-            <p id="setup-help" class="hint"></p>
-            <input id="extension-path" readonly aria-label="Study filters path" onclick="this.select()">
-          </details>
         </div>
+        <section id="site-cleanup" aria-labelledby="cleanup-heading">
+          <h3 id="cleanup-heading">Study session cleanup</h3>
+          <p class="hint">Hide distracting features on the sites you choose while keeping their main tools available.</p>
+          <div class="cleanup-buttons">
+            <button type="button" id="cleanup-youtube" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg><span>YouTube</span><small aria-hidden="true">Off</small></button>
+            <button type="button" id="cleanup-reddit" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 0C5.373 0 0 5.373 0 12c0 3.314 1.343 6.314 3.515 8.485l-2.286 2.286C.775 23.225 1.097 24 1.738 24H12c6.627 0 12-5.373 12-12S18.627 0 12 0Zm4.388 3.199c1.104 0 1.999.895 1.999 1.999 0 1.105-.895 2-1.999 2-.946 0-1.739-.657-1.947-1.539v.002c-1.147.162-2.032 1.15-2.032 2.341v.007c1.776.067 3.4.567 4.686 1.363.473-.363 1.064-.58 1.707-.58 1.547 0 2.802 1.254 2.802 2.802 0 1.117-.655 2.081-1.601 2.531-.088 3.256-3.637 5.876-7.997 5.876-4.361 0-7.905-2.617-7.998-5.87-.954-.447-1.614-1.415-1.614-2.538 0-1.548 1.255-2.802 2.803-2.802.645 0 1.239.218 1.712.585 1.275-.79 2.881-1.291 4.64-1.365v-.01c0-1.663 1.263-3.034 2.88-3.207.188-.911.993-1.595 1.959-1.595Zm-8.085 8.376c-.784 0-1.459.78-1.506 1.797-.047 1.016.64 1.429 1.426 1.429.786 0 1.371-.369 1.418-1.385.047-1.017-.553-1.841-1.338-1.841Zm7.406 0c-.786 0-1.385.824-1.338 1.841.047 1.017.634 1.385 1.418 1.385.785 0 1.473-.413 1.426-1.429-.046-1.017-.721-1.797-1.506-1.797Zm-3.703 4.013c-.974 0-1.907.048-2.77.135-.147.015-.241.168-.183.305.483 1.154 1.622 1.964 2.953 1.964 1.33 0 2.47-.81 2.953-1.964.057-.137-.037-.29-.184-.305-.863-.087-1.795-.135-2.769-.135Z"/></svg><span>Reddit</span><small aria-hidden="true">Off</small></button>
+            <button type="button" id="cleanup-github" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg><span>GitHub</span><small aria-hidden="true">Off</small></button>
+            <button type="button" id="cleanup-pinterest" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12.017 0C5.396 0 .029 5.367.029 11.987c0 5.079 3.158 9.417 7.618 11.162-.105-.949-.199-2.403.041-3.439.219-.937 1.406-5.957 1.406-5.957s-.359-.72-.359-1.781c0-1.663.967-2.911 2.168-2.911 1.024 0 1.518.769 1.518 1.688 0 1.029-.653 2.567-.992 3.992-.285 1.193.6 2.165 1.775 2.165 2.128 0 3.768-2.245 3.768-5.487 0-2.861-2.063-4.869-5.008-4.869-3.41 0-5.409 2.562-5.409 5.199 0 1.033.394 2.143.889 2.741.099.12.112.225.085.345-.09.375-.293 1.199-.334 1.363-.053.225-.172.271-.401.165-1.495-.69-2.433-2.878-2.433-4.646 0-3.776 2.748-7.252 7.92-7.252 4.158 0 7.392 2.967 7.392 6.923 0 4.135-2.607 7.462-6.233 7.462-1.214 0-2.354-.629-2.758-1.379l-.749 2.848c-.269 1.045-1.004 2.352-1.498 3.146 1.123.345 2.306.535 3.55.535 6.607 0 11.985-5.365 11.985-11.987C23.97 5.39 18.592.026 11.985.026L12.017 0z"/></svg><span>Pinterest</span><small aria-hidden="true">Off</small></button>
+            <button type="button" id="cleanup-discord" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z"/></svg><span>Discord</span><small aria-hidden="true">Off</small></button>
+          </div>
+        </section>
+        <section id="site-settings" aria-labelledby="site-heading">
+          <h2 id="site-heading">Website permissions</h2>
+          <p class="hint">Rules apply in the study browser while the timer runs. Your changes carry over to future sessions.</p>
+          <label for="site-query">Search websites or paste a link</label>
+          <input id="site-query" type="search" placeholder="Domain or page address" autocomplete="off" spellcheck="false">
+          <p id="site-verdict" class="hint"></p>
+          <div class="site-actions">
+            <select id="site-scope" aria-describedby="scope-help" aria-label="Rule applies to"><option value="page">Only this page</option><option value="domain">Entire website</option></select>
+            <button id="site-allow" type="button">Allow</button><button id="site-block" type="button">Block</button>
+          </div>
+          <p id="scope-help" class="hint"></p>
+          <p id="site-message" class="status" role="status"></p>
+          <label for="site-filter">Show</label>
+          <select id="site-filter"><option value="all">All websites</option><option value="blocked">Blocked</option><option value="allowed">Allowed</option><option value="custom">My rules</option></select>
+          <p id="site-count" class="hint" aria-live="polite"></p>
+          <ul id="site-list"></ul>
+          <div class="site-actions"><button type="button" id="site-prev">Previous</button><button type="button" id="site-next">Next</button></div>
+
+        </section>
       </section>
       <section class="chapter" id="controls" aria-labelledby="controls-heading" hidden>
-        <h2 id="controls-heading">Apps to minimize</h2>
-        <p class="hint">Choose which apps to minimize during a session. The study browser stays available.</p>
+        <h2 id="controls-heading">Your apps</h2>
+        <p class="hint">Choose which apps to block during a study session. Click a row to switch between Allowed and Blocked.</p>
         <div class="app-tools">
-          <label><input type="checkbox" id="auto-scan" checked> Automatically find installed apps</label>
-          <p class="hint">Opening App controls checks for known apps on this device. Scan results stay on this device.</p>
           <div class="app-actions">
-            <button type="button" id="scan">Refresh installed apps</button>
-            <button type="button" id="add-app">Add an app to minimize…</button>
+            <button type="button" id="scan">Scan for apps</button>
+            <button type="button" id="add-app">Add an app to block…</button>
+          </div>
+          <div class="app-actions">
+            <select id="app-group" aria-label="App group"><option value="suggested">Suggested apps</option><option value="messaging">Messaging</option><option value="streaming">Streaming</option></select>
+            <button type="button" id="recommend">Block suggested apps</button>
           </div>
           <p class="status" role="status" id="app-scan-status"></p>
+
+          <p id="app-save-status" class="hint" role="status"></p>
           <label for="app-search">Search apps</label>
-          <input type="search" id="app-search" placeholder="App name or category" autocomplete="off" spellcheck="false">
+          <input type="search" id="app-search" placeholder="Search your apps" autocomplete="off" spellcheck="false">
         </div>
-        <div class="apps" id="apps"></div>
+        <label for="app-filter">Show</label>
+        <select id="app-filter"><option value="all">Your apps · blocked first</option><option value="minimize">Blocked during sessions</option><option value="allow">Allowed</option><option value="custom">Added by you</option><option value="group">Selected app group</option></select>
+        <details id="app-advanced"><summary>Advanced</summary>
+          <label><input type="checkbox" id="app-helpers"> Show background tools, helpers, and unrecognized apps</label>
+        </details>
+        <p id="app-count" class="hint" aria-live="polite"></p>
+        <ul id="apps" aria-label="Application rules"></ul>
+        <div class="site-actions"><button type="button" id="app-prev">Previous</button><button type="button" id="app-next">Next</button></div>
       </section>
       <section class="chapter" id="settings" aria-label="Settings" hidden>
         <div class="settings-fields" id="settings-overview">
           <h2>Settings</h2>
-          <button type="button" id="settings-sites">Website permissions</button>
           <label class="setting">Appearance
             <select id="theme">
               <option value="system">System</option>
@@ -129,39 +162,20 @@
               <p id="noise-status" class="hint" role="status"></p>
             </fieldset>
           </div>
-          <label class="setting">Study browser
-            <select id="study-browser" aria-describedby="browser-choice-help" disabled>
-              <option value="">System default</option>
-            </select>
-          </label>
+          <h3>Developer mode</h3>
+          <label><input id="developer-mode" type="checkbox" checked> Show “Quit immediately” in the exit prompt</label>
+          <h3>Firefox study profile</h3>
           <p id="browser-choice-help" class="hint"></p>
-          <button type="button" id="install-firefox" hidden>Install Firefox for study</button>
+          <label for="profile-location">Profile folder</label>
+          <div class="profile-path"><input id="profile-location" readonly onclick="this.select()"><button type="button" id="copy-profile">Copy path</button></div>
+          <div class="profile-actions">
+          <button type="button" id="install-firefox">Set up Firefox…</button>
+          <button type="button" id="import-passwords" disabled>Import passwords…</button>
+          <button type="button" id="reset-profile">Reset study profile…</button>
+          </div>
+          <p id="reset-status" class="status" role="status"></p>
           <button class="text-link" type="button" id="about-open" aria-controls="about">About →</button>
         </div>
-        <section id="site-settings" aria-labelledby="site-heading" hidden>
-          <button type="button" class="text-link" id="sites-back">← Settings</button>
-          <h2 id="site-heading">Website permissions</h2>
-          <p class="hint">Rules apply in the study browser while the timer runs. Your changes carry over to future sessions.</p>
-          <label for="site-query">Search websites or paste a link</label>
-          <input id="site-query" type="search" placeholder="Domain or page address" autocomplete="off" spellcheck="false">
-          <p id="site-verdict" class="hint"></p>
-          <div class="site-actions">
-            <select id="site-scope" aria-label="Rule applies to"><option value="page">Exact page</option><option value="domain">Whole site and subdomains</option></select>
-            <button id="site-allow" type="button">Allow</button><button id="site-block" type="button">Block</button>
-          </div>
-          <p id="site-message" class="status" role="status"></p>
-          <label for="site-filter">Show</label>
-          <select id="site-filter"><option value="all">All websites</option><option value="blocked">Blocked</option><option value="allowed">Allowed</option><option value="custom">My rules</option></select>
-          <p id="site-count" class="hint" aria-live="polite"></p>
-          <ul id="site-list"></ul>
-          <div class="site-actions"><button type="button" id="site-prev">Previous</button><button type="button" id="site-next">Next</button></div>
-          <fieldset id="site-cleanup"><legend>Study session cleanup</legend>
-            <label><input id="debloat" type="checkbox"> Enable page cleanup</label>
-            <p class="hint">Hide distracting elements during sessions. Cleanup also applies on supported X and Discord pages.</p>
-            <label><input type="checkbox" id="cleanup-youtube"> Hide distractions on YouTube</label>
-            <label><input type="checkbox" id="cleanup-reddit"> Hide distractions on Reddit</label>
-          </fieldset>
-        </section>
         <section id="about" aria-labelledby="about-heading" hidden>
           <div class="about-heading">
             <button class="text-link" type="button" id="about-back">← Settings</button>
@@ -170,7 +184,7 @@
           <figure class="about-plate">
             <figcaption>
               {{ABOUT_WORDMARK}}
-              <p class="about-name">Academic · Enhancement · Wizaard</p>
+              <p class="about-name">Academic · Enhancement · Wizard</p>
               <p class="about-version">Version {{APP_VERSION}}</p>
             </figcaption>
             <img src="about-wizard.png" width="320" height="320" alt="The pixel-art wizard writes in his red book with a quill.">
@@ -180,7 +194,7 @@
     </main>
     <footer class="colophon">
       <div id="app-controls-permission" hidden>
-        <p class="status" role="status">App controls need Accessibility permission for this copy of Study Assistant.</p>
+        <p class="status" role="status">App controls need Accessibility permission for this copy of Academic Enhancement Wizard.</p>
         <button id="accessibility-settings" type="button">Open Accessibility settings</button>
       </div>
       <p id="notice" role="status"></p>
@@ -188,6 +202,25 @@
   </div>
   </div>
 
+  <dialog id="quit-dialog" aria-labelledby="quit-title" aria-describedby="quit-help">
+    <h2 id="quit-title">Are you sure you want to quit?</h2>
+    <p id="quit-help">Hover over the button to count toward one minute. Moving away pauses the countdown. You can also hold Space or Enter with the button focused.</p>
+    <p id="quit-session" hidden>Quitting will end your current study session.</p>
+    <progress id="quit-progress" max="60" value="0" aria-label="Quit countdown progress"></progress>
+    <div class="site-actions"><button id="stay" autofocus>Stay here</button><button id="hold-quit" aria-describedby="quit-help">Hover to quit</button> <span id="quit-countdown" aria-hidden="true">60s left</span></div>
+    <button class="text-link" id="dev-quit" hidden>Developer mode · Quit immediately</button>
+  </dialog>
+  <dialog id="reset-dialog" aria-labelledby="reset-title" aria-describedby="reset-help">
+    <h2 id="reset-title">Start with a blank study profile?</h2>
+    <p id="reset-help">This permanently deletes your study bookmarks, history, saved tabs, passwords and add-ons. Your personal Firefox profile stays separate.</p>
+    <form method="dialog"><button value="cancel" autofocus>Cancel</button> <button value="reset">Delete and start fresh</button></form>
+  </dialog>
+  <dialog id="profile-wizard" aria-labelledby="wizard-title">
+    <h2 id="wizard-title">Set up your study browser</h2>
+    <p id="wizard-copy"></p>
+    <p class="hint" id="wizard-detail"></p>
+    <form method="dialog"><button value="cancel" autofocus>Cancel</button> <button class="primary" id="wizard-go" value="continue">Continue</button></form>
+  </dialog>
   <dialog id="completion" aria-labelledby="completion-title" aria-describedby="study-finished break-length break-invitation">
     <img src="study-break.png" alt="The wizard’s book rests face down beside the starry hat." class="break-art">
     <h2 id="completion-title">Nicely done!</h2>
@@ -205,7 +238,7 @@
   <script>
 const get=id=>document.getElementById(id);
 function showAbout(show, moveFocus=false){
-  get("site-settings").hidden=true;
+
   get("settings-overview").hidden=show;
   get("about").hidden=!show;
   if(moveFocus)get(show?"about-back":"about-open").focus();
@@ -221,12 +254,13 @@ for(const page of pages)page.onclick=()=>{
     else item.removeAttribute("aria-current");
   }
   if(page.dataset.page==="settings")showAbout(false);
-  if(page.dataset.page==="controls")send("appcontrols");
+  if(page.dataset.page==="filters")studySites.open();
+  if(page.dataset.page==="controls")send("appsopened");
+
 };
 const send=(type,fields={})=>window.ipc.postMessage(JSON.stringify({type,...fields}));
 function addLinks(text){
-  const urls=text.split(/\r?\n/).map(line=>line.trim()).filter(Boolean);
-  send("addlinks",{urls});
+  send("addlinks",{text});
 }
 get("add-links").onclick=()=>addLinks(get("link-input").value);
 get("link-input").onkeydown=event=>{
@@ -245,26 +279,42 @@ linkBox.ondragover=event=>{
 linkBox.ondrop=event=>{
   event.preventDefault();
   const data=event.dataTransfer;
-  const uris=data.getData("text/uri-list").split(/\r?\n/).filter(line=>line && !line.startsWith("#"));
-  linkBox.open=true;
-  get("link-input").value=uris.join("\n")||data.getData("text/plain");
+  const uris=data.getData("text/uri-list").split(/\r?\n/).map(line=>line.trim())
+    .filter(line=>line && !line.startsWith("#"));
+  get("link-input").value=uris.map(uri=>uri.includes(",")?'"'+uri+'"':uri).join("\n")||data.getData("text/plain");
   addLinks(get("link-input").value);
 };
-window.showTemporaryLinks=(links,message,clearInput)=>{
-  get("link-count").textContent=links.length?" ("+links.length+")":"";
+window.showTemporaryLinks=(links,message,clearInput,rejected)=>{
   if(clearInput)get("link-input").value="";
   const list=get("link-list");
+  const scrollTop=list.scrollTop;
+  const focusedRow=list.contains(document.activeElement) ? document.activeElement.closest("li") : null;
+  const focusedIndex=focusedRow ? Array.prototype.indexOf.call(list.children,focusedRow) : -1;
   list.replaceChildren();
   for(const url of links){
     const item=document.createElement("li"), address=document.createElement("span"), remove=document.createElement("button");
     address.textContent=url;
     remove.type="button";
+    remove.className="text-link";
     remove.textContent="Remove";
     remove.setAttribute("aria-label","Remove "+url);
     remove.onclick=()=>send("removelink",{url});
     item.append(address,remove);
     list.append(item);
   }
+  list.scrollTop=scrollTop;
+  if(focusedIndex>=0){
+    const next=list.children[Math.min(focusedIndex,list.children.length-1)]?.querySelector("button");
+    (next||get("link-input")).focus({preventScroll:true});
+  }
+  const errors=get("link-errors");
+  errors.replaceChildren();
+  for(const entry of rejected){
+    const item=document.createElement("li");
+    item.textContent=entry;
+    errors.append(item);
+  }
+  errors.hidden=!rejected.length;
   get("link-status").textContent=message;
 };
 const sound=studySound((enabled,volume)=>send("brownnoise",{enabled,volume}));
@@ -279,17 +329,91 @@ get("window-drag").ondblclick=()=>send("maximize");
 let prefs={},isActive=false,seconds=0,browserHelp="",installingFirefox=false;
 let firefoxFilters=false, setupFirefox=false;
 get("theme").onchange=()=>{scope=get("theme").value;appearance();send("theme",{theme:scope})};
-get("study-browser").onchange=()=>send("browser",{browser:get("study-browser").value||null});
-get("install-firefox").onclick=()=>send("installfirefox");
-function browserChoiceState(){
-  get("study-browser").disabled=isActive||installingFirefox||get("study-browser").options.length<2;
-  get("install-firefox").disabled=isActive||installingFirefox;
-  get("browser-choice-help").textContent=isActive?"End the session to change the study browser.":browserHelp;
+let profileExists=false, importing=false, onboardingShown=false, signedFilters=false;
+function openWizard(passwords=false){
+  if(get("profile-wizard").open)return;
+  importing=passwords;
+  get("wizard-title").textContent=passwords?"Import passwords into the study profile":"Set up your study browser";
+  get("wizard-copy").textContent=passwords?"In the Firefox study window, open Passwords from the menu. Choose the three-dot menu, then Import from a File and select your password CSV.":setupFirefox?"We’ll install Firefox and create a separate browser profile for studying.":profileExists?"Open your separate study profile.":"We’ll create a separate study profile using the Firefox already on this computer.";
+  get("wizard-detail").textContent=passwords?"Firefox handles the import. A password CSV is readable by anyone with the file. Delete it after importing.":signedFilters?"Website blocking and cleanup are set up in the study profile.":"Website blocking is unavailable in this build. You can still use the timer and study profile.";
+  get("wizard-go").textContent=passwords||profileExists?"Open study profile":setupFirefox?"Install Firefox":"Create study profile";
+  get("profile-wizard").showModal();
 }
+get("install-firefox").onclick=()=>openWizard();
+get("reset-profile").onclick=()=>{get("reset-dialog").returnValue="";get("reset-dialog").showModal()};
+get("reset-dialog").onclose=()=>{if(get("reset-dialog").returnValue==="reset")send("resetprofile")};
+window.profileResetStatus=message=>{get("reset-status").textContent=message};
+get("import-passwords").onclick=()=>openWizard(true);
+get("profile-wizard").onclose=()=>{
+  if(get("profile-wizard").returnValue==="continue")send(importing?"importpasswords":setupFirefox?"installfirefox":"open");
+  get("profile-wizard").returnValue="";
+};
+function browserChoiceState(){
+  get("install-firefox").disabled=installingFirefox;
+  get("import-passwords").disabled=setupFirefox||installingFirefox;
+  get("browser-choice-help").textContent=browserHelp;
+}
+const unit=get("duration-unit"), amount=get("minutes");
+function updateLimit(){
+  amount.max=String(43200/Number(unit.value));
+  if(amount.valueAsNumber>Number(amount.max))amount.value=amount.max;
+}
+unit.onchange=()=>{updateLimit();clock()};
+const quit=get("quit-dialog"), hold=get("hold-quit");
+let heldAt=null, elapsedHold=0, holdTimer=0, holdInput=null;
+function renderQuitCountdown(){
+  const elapsed=Math.min(60,elapsedHold+(heldAt===null?0:(performance.now()-heldAt)/1000));
+  get("quit-progress").value=elapsed;
+  get("quit-countdown").textContent=Math.ceil(60-elapsed)+"s left";
+  return elapsed;
+}
+window.pauseQuitHold=()=>{
+  if(heldAt!==null){
+    elapsedHold=Math.min(60,elapsedHold+(performance.now()-heldAt)/1000);
+    send("pausequithold");
+  }
+  heldAt=null; holdInput=null; clearInterval(holdTimer);
+  renderQuitCountdown();
+};
+function beginHold(input){
+  if(heldAt!==null || !quit.open || !document.hasFocus())return;
+  holdInput=input;
+  heldAt=performance.now(); send("beginquithold");
+  holdTimer=setInterval(()=>{
+    if(renderQuitCountdown()>=60)send("confirmquit");
+  },100);
+}
+window.promptQuit=dev=>{
+  if(quit.open)return;
+  get("dev-quit").hidden=!dev;get("quit-session").hidden=!isActive;
+  quit.showModal();get("stay").focus();
+};
+hold.onpointerenter=hold.onpointermove=e=>{if(e.pointerType==="mouse")beginHold("mouse")};
+hold.onpointerdown=e=>{if(e.pointerType!=="mouse" && e.isPrimary)beginHold(e.pointerId)};
+hold.onpointerleave=hold.onpointercancel=e=>{
+  if(holdInput==="mouse" && e.pointerType==="mouse" || holdInput===e.pointerId)pauseQuitHold();
+};
+hold.onpointerup=e=>{if(holdInput===e.pointerId)pauseQuitHold()};
+hold.onkeydown=e=>{
+  if(e.key===" " || e.key==="Enter"){e.preventDefault();if(!e.repeat)beginHold(e.key)}
+};
+hold.onkeyup=e=>{
+  if(e.key===" " || e.key==="Enter"){e.preventDefault();if(holdInput===e.key)pauseQuitHold()}
+};
+hold.onblur=()=>{if(holdInput===" " || holdInput==="Enter")pauseQuitHold()};
+window.addEventListener("blur",pauseQuitHold);
+document.addEventListener("visibilitychange",()=>{if(document.hidden)pauseQuitHold()});
+quit.onclose=()=>{
+  pauseQuitHold(); elapsedHold=0; renderQuitCountdown(); send("dismissquit");
+};
+get("stay").onclick=()=>quit.close();
+get("dev-quit").onclick=()=>send("developerquit");
+get("developer-mode").onchange=()=>send("developermode",{enabled:get("developer-mode").checked});
 function clock(){
-  const s=isActive?seconds:Math.max(0,Number(get("minutes").value)||0)*60;
+  const s=isActive?seconds:Math.min(43200,Math.max(0,amount.valueAsNumber||0)*Number(unit.value))*60;
   const timer=get("clock");
-  timer.textContent=Math.floor(s/60)+":"+String(s%60).padStart(2,"0");
+  timer.textContent=(s>=3600?Math.floor(s/3600)+":"+String(Math.floor(s/60)%60).padStart(2,"0"):Math.floor(s/60))+":"+String(Math.floor(s%60)).padStart(2,"0");
+  timer.classList.toggle("long-clock",s>=3600);
   if(isActive && get("blur-timer").checked) timer.tabIndex=0;
   else timer.removeAttribute("tabindex");
 }
@@ -299,55 +423,41 @@ window.restoreSettings=settings=>{
   sound.restore(settings.brown_noise,settings.noise_volume);
   get("blur-timer").checked=settings.blur_timer;
   get("remember-tabs").checked=settings.remember_tabs;
-  prefs=settings;get("minutes").value=settings.minutes;get("debloat").checked=settings.debloat;
+  get("developer-mode").checked=settings.developer_mode;
+  if(!Object.keys(prefs).length || prefs.minutes!==settings.minutes){
+    unit.value=settings.minutes>=60 && settings.minutes%60===0?"60":"1";
+    amount.value=settings.minutes/Number(unit.value);updateLimit();
+  }
+  prefs=settings;
   studySites.restore(settings);
   scope=settings.theme;get("theme").value=scope;appearance();
   window.restoreAppChoices(settings);
   clock();
 };
-window.restoreBrowserSettings=(preferred,windowsDefault,installed,browser,filtersPath,canInstallFirefox,installing,installHelp)=>{
-  const select=get("study-browser");
-  const available=installed.some(([id])=>id===preferred);
-  select.replaceChildren(new Option(windowsDefault?"System default ("+windowsDefault+")":"System default",""));
-  for(const [id,name] of installed)select.add(new Option(name,id));
-  setupFirefox=preferred==="firefox" && !available && canInstallFirefox;
-  if(setupFirefox)select.add(new Option("Firefox (setup required)","firefox"));
-  select.value=available||setupFirefox?preferred:"";
-  browserHelp=installing?installHelp:setupFirefox?"Set up Firefox once to use your study profile.":preferred&&!available
-    ? "Your saved browser is unavailable. "+(browser?"Using "+browser+".":"Choose an installed browser.")
-    : !installed.length ? "Install LibreWolf, Firefox, Chrome, Edge, or Brave to use a study browser."
-    : !windowsDefault && !preferred ? "Choose an installed browser to open a study profile." : "";
+window.restoreBrowserSettings=(browser,filtersPath,installing,exists,location)=>{
+  if(location)get("profile-location").value=location;
+  get("reset-profile").disabled=!exists || installing;
+  profileExists=exists;
+  setupFirefox=!browser;
+  signedFilters=Boolean(filtersPath?.toLowerCase().endsWith(".xpi"));
   installingFirefox=installing;
-  const install=get("install-firefox");
-  install.hidden=!canInstallFirefox;
-  install.textContent=installing?"Installing Firefox…":"Install Firefox for study";
+  browserHelp=installing?"Downloading and installing Firefox…":setupFirefox?"Firefox is needed for the study browser.":exists?"Your study profile is separate from your personal Firefox profile.":"Firefox is installed. Set up a separate study profile to get started.";
+  get("install-firefox").textContent=installing?"Installing Firefox…":exists?"Open study profile…":"Set up Firefox…";
   browserChoiceState();
-  get("browser-name").textContent=browser?browser+" study profile":"Study browser";get("open").disabled=installing||(!browser&&!setupFirefox);
+  get("browser-name").textContent=browser?"Firefox study profile":"Firefox setup required";
+  get("open").disabled=installing;
   firefoxFilters=browser==="Firefox";
-  get("setup").hidden=!filtersPath;get("extension-path").value=filtersPath||"";
-  if(firefoxFilters && filtersPath?.endsWith(".xpi")){
-    get("setup-help").textContent="In the Firefox study window, open Add-ons and themes. From the gear menu, choose Install Add-on From File, select this file, then click Add. This setup only takes one install.";
-  }else if(firefoxFilters){
-    get("setup-help").textContent="A signed add-on is required for permanent setup. To test the filters, open about:debugging#/runtime/this-firefox in the study window, choose Load Temporary Add-on, and select this file. The temporary add-on lasts until Firefox closes.";
-  }else if(filtersPath?.endsWith(".json")){
-    get("setup-help").textContent="Filters normally load automatically. For manual setup, open about:debugging#/runtime/this-firefox in the study profile, choose Load Temporary Add-on, and select this file.";
-  }else{
-    get("setup-help").textContent="In the study browser, enable Developer mode, choose Load unpacked, and select this folder once.";
+  if(!onboardingShown && !installing){
+    onboardingShown=true;
+    if(!exists || !browser)openWizard();
   }
-};
-get("firefox-filter-setup").onclick=()=>{
-  document.querySelector('[data-page="filters"]').click();
-  get("setup").open=true;
-  get("setup").querySelector("summary").focus();
 };
 window.browserStatus=(connected,started)=>{
   const needsFirefoxSetup=firefoxFilters && started && !connected;
-  get("browser-status").textContent=connected?"Study filters connected."
-    :needsFirefoxSetup?"Website blocking is off. Set up the Firefox add-on in your study profile."
-    :started?"Waiting for study filters. Website blocking starts when connected.":"Open the study profile to connect its filters.";
-  get("firefox-filter-setup").hidden=!needsFirefoxSetup;
-  if(started&&!connected)get("setup").open=true;
-  if(connected)get("setup").open=false;
+  get("browser-status").textContent=connected?"Website blocking is ready."
+    :!signedFilters?"Website blocking is unavailable in this build."
+    :needsFirefoxSetup?"Connecting website blocking. If this persists, close the study browser and reopen it from here."
+    :"Open your study browser to connect website blocking.";
   get("open").textContent=setupFirefox?(installingFirefox?"Setting up Firefox…":"Set up Firefox"):(connected || (started && firefoxFilters))?"Show study browser":"Open study browser";
 };
 function showCompletion(completed){
@@ -367,22 +477,15 @@ window.sessionState=(s,paused,note,completed)=>{seconds=s;isActive=s>0;sound.ses
 window.notice=text=>{get("notice").textContent=text;clearTimeout(window.flash);window.flash=setTimeout(()=>get("notice").textContent="",5500)};
 window.appControlsPermission=allowed=>{get("app-controls-permission").hidden=allowed};
 get("accessibility-settings").onclick=()=>send("accessibilitysettings");
-get("minutes").oninput=clock;get("start").onclick=()=>{if(get("minutes").reportValidity())send("start",{minutes:get("minutes").valueAsNumber})};
-get("open").onclick=()=>send("open");get("end").onclick=()=>send("end");get("pause").onclick=()=>send("pause");
+get("minutes").oninput=()=>{updateLimit();clock()};get("start").onclick=()=>{if(get("minutes").reportValidity())send("start",{minutes:amount.valueAsNumber*Number(unit.value)})};
+get("open").onclick=()=>setupFirefox||!profileExists?openWizard():send("open");get("end").onclick=()=>send("end");get("pause").onclick=()=>send("pause");
 get("remember-tabs").onchange=()=>send("remembertabs",{enabled:get("remember-tabs").checked});
-get("debloat").onchange=()=>{
-  const enabled=get("debloat").checked;
-  for(const site of ["youtube","reddit"])get("cleanup-"+site).disabled=!enabled;
-  send("debloat",{enabled});
+get("copy-profile").onclick=async()=>{
+  const field=get("profile-location");
+  try { await navigator.clipboard.writeText(field.value); }
+  catch { field.focus();field.select();if(!document.execCommand("copy")){get("reset-status").textContent="Select and copy the folder path.";return;} }
+  get("reset-status").textContent="Folder path copied.";
 };
-
-get("settings-sites").onclick=get("filters-sites").onclick=()=>{
-  document.querySelector('[data-page="settings"]').click();
-  get("settings-overview").hidden=true;
-  get("site-settings").hidden=false;
-  studySites.open();
-};
-get("sites-back").onclick=()=>{showAbout(false);get("settings-sites").focus()};
 
 send("ready");
 </script></body></html>

@@ -1,9 +1,28 @@
 #import <AppKit/AppKit.h>
+#import <objc/runtime.h>
 #import <ApplicationServices/ApplicationServices.h>
 #import <dispatch/dispatch.h>
 #include <string.h>
 #include <sys/sysctl.h>
 
+// Route Dock/menu Quit through the same Tao window-close event as the title bar.
+void studyGuardMenuQuit(void) {
+    Class cls = object_getClass(NSApp.delegate);
+    SEL sel = @selector(applicationShouldTerminate:);
+    if (!cls || class_getInstanceMethod(cls,sel)) return;
+    struct objc_method_description method = protocol_getMethodDescription(@protocol(NSApplicationDelegate), sel, NO, YES);
+    IMP handler = imp_implementationWithBlock(^NSApplicationTerminateReply(id delegate, NSApplication *application) {
+        for (NSWindow *window in application.windows) {
+            if (!window.canBecomeKeyWindow || ![window.delegate respondsToSelector:@selector(windowShouldClose:)]) continue;
+            [window deminiaturize:nil];
+            [window makeKeyAndOrderFront:nil];
+            [window.delegate windowShouldClose:window];
+            return NSTerminateCancel;
+        }
+        return NSTerminateNow;
+    });
+    if (!class_addMethod(cls,sel,handler,method.types)) imp_removeBlock(handler);
+}
 static int copyString(NSString *value, char *out, size_t size) {
     const char *s = value.UTF8String;
     return s && strlcpy(out, s, size) < size;
@@ -13,6 +32,26 @@ int studyAppPath(const char *bundle, char *out, size_t size) {
         NSURL *url = [NSWorkspace.sharedWorkspace URLForApplicationWithBundleIdentifier:@(bundle)];
         return url && copyString([NSBundle bundleWithURL:url].executablePath,out,size);
     }
+}
+int studyAppIcon(const char *path, char *out, size_t size) {
+    @autoreleasepool {
+        NSString *file = @(path);
+        if (![NSFileManager.defaultManager fileExistsAtPath:file]) return 0;
+        NSImage *icon = [NSWorkspace.sharedWorkspace iconForFile:file];
+        if (!icon) return 0;
+        NSBitmapImageRep *rep = [[NSBitmapImageRep alloc] initWithBitmapDataPlanes:NULL pixelsWide:32 pixelsHigh:32 bitsPerSample:8 samplesPerPixel:4 hasAlpha:YES isPlanar:NO colorSpaceName:NSDeviceRGBColorSpace bytesPerRow:0 bitsPerPixel:0];
+        NSGraphicsContext *ctx = [NSGraphicsContext graphicsContextWithBitmapImageRep:rep];
+        if (!ctx) return 0;
+        [NSGraphicsContext saveGraphicsState];
+        [NSGraphicsContext setCurrentContext:ctx];
+        [icon drawInRect:NSMakeRect(0,0,32,32) fromRect:NSZeroRect operation:NSCompositingOperationCopy fraction:1.0];
+        [NSGraphicsContext restoreGraphicsState];
+        NSData *png = [rep representationUsingType:NSBitmapImageFileTypePNG properties:@{}];
+        return copyString([png base64EncodedStringWithOptions:0],out,size);
+    }
+}
+int studyInstalledBundleId(const char *path, char *out, size_t size) {
+    @autoreleasepool { return copyString([NSBundle bundleWithPath:@(path)].bundleIdentifier,out,size); }
 }
 int studyDefault(char *out, size_t size) {
     @autoreleasepool {
@@ -40,7 +79,7 @@ int studyPickApplication(char *out, size_t size) {
     __block int result = 0;
     dispatch_async(dispatch_get_main_queue(), ^{
         NSOpenPanel *panel = [NSOpenPanel openPanel];
-        panel.title = @"Choose an app to minimize";
+        panel.title = @"Choose an app to block";
         panel.allowedFileTypes = @[@"app"];
         panel.canChooseFiles = YES;
         panel.canChooseDirectories = NO;

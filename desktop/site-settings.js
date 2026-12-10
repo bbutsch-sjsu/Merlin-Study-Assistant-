@@ -6,7 +6,13 @@ window.studySites = (() => {
   let domains = new Map();
   let pages = new Map();
   let page = 0;
-  const pageSize = 25;
+  const pageSize = 10;
+  const familiarSites = ["youtube.com", "reddit.com", "instagram.com", "tiktok.com", "discord.com",
+    "x.com", "facebook.com", "netflix.com", "twitch.tv", "snapchat.com", "linkedin.com", "pinterest.com"];
+  function showCleanup(button, enabled) {
+    button.setAttribute("aria-pressed", String(enabled));
+    button.querySelector("small").textContent = enabled ? "On" : "Off";
+  }
 
   function inherited(host, choices) {
     while (host) {
@@ -36,6 +42,10 @@ window.studySites = (() => {
       } catch {}
     }
     const host = target?.hostname.replace(/\.$/, "");
+    const exampleHost = host || "example.com";
+    el("scope-help").textContent = el("site-scope").value === "page"
+      ? "Applies only to " + (target?.href || "https://example.com/lesson") + ". Other pages keep their rules."
+      : "Covers every page on " + exampleHost + " and sites under it, such as learn." + exampleHost + ".";
     const parent = host && inherited(host, catalog);
     const verdict = target && (pages.get(target.href) ?? inherited(host, domains) ?? parent?.blocked ?? false);
     el("site-verdict").textContent = target ? (verdict ? "Blocked" : "Allowed") + " during study sessions" +
@@ -96,29 +106,34 @@ window.studySites = (() => {
     message("");
     render();
   };
+  el("site-scope").onchange = render;
   el("site-filter").onchange = () => { page = 0; render(); };
-  for (const site of ["youtube", "reddit"]) {
+  for (const site of ["youtube", "reddit", "github", "pinterest", "discord"]) {
     const toggle = el("cleanup-" + site);
-    toggle.onchange = () => send("sitecleanup", {site, enabled: toggle.checked});
+    toggle.onclick = () => {
+      const enabled = toggle.getAttribute("aria-pressed") !== "true";
+      showCleanup(toggle, enabled);
+      send("sitecleanup", {site, enabled});
+    };
   }
   return {
     message,
     open() {
       if (!catalog) send("opencatalog");
       else render();
-      el("site-query").focus();
+
     },
     restore(settings) {
       domains = new Map(Object.entries(settings.domain_rules));
       pages = new Map(Object.entries(settings.page_rules));
-      for (const site of ["youtube", "reddit"]) {
-        el("cleanup-" + site).checked = settings[site + "_cleanup"];
-        el("cleanup-" + site).disabled = !settings.debloat;
+      for (const site of ["youtube", "reddit", "github", "pinterest", "discord"]) {
+        showCleanup(el("cleanup-" + site), settings[site + "_cleanup"]);
       }
       render();
     },
     load(entries) {
-      catalog = new Map(entries.map(entry => [entry.domain, entry]));
+      const byDomain = new Map(entries.map(entry => [entry.domain, entry]));
+      catalog = new Map([...familiarSites.filter(host => byDomain.has(host)).map(host => [host, byDomain.get(host)]), ...byDomain]);
       render();
     },
     changed(address, scope, blocked, saved) {

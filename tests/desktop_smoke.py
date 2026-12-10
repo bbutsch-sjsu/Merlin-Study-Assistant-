@@ -113,8 +113,13 @@ class StudyPage(BaseHTTPRequestHandler):
 
 
 def run():
-    shortcut = "(New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path ([Environment]::GetFolderPath('Desktop')) 'Study Assistant - Rust Prototype.lnk')).TargetPath"
+    shortcut = "(New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path ([Environment]::GetFolderPath('Desktop')) 'Academic Enhancement Wizard.lnk')).TargetPath"
     exe = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(subprocess.check_output(["powershell", "-NoProfile", "-Command", shortcut], text=True).strip())
+    exe = exe.resolve(strict=True)
+    if exe.name.lower() != "study-assistant.exe" or not exe.is_file() or not all(
+        (exe.parent / name).is_file() for name in ("study-browser-link.exe", "WebView2Loader.dll", "browser/gecko/manifest.json")
+    ):
+        raise ValueError("Choose the executable in an extracted desktop release.")
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp, ExitStack() as cleanup, ThreadingHTTPServer(("127.0.0.1", 0), StudyPage) as server:
         root = Path(tmp)/"StudyAssistantPrototype/Desktop"
         threading.Thread(target=server.serve_forever, daemon=True).start()
@@ -234,8 +239,10 @@ def run():
                         raise AssertionError(r["result"]["exceptionDetails"])
                     return r["result"]["result"].get("value")
         try:
-            ui = connect("Study Assistant")
-            until(lambda: evaluate(ui, "document.querySelector('#study-browser').options.length>1"))
+            ui = connect("Academic Enhancement Wizard")
+            until(lambda: evaluate(ui, "document.querySelector('#browser-name').textContent === 'Firefox study profile'"))
+            assert evaluate(ui, "get('profile-wizard').open && get('wizard-go').textContent === 'Create study profile'")
+            evaluate(ui, "get('profile-wizard').querySelector('[value=cancel]').click()")
             assert not any(p.name().lower() in ("firefox.exe", "node.exe", "msedge.exe") for p in psutil.Process(proc.pid).children(recursive=True))
             # Native window ownership distinguishes the desktop app from a browser tab.
             user = ctypes.windll.user32
@@ -252,6 +259,14 @@ def run():
             assert hwnds, "Rust process must own the visible top-level window"
             e = lambda js: evaluate(ui, js)
             user.IsZoomed.argtypes = [wintypes.HWND]
+            assert e("get('developer-mode').checked")
+            e("get('duration-unit').value='60';get('duration-unit').dispatchEvent(new Event('change'));get('minutes').value=99999;get('minutes').dispatchEvent(new Event('input'))")
+            assert e("get('minutes').value==='720' && get('clock').textContent==='720:00:00' && get('clock').scrollWidth<=get('clock').clientWidth+1")
+            e("get('duration-unit').value='1';get('duration-unit').dispatchEvent(new Event('change'));get('minutes').value=25;get('minutes').dispatchEvent(new Event('input'))")
+            user.PostMessageW(hwnds[0], 0x0010, 0, 0)  # native WM_CLOSE
+            until(lambda:e("get('quit-dialog').open && !get('dev-quit').hidden"))
+            e("send('confirmquit');get('stay').click()")
+            until(lambda:e("!get('quit-dialog').open"))
             initial_width = e("innerWidth")
             e("document.querySelector('[data-window=maximize]').click()")
             until(lambda: user.IsZoomed(hwnds[0]))
@@ -266,7 +281,7 @@ def run():
             assert e("!get('about').hidden && get('settings-overview').hidden && document.activeElement === get('about-back')")
             assert e(r"/^Version \d+\.\d+\.\d+/.test(document.querySelector('.about-version').textContent)")
             assert e("getComputedStyle(document.querySelector('.about-wordmark')).backgroundColor === 'rgba(0, 0, 0, 0)'")
-            assert e("getComputedStyle(document.querySelector('.about-wordmark .fg5')).color === 'rgb(0, 0, 170)'")
+            assert e("getComputedStyle(document.querySelector('.about-wordmark .fg5')).color === 'rgb(64, 84, 209)'")
             until(lambda: e("document.querySelector('#about img').naturalWidth === 320"))
             e("get('about-back').click()")
             assert e("get('about').hidden && !get('settings-overview').hidden && document.activeElement === get('about-open')")
@@ -277,59 +292,129 @@ def run():
             assert e("getComputedStyle(document.querySelector('.contents')).display === 'flex'")
             e("get('theme').value='light';get('theme').dispatchEvent(new Event('change'))")
             assert e("document.documentElement.dataset.theme") == "light"
-            choices = e("[...get('study-browser').options].map(option => option.value)")
-            assert "librewolf" in choices
-            if "firefox" in choices:
-                e("get('study-browser').value='firefox';get('study-browser').dispatchEvent(new Event('change'))")
-                until(lambda: e("get('browser-name').textContent === 'Firefox study profile'"))
-            e("get('study-browser').value='librewolf';get('study-browser').dispatchEvent(new Event('change'))")
-            until(lambda: e("get('browser-name').textContent === 'LibreWolf study profile'"))
-            settings = json.loads((root/"settings.json").read_text())
-            assert (settings["theme"], settings["browser"]) == ("light", "librewolf")
+            assert not e("get('study-browser')")
+            # Simulate missing detection to cover dialog copy and cancellation without installing
+            # another Firefox over this test machine's browser. Restore native detection afterward.
+            e("restoreBrowserSettings(null,null,false,false); get('install-firefox').click()")
+            assert e("get('wizard-go').textContent === 'Install Firefox' && get('import-passwords').disabled")
+            e("get('profile-wizard').querySelector('[value=cancel]').click();send('ready')")
+            until(lambda: e("!get('import-passwords').disabled"))
+            e("get('install-firefox').click()")
+            assert e("get('profile-wizard').open && get('wizard-go').textContent === 'Create study profile'")
+            e("get('profile-wizard').querySelector('[value=cancel]').click()")
+            assert not (root/"Profiles/Firefox").exists()
+            e("get('install-firefox').click();get('wizard-go').click()")
+            profile = root/"Profiles/Firefox"
+            firefox = until(lambda: profile_processes(profile), 40)[0]
+            browser_exe = firefox.exe()
+            until(lambda: (profile/"places.sqlite").exists(), 40)
+            assert "MOZ_MARIONETTE" not in firefox.environ()
+            e("get('install-firefox').click();get('wizard-go').click()")
+            assert firefox in profile_processes(profile)
+            e("get('import-passwords').click()")
+            assert e("get('wizard-detail').textContent.includes('CSV')")
+            e("get('profile-wizard').querySelector('[value=cancel]').click()")
+            assert json.loads((root/"settings.json").read_text())["browser"] == "firefox"
+            # The test extension is unsigned. Load it only in this disposable Firefox process.
+            def close_fixture_profile():
+                # Firefox may hand off from its launcher to another parent PID. The
+                # profile path is unique to this test. Never close personal Firefox.
+                def closed():
+                    owners = profile_processes(profile)
+                    for parent in owners:
+                        with suppress(psutil.Error):
+                            children = parent.children(recursive=True)
+                            parent.terminate()
+                            for child in children:
+                                with suppress(psutil.Error): child.terminate()
+                    return not owners
+                until(closed, 20)
+            close_fixture_profile()
+            # Simulate a missing study profile without deleting any data; only this fixture is moved.
+            previous_profile = profile.with_name("PreviousFixture")
+            until(lambda: profile.rename(previous_profile), 20)
+            # The dashboard debounces duplicate launch requests for three seconds.
+            try:
+                until(lambda: not e("get('open').textContent.includes('Show study browser')"), 15)
+            except AssertionError:
+                print("Recovery diagnostics", profile.exists(), [p.pid for p in profile_processes(profile)], proc.poll(), e("[get('browser-status').textContent, get('notice').textContent, get('profile-wizard').open]"))
+                raise
+            e("get('install-firefox').click();get('wizard-go').click()")
+            recovered = until(lambda: profile_processes(profile), 40)[0]
+            until(lambda: (profile/"places.sqlite").exists(), 40)
+            assert (previous_profile/"places.sqlite").is_file()
+            close_fixture_profile()
+            def launch_fixture_browser():
+                since = str(int(time.time()*1000))
+                browser_env = dict(env, STUDY_ASSISTANT_DATA=str(root), MOZ_MARIONETTE="1",
+                                   MOZ_MARIONETTE_PREF_STATE_ACROSS_RESTARTS='{"marionette.port":0}')
+                subprocess.Popen([browser_exe, "-no-remote", "-profile", str(profile), "about:blank"], env=browser_env)
+                subprocess.run([release/"study-browser-link.exe", "--setup", profile, extension, since], check=True, timeout=45, env=browser_env)
+            launch_fixture_browser()
             # Observe only completion counts; keep the machine's installed app inventory private.
             e("""window.testScans = 0; let scanInFlight = false;
                 const renderInventory = window.appInventory;
-                window.appInventory = (catalog, installed, scanning, error) => {
+                window.appInventory = (catalog, installed, scanning, error, ...extra) => {
                     if (scanning) scanInFlight = true;
                     else if (scanInFlight) {
-                        if (installed !== null && !error) window.testScans++;
+                        if (installed !== null && !error) { window.testScans++; window.suggestedCount=extra[0].length; }
                         scanInFlight = false;
                     }
-                    renderInventory(catalog, installed, scanning, error);
+                    renderInventory(catalog, installed, scanning, error, ...extra);
                 };
                 document.querySelector('[data-page=controls]').click()""")
             assert e("!get('controls').hidden && get('session').hidden")
             until(lambda: e("testScans > 0"), 90)
-            assert e("get('apps').querySelectorAll('input[type=checkbox]').length > 8")
-            assert e("get('auto-scan').checked")
-            assert not e("get('apps').querySelector(':checked')")
-            e("get('auto-scan').click()")
-            until(lambda: json.loads((root/"settings.json").read_text())["auto_scan"] is False)
-            before_scan = e("testScans")
-            e("get('scan').click()")
-            until(lambda: e("testScans") > before_scan, 90)
-
             def app_search(text):
                 e("get('app-search').value=" + json.dumps(text) + ";get('app-search').dispatchEvent(new Event('input'))")
-
             def saved_apps():
                 return json.loads((root/"settings.json").read_text(encoding="utf-8"))["apps"]
-
-            # Editing a filtered list must retain selections outside the search results.
-            app_search("steam")
-            # Search may repaint in the same turn as a click, before native persistence acknowledges it.
-            assert e("""get('apps').querySelector('input[value="steam.exe"]').click();
-                get('app-search').dispatchEvent(new Event('input'));
-                get('apps').querySelector('input[value="steam.exe"]').checked""")
-            until(lambda: "steam.exe" in saved_apps())
-            app_search("spotify")
-            e("get('apps').querySelector('input[value=\"spotify.exe\"]').click()")
-            until(lambda: set(saved_apps()) == {"steam.exe", "spotify.exe"})
+            # A classified but absent product must never appear, even in search.
+            app_search("nonexistent-fixture-72917")
+            assert e("!get('apps').children.length")
             app_search("")
-            for key in ("steam.exe", "spotify.exe"):
-                e("get('apps').querySelector('input[value=\"" + key + "\"]').click()")
+            assert e("""[...get('apps').querySelectorAll('.app-choice')].every((b,i,items)=>
+                b.dataset.selected !== 'true' || i===0 || items[i-1].dataset.selected==='true')""")
+            # Exercise filtering independently of the host's installed software.
+            e("""window.fixtureApp=(name)=>({id:name,path:'C:/Fixtures/'+name+'.exe',name,category:'Custom'});
+                const fixtureBackground={advanced:true,category:'Background tools and helpers'};
+                window.appInventory([],[],false,'',[],['Claude','claude-ssh-askpass','fixture-console','fixture-unknown','fixture-music'].map(fixtureApp),{
+                    'claude-ssh-askpass':fixtureBackground,'fixture-console':fixtureBackground,
+                    'fixture-unknown':{advanced:true,category:'Unrecognized executable'},
+                    'fixture-music':{name:'Fixture Music',category:'Media'}
+                },{streaming:['fixture-music']})""")
+            assert e("get('apps').textContent.includes('Claude') && !get('apps').textContent.includes('askpass') && !get('apps').textContent.includes('fixture-console') && !get('apps').textContent.includes('fixture-unknown')")
+            e("get('app-helpers').click()")
+            assert e("get('apps').textContent.includes('askpass') && get('apps').textContent.includes('fixture-console') && get('apps').textContent.includes('fixture-unknown')")
+            e("get('app-helpers').click()")
+            e("get('app-group').value='streaming';get('app-group').dispatchEvent(new Event('change'))")
+            assert e("get('apps').children.length===1 && get('apps').textContent.includes('Fixture Music') && !get('recommend').disabled")
+            e("get('app-group').value='suggested';get('app-group').dispatchEvent(new Event('change'));get('app-filter').value='all';get('app-filter').dispatchEvent(new Event('change'))")
+            before = set(saved_apps())
+            assert not before, "Discovery should leave all apps allowed on a fresh setup"
+            count = e("testScans")
+            e("get('scan').click()")
+            until(lambda: e("testScans") > count, 90)
+            assert set(saved_apps()) == before
+            # The default view shows actual local icons. Keep their identities off the test log.
+            until(lambda: e("[...get('apps').querySelectorAll('.app-icon img')].some(i=>i.complete && i.naturalWidth===32)"), 60)
+            assert not e("get('app-save-status').textContent")
+            # Disable all detected defaults in this disposable account before starting its timer.
+            e("get('app-filter').value='minimize';get('app-filter').dispatchEvent(new Event('change'))")
+            while e("!!get('apps').querySelector('[data-action=toggle]')"):
+                e("get('apps').querySelector('[data-action=toggle]').click()")
             until(lambda: not saved_apps())
-
+            count = e("testScans")
+            e("get('scan').click()")
+            until(lambda: e("testScans") > count, 90)
+            assert not saved_apps(), "A refresh must preserve explicit Allow rules"
+            e("get('recommend').click()")
+            until(lambda: len(saved_apps()) == e("window.suggestedCount"))
+            # No real host applications are targeted by the remainder of the test.
+            while e("!!get('apps').querySelector('[data-action=toggle]')"):
+                e("get('apps').querySelector('[data-action=toggle]').click()")
+            until(lambda: not saved_apps())
+            e("get('app-filter').value='all';get('app-filter').dispatchEvent(new Event('change'))")
             # Choose a real executable from the disposable directory. The fixture is never run.
             custom = Path(tmp)/"Focus Fixture.exe"
             shutil.copyfile(exe, custom)
@@ -338,16 +423,20 @@ def run():
             custom_id = until(lambda: next((i for i in saved_apps() if "focus fixture.exe" in i.lower()), None))
             program = next(p for p in json.loads((root/"settings.json").read_text())["programs"] if p["id"] == custom_id)
             assert Path(program["path"]) == custom and program["category"] == "Custom"
-            until(lambda: e("[...get('apps').querySelectorAll('input:checked')].some(box => box.value === " + json.dumps(custom_id) + ")"))
-            e("get('apps').querySelector('button[aria-label^=\"Remove Focus Fixture\"]').click()")
+            until(lambda: e("[...get('apps').querySelectorAll('[data-selected=true]')].some(box => box.value === " + json.dumps(custom_id) + ")"))
+            until(lambda: e("get('apps').querySelector('.app-icon img')?.naturalWidth === 32"), 30)
+            assert e("get('apps').querySelectorAll('button').length === 1")
+            e("get('apps').querySelector('[data-action=toggle]').click()")
             until(lambda: custom_id not in saved_apps())
-            assert all(p["id"] != custom_id for p in json.loads((root/"settings.json").read_text())["programs"])
-            assert custom.is_file(), "Removing the app rule must preserve the chosen executable"
+            assert any(p["id"] == custom_id for p in json.loads((root/"settings.json").read_text())["programs"])
+            assert e("get('apps').querySelectorAll('button').length === 1 && get('apps').querySelector('.app-state').textContent === 'Allowed'")
+            assert custom.is_file()
             e("document.querySelector('[data-page=filters]').click()")
             assert e("!get('filters').hidden && get('controls').hidden")
-            e("get('filters-sites').click()")
-            until(lambda: e("get('site-list').children.length === 25"))
-            assert e("get('cleanup-youtube').checked && get('cleanup-reddit').checked")
+            assert e("get('filters').contains(get('site-settings'))")
+            until(lambda: e("get('site-list').children.length === 10"))
+            assert e("['youtube','reddit','github','pinterest','discord'].every(site=>(get('cleanup-'+site).getAttribute('aria-pressed')==='true'))")
+            assert e("get('site-list').querySelector('strong').textContent === 'youtube.com'")
             def search(value):
                 e("get('site-query').value=" + json.dumps(value) + ";get('site-query').dispatchEvent(new Event('input'))")
             search("youtube.com")
@@ -362,13 +451,20 @@ def run():
             e("get('site-allow').click();get('cleanup-reddit').click()")
             until(lambda: json.loads((root/"settings.json").read_text())["page_rules"].get(permanent) is False)
             until(lambda: json.loads((root/"settings.json").read_text())["reddit_cleanup"] is False)
+            for site, other in [("discord", "github"), ("github", "pinterest"), ("pinterest", "discord")]:
+                e(f"get('cleanup-{site}').click()")
+                until(lambda: json.loads((root/"settings.json").read_text())[site+"_cleanup"] is False)
+                assert e(f"(get('cleanup-{other}').getAttribute('aria-pressed')==='true') && !(get('cleanup-reddit').getAttribute('aria-pressed')==='true') && (get('cleanup-youtube').getAttribute('aria-pressed')==='true')")
+                e(f"get('cleanup-{site}').click()")
+                until(lambda: json.loads((root/"settings.json").read_text())[site+"_cleanup"] is True)
             e("document.querySelector('[data-page=session]').click()")
             assert e("!get('session').hidden && get('filters').hidden")
             assert not e("get('remember-tabs').checked")
             assert e("get('blur-timer').checked && getComputedStyle(get('clock')).filter === 'none'")
             e("get('remember-tabs').click()")
             lesson = f"http://localhost:{server.server_port}/lesson?unit=1"
-            e("get('temporary-links').open=true; get('link-input').value='file:///notes'; get('add-links').click()")
+            assert e("get('link-input').getBoundingClientRect().height > 0")
+            e("get('link-input').value='file:///notes'; get('add-links').click()")
             until(lambda: e("get('link-status').textContent.includes('full http')"))
             e("const dropData=new DataTransfer();dropData.setData('text/uri-list'," + json.dumps(lesson+"#chapter")
               + ");get('temporary-links').dispatchEvent(new DragEvent('drop',{dataTransfer:dropData,bubbles:true}))")
@@ -376,7 +472,6 @@ def run():
             e("get('link-input').value="+json.dumps(lesson)+";get('add-links').click()")
             until(lambda: e("get('link-status').textContent.includes('Already')"))
             assert not json.loads((root/"study-profile-policy.json").read_text())["temporary_links"]
-            e("get('temporary-links').open=false")
             e("get('minutes').value='5';get('start').click()")
             until(lambda: e("!get('end').hidden"))
             def dispatch(method, params):
@@ -414,7 +509,7 @@ def run():
             assert json.loads((root/"settings.json").read_text())["blur_timer"] is False, e("get('notice').textContent")
             e("document.querySelector('[data-page=session]').click()")
             assert timer_filter() == "none"
-            assert e("get('study-browser').disabled")
+            assert e("!get('study-browser')")
             assert e("get('settings').contains(get('sound-controls')) && !get('sound-controls').getClientRects().length")
             until(lambda: e("get('noise-player').currentTime > 0.1"))
             e("document.querySelector('[data-page=settings]').click()")
@@ -429,11 +524,11 @@ def run():
             e("get('noise-player').currentTime=get('noise-player').duration-0.3")
             until(lambda: e("get('noise-player').currentTime < 1 && !get('noise-player').paused"))
             e("document.querySelector('[data-page=session]').click()")
-            assert "LibreWolf" in e("get('browser-name').textContent")
-            until(lambda:e("get('browser-status').textContent.includes('filters connected')"),40)
-            native = json.loads((root/"study-profile-ready-librewolf.json").read_text())
-            assert psutil.Process(native["pid"]).name().lower() == "librewolf.exe"
-            portfile = root/"Profiles/LibreWolf/MarionetteActivePort"
+            assert "Firefox" in e("get('browser-name').textContent")
+            until(lambda:e("get('browser-status').textContent.includes('Website blocking is ready')"),40)
+            native = json.loads((root/"study-profile-ready-firefox.json").read_text())
+            assert psutil.Process(native["pid"]).name().lower() == "firefox.exe"
+            portfile = root/"Profiles/Firefox/MarionetteActivePort"
             with socket.socket() as probe:
                 assert probe.connect_ex(("127.0.0.1",int(portfile.read_text()))) != 0, "setup listener stayed open"
             try:
@@ -450,14 +545,14 @@ def run():
             assert "/lesson?unit=2" not in server.seen
             until(lambda:"/canceled" in server.seen)
             assert "/blocked-check" not in server.seen
-            tabs_file = root/"study-tabs-librewolf.json"
+            tabs_file = root/"study-tabs-firefox.json"
             until(lambda: len(json.loads(tabs_file.read_text())) >= 3)
             server.start_hold = True
             started = time.monotonic()
             until(lambda:"/blocked-check" in server.seen, 45)
             assert time.monotonic() - started >= 30, "The requested URL loaded before the hold completed"
             until(lambda:"/query-still-blocked" in server.seen)
-            e("get('temporary-links').open=true;get('link-list').querySelector('button').click()")
+            e("get('link-list').querySelector('button').click()")
             until(lambda:"/page-revoked" in server.seen)
             assert server.seen.count("/lesson?unit=1")==1
             e("get('link-input').value="+json.dumps(lesson)+";get('add-links').click()")
@@ -468,7 +563,6 @@ def run():
             until(lambda: json.loads((root/"study-profile-policy.json").read_text())["end"] == 0)
             assert e("get('link-list').children.length===0")
             assert "temporary_links" not in json.loads((root/"settings.json").read_text())
-            until(lambda: e("!get('study-browser').disabled"))
             assert not e("get('completion').open"), "Ending early must skip the break invitation"
             assert e("get('noise-player').paused && get('noise-player').currentTime === 0 && get('settings-sound').contains(get('sound-controls'))")
             until(lambda:server.seen.count("/blocked-check") > hits)
@@ -480,57 +574,16 @@ def run():
             until(lambda: not psutil.pid_exists(native["pid"]), 20)
             server.close_browser = False
             assert json.loads(tabs_file.read_text()) == expected
-            e("get('open').click()")
+            launch_fixture_browser()
             until(lambda:server.seen.count("/draft") == 2, 40)
             until(lambda:json.loads(tabs_file.read_text()) == expected)
             def new_presence():
-                current = json.loads((root/"study-profile-ready-librewolf.json").read_text())
+                current = json.loads((root/"study-profile-ready-firefox.json").read_text())
                 if current["pid"] != native["pid"] and psutil.pid_exists(current["pid"]):
                     return current
             native = until(new_presence)
             e("get('remember-tabs').click()")
             until(lambda:not tabs_file.exists())
-            if "firefox" in choices:
-                e("document.querySelector('[data-page=settings]').click()")
-                e("get('study-browser').value='firefox';get('study-browser').dispatchEvent(new Event('change'))")
-                until(lambda: e("get('browser-name').textContent === 'Firefox study profile'"))
-                e("document.querySelector('[data-page=session]').click();get('open').click()")
-                firefox_profile = root/"Profiles/Firefox"
-                until(lambda: (firefox_profile/"places.sqlite").exists(), 40)
-
-                firefox = until(lambda: profile_processes(firefox_profile))
-                for process in firefox:
-                    assert {"-no-remote", "--no-remote"}.intersection(process.cmdline())
-                    assert "MOZ_MARIONETTE" not in process.environ()
-                assert not (firefox_profile/"MarionetteActivePort").exists()
-                assert not (root/"study-profile-ready-firefox.json").exists()
-                assert psutil.pid_exists(native["pid"]), "Switching should preserve the LibreWolf window"
-                until(lambda: e("!get('firefox-filter-setup').hidden"))
-                e("get('firefox-filter-setup').click()")
-                assert e("!get('filters').hidden && get('setup').open")
-                assert e("get('browser-status').textContent !== 'Study filters connected.'")
-                signed_extension = release/"browser/study-filters.xpi"
-                if signed_extension.is_file():
-                    assert "install add-on from file" in e("get('setup-help').textContent").lower()
-                    assert Path(e("get('extension-path').value")) == signed_extension
-                else:
-                    assert "load temporary add-on" in e("get('setup-help').textContent").lower()
-                    assert Path(e("get('extension-path').value")) == extension/"manifest.json"
-                # A second timer should reuse the live, unconnected Firefox profile.
-                e("document.querySelector('[data-page=session]').click();get('start').click()")
-                until(lambda: e("!get('end').hidden"))
-                e("get('end').click()")
-                until(lambda: e("!get('start').hidden"))
-                e("get('start').click()")
-                until(lambda: e("!get('end').hidden"))
-                live = set(profile_processes(firefox_profile))
-                assert live and live.issubset(firefox), "Consecutive study timers should reuse Firefox"
-                e("get('end').click()")
-                until(lambda: e("!get('study-browser').disabled"))
-                e("document.querySelector('[data-page=settings]').click()")
-                e("get('study-browser').value='librewolf';get('study-browser').dispatchEvent(new Event('change'))")
-                until(lambda: e("get('browser-status').textContent === 'Study filters connected.'"))
-                e("document.querySelector('[data-page=session]').click()")
             e("get('minutes').value='1';get('start').click()")
             until(lambda: e("!get('end').hidden"))
             e("get('link-input').value='https://example.org/course';get('add-links').click()")
@@ -552,8 +605,10 @@ def run():
             until(lambda: e("!get('completion').open && !get('start').hidden"))
             print("PASS: Desktop controls, browser rules and tab memory, natural completion, outdoor break suggestion and dismissal.")
             owned = app.children(recursive=True)
+            e("document.querySelector('[data-window=close]').click()")
+            until(lambda:e("get('quit-dialog').open"))
             ui.send(json.dumps({"id": 1, "method": "Runtime.evaluate", "params": {
-                "expression": "document.querySelector('[data-window=close]').click()"
+                "expression": "get('dev-quit').click()"
             }}))
             proc.wait(timeout=8)
         finally:

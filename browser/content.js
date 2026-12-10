@@ -5,9 +5,14 @@
   const host = location.hostname.toLowerCase().replace(/\.$/, "");
   const youtube = ["www.youtube.com","youtube.com","m.youtube.com"].includes(host);
   const reddit = /(^|\.)reddit\.com$/.test(host);
+  const github = host === "github.com" || host === "www.github.com";
+  const pinterest = host === "pinterest.com" || host.endsWith(".pinterest.com");
+  const profile = DEBLOAT_PROFILES.find(p => p.hosts.includes(host));
+  const siteKey = youtube ? "youtube" : reddit ? "reddit" : github ? "github" : pinterest ? "pinterest"
+    : profile?.site === "discord.com" ? "discord" : null;
   function cleanupEnabled() {
     return policy.debloat && policy.end > Date.now() / 1000 &&
-      (!youtube || policy.youtube_cleanup !== false) && (!reddit || policy.reddit_cleanup !== false);
+      siteKey !== null && policy[siteKey + "_cleanup"] !== false;
   }
   function updatePolicy(next) {
     policy = next || {};
@@ -59,7 +64,8 @@
     const rule = remaining > 0 && blockedRule(location.href);
     showReview(rule);
     if (remaining > 0) {
-      expiry = setTimeout(apply, remaining + 50);
+      // Browsers store timeout delays in a signed 32-bit integer.
+      expiry = setTimeout(apply, Math.min(remaining + 50, 0x7fffffff));
       if (rule) {
         css = "body {visibility:hidden!important;pointer-events:none!important}";
       } else if (cleanupEnabled()) {
@@ -67,18 +73,25 @@
         if (youtube){
           site="YouTube";
           if (/^\/(?:$|shorts(?:\/|$)|feed\/(?:shorts|trending|explore)(?:\/|$))/.test(path)) target="https://www.youtube.com/results?search_query=";
-        } else if (["x.com","www.x.com","twitter.com","www.twitter.com","mobile.twitter.com"].includes(host)){
-          site="X";if (/^\/(?:$|home\/?$|explore(?:\/|$))/.test(path))target="https://x.com/search?q=";
+        } else if (github && /^\/(?:explore\/?$|trending(?:\/|$))/.test(path)){
+          site="GitHub";target="https://github.com/search?q=";
         } else if (reddit){
           site="Reddit";if (/^\/(?:$|(?:best|hot|new|top|rising|explore)\/?$|r\/(?:all|popular)(?:\/|$))/.test(path))target="https://www.reddit.com/search/?q=";
         }
-        const profile = DEBLOAT_PROFILES.find(p => p.hosts.includes(host));
         const rules = profile?.rules.flatMap(r => r.selectors || []) || [];
         if (profile?.site === "reddit.com" && /^\/(?:|r\/(?:popular|all))\/?$/.test(location.pathname))
           rules.push("shreddit-feed", "#siteTable");
         if(site==="YouTube")rules.push('a[href^="/shorts"]','ytd-guide-section-renderer:has(a[href*="youtube.com/premium"])','ytd-guide-section-renderer:has(a[href*="music.youtube.com"])','ytd-rich-item-renderer:has(a[href^="/shorts/"])','yt-chip-cloud-chip-renderer:has([title="Shorts"])','yt-chip-cloud-chip-renderer[title="Shorts"]','[role="tab"][aria-label="Shorts"]','yt-tab-shape[tab-title="Shorts"]','[data-study-yt-hide]');
         if(site==="Reddit")rules.push('popular-communities-sidebar','community-recommendation-unit','[aria-label="Popular Communities"]','shreddit-async-loader[bundlename*="popular-communities"]');
-        if(site==="X")rules.push('[data-testid="trend"]','[aria-label*="Trending"]','[aria-label*="Who to follow"]','a[data-testid="AppTabBar_Explore_Link"]');
+        if (github && ["/", "/dashboard", "/dashboard/"].includes(path)) {
+          rules.push("#dashboard-feed", "feed-container", '[data-testid="dashboard-feed"]',
+            'aside[aria-label="Explore repositories"]');
+        }
+        if (pinterest) {
+          if (path === "/") rules.push('[data-test-id="homefeed"]', 'main [data-test-id="pinGrid"]', '[role="main"] [data-test-id="pinGrid"]');
+          if (path.startsWith("/pin/")) rules.push('[data-test-id="relatedPins"]', '[data-test-id="more-like-this"]');
+          rules.push('[data-test-id="shoppingModule"]', '[data-test-id="shop-the-look"]');
+        }
         css = rules.map(selector => selector + "{display:none!important}").join("\n");
       }
     }

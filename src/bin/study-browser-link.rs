@@ -154,7 +154,7 @@ fn main() -> io::Result<()> {
         let args: Vec<_> = env::args_os().skip(2).collect();
         if args.len() != 3 {
             return Err(io::Error::other(
-                "Expected study profile, filter directory and launch timestamp",
+                "Expected study profile, filter package and launch timestamp",
             ));
         }
         let millis = args[2]

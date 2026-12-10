@@ -56,7 +56,7 @@ test("the pinned social catalog fits in a small number of session rules", () => 
 
 function contentFixture(address, sitePolicy) {
   const listeners = {};
-  const elements = [];
+  const elements = [], delays = [];
   function element(tag) {
     return {
       tag, isConnected: false, textContent: "",
@@ -74,7 +74,7 @@ function contentFixture(address, sitePolicy) {
   const storage = {local: {get: () => Promise.resolve({studyPolicy: sitePolicy})},
     onChanged: {addListener(handler) { listeners.storage = handler; }}};
   const context = vm.createContext({document, chrome: {storage}, URL, URLSearchParams,
-    window: {addEventListener() {}}, location: new URL(address), setTimeout() {}, clearTimeout() {},
+    window: {addEventListener() {}}, location: new URL(address), setTimeout(_, delay) { delays.push(delay); }, clearTimeout() {},
     setInterval() {}, MutationObserver: class {observe() {}}});
   for (const file of ["site-policy.js","debloat-rules.js","content.js"]) vm.runInContext(source(file), context);
   const policy = value => listeners.storage({studyPolicy: {newValue: value}}, "local");
@@ -83,8 +83,14 @@ function contentFixture(address, sitePolicy) {
     listeners.ended({target: {matches: () => true}, stopImmediatePropagation() {stopped = true;}});
     return stopped;
   }
-  return {policy, endsVideo, context, connected: tag => elements.find(e => e.tag === tag && e.isConnected)};
+  return {policy, endsVideo, context, delays, connected: tag => elements.find(e => e.tag === tag && e.isConnected)};
 }
+
+test("a 30-day session schedules cleanup expiry without overflowing the browser timer", async () => {
+  const f = contentFixture("https://x.com/home", {end: Math.floor(Date.now()/1000) + 30*86400, debloat:true});
+  await Promise.resolve();
+  assert.deepEqual(f.delays, [2147483647]);
+});
 
 test("YouTube cleanup is on by default and releases playback during playlists and after opt-out", async () => {
   const policy = {end: Math.floor(Date.now()/1000) + 60, debloat: true};
@@ -114,6 +120,30 @@ test("Reddit cleanup can be switched off independently while an exact block stil
   fixture.policy({...policy, blocked_pages: [page], exceptions: [page]});
   assert.equal(fixture.connected("aside"), undefined);
 });
+
+for (const [site, page] of [
+  ["youtube", "https://www.youtube.com/"], ["reddit", "https://www.reddit.com/"],
+  ["github", "https://github.com/dashboard"], ["pinterest", "https://www.pinterest.com/"],
+  ["discord", "https://discord.com/channels/@me"], ["discord", "https://canary.discord.com/channels/@me"]
+]) {
+  test("independent cleanup on " + page, async () => {
+    const active = {end: Math.floor(Date.now()/1000) + 60, debloat: true};
+    const f = contentFixture(page, active);
+    await Promise.resolve();
+    assert.ok(f.connected("style"));
+    const selected = {...active, youtube_cleanup:false, reddit_cleanup:false, github_cleanup:false, pinterest_cleanup:false,
+      discord_cleanup:false, [site + "_cleanup"]:true};
+    f.policy(selected);
+    assert.ok(f.connected("style"));
+    for (const off of [{...selected, [site + "_cleanup"]:false}, {...selected, debloat:false}]) {
+      f.policy(off);
+      assert.equal(f.connected("style"), undefined);
+      assert.equal(f.connected("section"), undefined);
+      f.policy(selected);
+      assert.ok(f.connected("style"));
+    }
+  });
+}
 
 test("native fragments apply and acknowledge one complete policy per connection", async () => {
   const event = () => ({addListener(handler) {this.handler = handler;}});
@@ -149,4 +179,29 @@ test("native fragments apply and acknowledge one complete policy per connection"
   await second.onMessage.handler({policyFragment: end, finalFragment: true});
   assert.deepEqual(Array.from(stored.studyPolicy.sites), ["blocked.example"]);
   assert.deepEqual(JSON.parse(JSON.stringify(second.messages)), ["hello",{appliedRevision: 7, policyVersion: 2}]);
+});
+
+test("GitHub discovery cleanup preserves project routes and releases the landing on opt-out", async () => {
+  const active = {end:Date.now()/1000 + 60, debloat:true};
+  const f = contentFixture("https://github.com/trending/python", active);
+  await Promise.resolve();
+  assert.ok(f.connected("section"));
+  f.policy({...active, github_cleanup:false});
+  assert.equal(f.connected("section"), undefined);
+  for (const path of ["/class/assignment", "/class/assignment/issues", "/class/assignment/pull/1", "/login", "/search"]) {
+    const project = contentFixture("https://github.com"+path, active);
+    await Promise.resolve();
+    assert.equal(project.connected("section"), undefined);
+    assert.equal(project.connected("style"), undefined);
+  }
+});
+
+test("Pinterest feed hiding is limited to the home page", async () => {
+  const active = {end:Date.now()/1000 + 60, debloat:true};
+  for (const path of ["/search/pins/?q=architecture","/student/design-board/","/pin/123/"]) {
+    const f = contentFixture("https://www.pinterest.com"+path, active);
+    await Promise.resolve();
+    assert.equal(f.connected("section"), undefined);
+    assert.ok(!f.connected("style").textContent.includes("pinGrid"));
+  }
 });

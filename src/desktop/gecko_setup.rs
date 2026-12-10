@@ -9,7 +9,7 @@ use std::{
 };
 
 // Firefox publishes the port for this launch inside the dedicated study profile.
-// Close the loopback listener before installing our single temporary add-on.
+// Close the loopback listener before installing our bundled add-on.
 pub fn load(profile: PathBuf, extension: PathBuf, since: std::time::SystemTime) -> io::Result<()> {
     let port_path = profile.join("MarionetteActivePort");
     let deadline = Instant::now() + Duration::from_secs(30);
@@ -53,7 +53,7 @@ pub fn load(profile: PathBuf, extension: PathBuf, since: std::time::SystemTime) 
         &mut connection,
         3,
         "Addon:Install",
-        json!({"path":extension,"temporary":true}),
+        json!({"path":extension,"temporary":extension.is_dir()}),
     );
     let _ = call(&mut connection, 4, "WebDriver:DeleteSession", json!({}));
     result

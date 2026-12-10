@@ -2,9 +2,10 @@
 (() => {
   const el = id => document.getElementById(id);
   const post = (type, fields = {}) => window.ipc.postMessage(JSON.stringify({type, ...fields}));
-  let catalog = [];
-  let installed = null;
-  let settings = {apps: [], programs: [], auto_scan: true};
+  let catalog = [], appDetails = {};
+  const icons = new Map();
+  let installed = null, groups = {}, discovered = [];
+  let settings = {apps: [], programs: []};
 
   const pendingChoices = new Map();
   let nextRevision = 0;
@@ -20,105 +21,133 @@
     for (const [id, choice] of pendingChoices) setChoice(id, choice.enabled);
   }
 
-  function group(title, programs, custom) {
-    if (!programs.length) return;
-    const section = document.createElement("section");
-    const heading = document.createElement("h3");
-    heading.textContent = title;
-    const list = document.createElement("div");
-    list.className = "app-choices";
-    for (const p of programs) {
-      const row = document.createElement("div");
-      row.className = "app-choice";
-      const label = document.createElement("label");
-      const box = document.createElement("input");
-      box.type = "checkbox";
-      box.value = p.id;
-      box.checked = settings.apps.includes(p.id);
-      label.append(box, p.name);
-      row.append(label);
-      if (custom) {
-        const path = document.createElement("small");
-        path.textContent = p.path;
-        const remove = document.createElement("button");
-        remove.type = "button";
-        remove.className = "text-link";
-        remove.textContent = "Remove";
-        remove.setAttribute("aria-label", "Remove " + p.name);
-        remove.onclick = () => post("removecustomapp", {id: p.id});
-        row.append(path, remove);
-      } else {
-        label.title = p.category;
-      }
-      list.append(row);
-    }
-    section.append(heading, list);
-    el("apps").append(section);
+  let page = 0, saveFailed = false;
+  const pageSize = 25;
+  function summary() {
+    el("app-save-status").textContent = pendingChoices.size ? "Saving…" : saveFailed ? "Could not save this choice." : "";
   }
-
+  function renderGroup() {
+    const choice = el("app-group");
+    const group = choice.value;
+    const button = el("recommend");
+    const count = groups[group]?.length || 0;
+    button.disabled = !count || el("scan").disabled;
+    button.textContent = group === "suggested" ? "Block suggested apps" : "Block " + choice.selectedOptions[0].textContent.toLowerCase() + " apps";
+    button.title = count ? count + " detected apps in this group" : "No apps from this group detected";
+  }
   function render() {
-    const container = el("apps");
-    const focused = container.contains(document.activeElement) && document.activeElement;
-    const query = el("app-search").value.trim().toLowerCase();
-    const matches = p => [p.name, p.category, p.path].some(s => s && s.toLowerCase().includes(query));
-    const byName = (a, b) => a.name.localeCompare(b.name);
-    const rows = catalog.filter(matches).sort(byName);
+    summary();
+    const container = el("apps"), focus = document.activeElement;
+    const query = el("app-search").value.trim().toLowerCase(), filter = el("app-filter").value;
+    const selected = new Set(settings.apps), custom = new Set(settings.programs.map(p => p.id));
+    const registered = new Map(catalog.map(p => [p.id,p]));
+    const merged = new Map([...catalog, ...discovered, ...settings.programs].map(p => [p.id, p]));
+    const label = p => appDetails[p.id]?.name || registered.get(p.id)?.name || p.name;
+    const category = p => appDetails[p.id]?.category || registered.get(p.id)?.category;
+    const rows = [...merged.values()].filter(p =>
+      (el("app-helpers").checked || !appDetails[p.id]?.advanced || filter === "minimize" || filter === "custom") &&
+      (filter === "all" || filter === "minimize" && selected.has(p.id) || filter === "allow" && !selected.has(p.id) ||
+       filter === "custom" && custom.has(p.id) || filter === "group" && groups[el("app-group").value]?.includes(p.id)) &&
+      [label(p), category(p), p.name, p.id, p.path].some(s => s && s.toLowerCase().includes(query)));
+    rows.sort((a,b) => Number(selected.has(b.id))-Number(selected.has(a.id)) || label(a).localeCompare(label(b)));
+    page = Math.min(page, Math.max(0, Math.ceil(rows.length/pageSize)-1));
+    const start = page * pageSize;
     container.replaceChildren();
-    group("Added by you", settings.programs.filter(matches).sort(byName), true);
-    group("Found on this device", rows.filter(p => installed?.has(p.id)), false);
-    group("App catalog", rows.filter(p => !installed?.has(p.id)), false);
-    if (!container.childElementCount && query) container.textContent = "No matching apps.";
-    if (focused) {
-      const next = [...container.querySelectorAll("input, button")].find(item =>
-        item.tagName === focused.tagName && (item.tagName === "INPUT"
-          ? item.value === focused.value
-          : item.getAttribute("aria-label") === focused.getAttribute("aria-label")));
-      (next || el("app-search")).focus({preventScroll: true});
+    for (const p of rows.slice(start, start + pageSize)) {
+      const row = document.createElement("li"), name = document.createElement("strong"), detail = document.createElement("small");
+      const enabled = selected.has(p.id);
+      name.textContent = label(p);
+      const identity = document.createElement("span");
+      identity.className = "app-identity";
+      identity.append(name);
+      if (category(p)) {
+        const kind = document.createElement("small");
+        kind.textContent = category(p);
+        identity.append(kind);
+      }
+      const picture = document.createElement("span");
+      picture.className = "app-icon"; picture.setAttribute("aria-hidden", "true");
+      const png = icons.get(p.id) || icons.get(p.path);
+      if (png) {
+        const image = document.createElement("img");
+        image.alt = ""; image.width = image.height = 32;
+        image.src = "data:image/png;base64," + png;
+        picture.append(image);
+      } else { picture.textContent = Array.from(p.name.trim())[0]?.toUpperCase() || "•"; }
+      const button = document.createElement("button");
+      button.type = "button"; button.value = p.id; button.dataset.action = "toggle";
+      button.className = "app-choice"; button.dataset.selected = String(enabled);
+      button.setAttribute("aria-pressed", String(enabled));
+      button.setAttribute("aria-label", (enabled ? "Allow " : "Block ") + name.textContent + " during study");
+      button.title = (enabled ? "Allow " : "Block ") + name.textContent + (p.path ? "\n" + p.path : "");
+      detail.textContent = enabled ? "Blocked" : "Allowed";
+      detail.className = "app-state";
+      button.append(picture, identity, detail);
+      button.onclick = () => {
+        const choice = {enabled: !settings.apps.includes(p.id), revision: ++nextRevision};
+        pendingChoices.set(p.id, choice); setChoice(p.id, choice.enabled); render();
+        post("selectapp", {id:p.id, ...choice});
+      };
+      row.append(button);
+      container.append(row);
     }
+    el("app-count").textContent = rows.length > pageSize ? (start+1) + "–" + Math.min(start+pageSize,rows.length) + " of " + rows.length + " apps" :
+      rows.length || el("scan").disabled ? "" : installed === null ? "Scan for apps or add one manually." :
+      query || filter !== "all" ? "No matching apps." : "No apps found. Add an app manually.";
+    el("app-prev").parentElement.hidden = rows.length <= pageSize;
+    el("app-prev").disabled = page === 0; el("app-next").disabled = start+pageSize >= rows.length;
+    if (focus?.dataset.action) ([...container.querySelectorAll("button")].find(b => b.value === focus.value && b.dataset.action === focus.dataset.action) || el("app-search")).focus({preventScroll:true});
   }
+  el("app-helpers").onchange = el("app-filter").onchange = el("app-search").oninput = () => { page = 0; render(); };
+  el("app-group").onchange = () => {
+    el("app-filter").value = "group";
+    page = 0;
+    renderGroup();
+    render();
+  };
+  el("app-prev").onclick = () => { page--; render(); };
+  el("app-next").onclick = () => { page++; render(); };
   window.restoreAppChoices = next => {
     settings = next;
     applyPendingChoices();
-    el("auto-scan").checked = next.auto_scan;
+
     render();
   };
-  window.appInventory = (available, found, scanning, error) => {
+  window.appInventory = (available, found, scanning, error, suggestions, extra, details, optionalGroups) => {
+    appDetails = details || {};
     catalog = available;
+    groups = {...optionalGroups, suggested: suggestions};
+    discovered = extra;
     installed = found === null ? null : new Set(found);
     el("scan").disabled = scanning;
-    el("app-scan-status").textContent = error || (scanning ? "Checking installed apps…"
-      : installed ? installed.size + (installed.size === 1 ? " catalog app found." : " catalog apps found.") : "");
+    el("app-scan-status").textContent = error || (scanning ? "Finding your apps…" : "");
+    renderGroup();
+    render();
+  };
+  window.appIcons = entries => {
+    for (const [id, png] of Object.entries(entries)) icons.set(id,png);
     render();
   };
   window.appPickerBusy = busy => { el("add-app").disabled = busy; };
-  window.customAppsChanged = (programs, apps, added) => {
+  window.customAppAdded = (programs, apps) => {
     settings.programs = programs;
     settings.apps = apps;
     applyPendingChoices();
-    if (added) el("app-search").value = "";
+    el("app-search").value = "";
+    el("app-filter").value = "custom";
+    page = 0;
     render();
   };
-  el("auto-scan").onchange = () => {
-    settings.auto_scan = el("auto-scan").checked;
-    post("autoscan", {enabled: settings.auto_scan});
-  };
+  el("recommend").onclick = () => post("recommendapps", {group: el("app-group").value});
   el("scan").onclick = () => post("scan");
   el("add-app").onclick = () => post("pickapp");
-  el("app-search").oninput = render;
-  window.appChoiceChanged = (id, enabled, revision) => {
+
+  window.appChoiceChanged = (id, enabled, revision, saved, programs) => {
     if (pendingChoices.get(id)?.revision !== revision) return;
+    settings.programs = programs;
     pendingChoices.delete(id);
     setChoice(id, enabled);
-    const box = [...el("apps").querySelectorAll("input")].find(input => input.value === id);
-    if (box) box.checked = enabled;
-  };
-  el("apps").onchange = event => {
-    const box = event.target;
-    if (!box.matches('input[type="checkbox"]')) return;
-    const id = box.value;
-    const choice = {enabled: box.checked, revision: ++nextRevision};
-    pendingChoices.set(id, choice);
-    setChoice(id, choice.enabled);
-    post("selectapp", {id, ...choice});
+    saveFailed = !saved;
+    render();
   };
 })();
